@@ -1,0 +1,153 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { startServer, type RunningServer } from '../server/index'
+import { fileSecretBox, keychainSecretBox } from '../server/secrets'
+
+/**
+ * The desktop shell: starts the local server on this machine only, opens the canvas in its own window, and keeps the data folder
+ * the user picked. There is no external browser to install.
+ */
+
+const PORT = Number(process.env.CANVAS_PORT ?? 8189)
+const root = app.isPackaged ? process.resourcesPath : join(__dirname, '..', '..')
+const appDir = app.isPackaged ? app.getAppPath() : join(__dirname, '..', '..')
+const launcherFile = () => join(app.getPath('userData'), 'launcher.json')
+
+interface LauncherPrefs { dataDir?: string; bounds?: { width: number; height: number; x?: number; y?: number }; maximized?: boolean }
+
+function prefs(): LauncherPrefs {
+  try { return JSON.parse(readFileSync(launcherFile(), 'utf8')) as LauncherPrefs } catch { return {} }
+}
+
+function savePrefs(next: LauncherPrefs) {
+  mkdirSync(app.getPath('userData'), { recursive: true })
+  writeFileSync(launcherFile(), JSON.stringify({ ...prefs(), ...next }, null, 2))
+}
+
+/** Windows portable copies keep their data beside the app when a "data" folder is there; otherwise the user's app data folder. */
+function dataDir(): string {
+  const chosen = prefs().dataDir
+  if (chosen) return chosen
+  if (process.platform === 'win32' && app.isPackaged) {
+    const portable = join(join(process.execPath, '..'), 'data')
+    if (existsSync(portable)) return portable
+  }
+  return join(app.getPath('userData'), 'data')
+}
+
+function ffmpegBinary(): string {
+  try {
+    // ffmpeg-static points into app.asar; the binary itself is unpacked next to it
+    const path = (require('ffmpeg-static') as string) ?? 'ffmpeg'
+    return path.replace('app.asar', 'app.asar.unpacked')
+  } catch {
+    return 'ffmpeg'
+  }
+}
+
+let server: RunningServer | null = null
+let main: BrowserWindow | null = null
+
+async function boot() {
+  const data = dataDir()
+  const secrets = keychainSecretBox(safeStorage, fileSecretBox((mkdirSync(data, { recursive: true }), data)))
+  const web = join(appDir, 'dist')
+  const character = join(appDir, 'dist', 'character')
+  const options = {
+    dataDir: data,
+    resourcesDir: root,
+    webDir: existsSync(join(web, 'index.html')) ? web : undefined,
+    characterDir: existsSync(join(character, 'index.html')) ? character : undefined,
+    host: '127.0.0.1',
+    version: app.getVersion(),
+    ffmpeg: ffmpegBinary(),
+  }
+  try {
+    server = await startServer({ ...options, port: PORT }, secrets)
+  } catch {
+    // another program holds the port: take any free one
+    server = await startServer({ ...options, port: 0 }, secrets)
+  }
+}
+
+function openWindow(url: string, main = false): BrowserWindow {
+  const saved = prefs()
+  const win = new BrowserWindow({
+    width: saved.bounds?.width ?? 1440,
+    height: saved.bounds?.height ?? 900,
+    ...(main && saved.bounds?.x !== undefined ? { x: saved.bounds.x, y: saved.bounds.y } : {}),
+    minWidth: 960,
+    minHeight: 600,
+    backgroundColor: '#141414',
+    title: '画布工作台',
+    autoHideMenuBar: true,
+    icon: join(root, process.platform === 'win32' ? 'resources/icon.ico' : 'resources/icon.png'),
+    webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: false, spellcheck: false },
+  })
+  if (main && saved.maximized) win.maximize()
+  const origin = new URL(server!.origin).origin
+  win.webContents.setWindowOpenHandler(({ url: target }) => {
+    if (target.startsWith(origin)) {
+      openWindow(target)
+      return { action: 'deny' }
+    }
+    if (/^https?:/.test(target)) void shell.openExternal(target)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e, target) => {
+    if (!target.startsWith(origin)) {
+      e.preventDefault()
+      if (/^https?:/.test(target)) void shell.openExternal(target)
+    }
+  })
+  if (main) {
+    const remember = () => {
+      if (win.isDestroyed()) return
+      savePrefs({ maximized: win.isMaximized(), ...(win.isMaximized() ? {} : { bounds: win.getBounds() }) })
+    }
+    win.on('close', remember)
+  }
+  void win.loadURL(url)
+  return win
+}
+
+ipcMain.handle('desktop:openPath', (_e, path: string) => shell.openPath(path))
+ipcMain.handle('desktop:openExternal', (_e, url: string) => (/^https?:/.test(url) ? shell.openExternal(url) : undefined))
+ipcMain.handle('desktop:chooseDataDir', async () => {
+  const res = await dialog.showOpenDialog({ title: '选择数据目录', properties: ['openDirectory', 'createDirectory'] })
+  if (res.canceled || !res.filePaths[0]) return null
+  savePrefs({ dataDir: res.filePaths[0] })
+  return res.filePaths[0]
+})
+ipcMain.handle('desktop:restart', () => {
+  app.relaunch()
+  app.exit(0)
+})
+
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  app.on('second-instance', () => {
+    if (!main) return
+    if (main.isMinimized()) main.restore()
+    main.focus()
+  })
+  app.whenReady().then(async () => {
+    Menu.setApplicationMenu(null)
+    try {
+      await boot()
+    } catch (e) {
+      dialog.showErrorBox('画布工作台无法启动', `本地服务没有启动：${e instanceof Error ? e.message : String(e)}`)
+      app.exit(1)
+      return
+    }
+    main = openWindow(`${server!.origin}/`, true)
+    main.on('closed', () => { main = null })
+    main.webContents.on('before-input-event', (_e, input) => {
+      if (input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i'))) main?.webContents.toggleDevTools()
+    })
+  })
+  app.on('window-all-closed', () => app.quit())
+  app.on('before-quit', () => { void server?.close() })
+}
