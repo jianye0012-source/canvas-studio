@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import canvas from '../../api/mcp_tools/canvas.py?raw'
+import canvas from '../../server/agent/tools/canvas.ts?raw'
 import { AGENT_TOOLS } from '../tools/ops'
 
-const listed = [...canvas.match(/_TOOLS_ENUM = \[([^\]]*)\]/)![1].matchAll(/"(\w+)"/g)].map((m) => m[1])
-const doc = canvas.slice(canvas.indexOf('"apply_tool": _tool('), canvas.indexOf('"create_script": _tool('))
+const listed = [...canvas.match(/TOOLS_ENUM = \[([^\]]*)\]/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1])
+const doc = canvas.slice(canvas.indexOf("'apply_tool': tool("), canvas.indexOf("'create_script': tool("))
 
 describe('apply_tool', () => {
   it('offers exactly the registered agent tools', () => {

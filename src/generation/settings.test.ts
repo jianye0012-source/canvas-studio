@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import canvas from '../../api/mcp_tools/canvas.py?raw'
+import canvas from '../../server/agent/tools/canvas.ts?raw'
 import type { Kind } from './models'
 import { defaultSettings, REQUIRED, SETTING_KEYS } from './settings'
 
 const KINDS = Object.keys(SETTING_KEYS) as Kind[]
-const doc = canvas.slice(canvas.indexOf('_SETTINGS = {'), canvas.indexOf('_NODE_FIELDS = {'))
+const doc = canvas.slice(canvas.indexOf('const SETTINGS = {'), canvas.indexOf('const NODE_FIELDS = {'))
 
 describe('settings', () => {
   it.each(KINDS)('keeps %s defaults within its keys and fills every required key', (kind) => {
