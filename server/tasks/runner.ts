@@ -8,6 +8,7 @@ import { extFromMime, extFromUrl, request, type GenFile, type GenOutput, type Pr
 import { PROTOCOLS, type ChannelStore } from '../channels/store'
 import type { DefaultSlot } from '../channels/types'
 import { mediaIn } from './media-in'
+import { providerVoice } from '../channels/voices'
 import { runMediaOp, postProcess, type Post } from './ops'
 
 export type TaskKind = 'image' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'media'
@@ -185,7 +186,7 @@ export class TaskRunner {
           width: Number(p.width) || 1280, height: Number(p.height) || 720, seconds: Number(p.seconds) || 5, seed: p.seed, ratio: p.ratio, resolution: p.resolution, sound: p.sound, camera: p.camera,
         }, run)
       case 'speech':
-        return protocol.speech!(conn, modelId, { text: String(p.text ?? ''), voice: p.voice, voiceRef: one(p.voiceRef), speed: p.speed, emotion: p.emotion, instructions: p.instructions, lang: p.lang, pitch: p.pitch, volume: p.volume }, run)
+        return protocol.speech!(conn, modelId, { text: String(p.text ?? ''), voice: providerVoice(ref.channel.protocol, p.voice), voiceRef: one(p.voiceRef), speed: p.speed, emotion: p.emotion, instructions: p.instructions, lang: p.lang, pitch: p.pitch, volume: p.volume }, run)
       case 'music':
         return protocol.music!(conn, modelId, { prompt: String(p.prompt ?? ''), lyrics: p.lyrics, seconds: p.seconds, instrumental: p.instrumental, reference: one(p.reference) }, run)
       case 'sfx':

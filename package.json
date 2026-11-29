@@ -26,14 +26,11 @@
     "dist:linux": "npm run build && electron-builder --linux --x64"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "ffmpeg-static": "^5.3.0",
-    "hono": "^4.13.23",
-    "ws": "^8.18.0",
-    "zod": "^3.25.0"
+    "ffmpeg-static": "^5.3.0"
   },
   "devDependencies": {
+    "@hono/node-server": "^1.19.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@sparkjsdev/spark": "^2.3.1",
     "@tiptap/core": "^3.31.0",
     "@tiptap/extensions": "^3.31.0",
@@ -52,6 +49,7 @@
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.0",
     "happy-dom": "^20.14.6",
+    "hono": "^4.13.23",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.4.299",
     "qrcode.react": "^4.2.0",
@@ -63,6 +61,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
     "vitest": "^5.0.5",
+    "ws": "^8.18.0",
+    "zod": "^3.25.0",
     "zustand": "^5.0.8"
   },
   "build": {
@@ -76,6 +76,7 @@
     },
     "files": [
       "build/**",
+      "!build/**/*.map",
       "dist/**",
       "package.json"
     ],
@@ -107,12 +108,16 @@
           ]
         }
       ],
-      "icon": "resources/icon.png"
+      "icon": "resources/icon.ico",
+      "artifactName": "CanvasStudio-Windows-${arch}-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "画布工作台"
+      "shortcutName": "画布工作台",
+      "artifactName": "CanvasStudio-Windows-${arch}-${version}-Setup.${ext}",
+      "installerIcon": "resources/icon.ico",
+      "uninstallerIcon": "resources/icon.ico"
     },
     "linux": {
       "target": [
@@ -121,9 +126,19 @@
       ],
       "category": "Graphics",
       "icon": "resources/icon.png",
-      "maintainer": "wenpengx"
+      "maintainer": "wenpengx",
+      "executableName": "canvas-studio",
+      "synopsis": "画布工作台：AI 无限画布与影视创作",
+      "artifactName": "CanvasStudio-Linux-${arch}-${version}.${ext}"
     },
-    "publish": null
+    "publish": null,
+    "deb": {
+      "depends": [
+        "libnss3",
+        "libgtk-3-0",
+        "libsecret-1-0"
+      ]
+    }
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
