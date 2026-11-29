@@ -284,6 +284,7 @@
 .cr-d3i-space h4 { margin: 0; color: var(--fg); font-size: 13px; font-weight: 500; }
 .cr-d3i-space p { margin: 0; color: var(--muted); font-size: 12px; }
 .cr-d3i-space .cr-d3i-space-error { color: var(--danger); }
+.cr-d3i-space-model { width: 100%; min-width: 0; height: 28px; padding: 0 var(--space-sm); border: 1px solid var(--border); border-radius: var(--radius-sm, 6px); background: var(--input-bg, var(--panel)); color: var(--fg); font-size: 12px; }
 
 .cr-d3i-space-go {
   display: flex;

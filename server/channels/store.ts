@@ -8,6 +8,7 @@ import { dashscope } from './protocols/dashscope'
 import { gemini } from './protocols/gemini'
 import { kling } from './protocols/kling'
 import { minimax } from './protocols/minimax'
+import { fal } from './protocols/fal'
 import { openai } from './protocols/openai'
 import type { Conn, Protocol } from './protocol'
 import {
@@ -15,7 +16,7 @@ import {
   type Channel, type ChannelModel, type ChannelSecret, type ChannelView, type DefaultSlot, type FetchedModel, type ModelKind, type ModelRef, type ProtocolId,
 } from './types'
 
-export const PROTOCOLS: Record<ProtocolId, Protocol> = { openai, anthropic, gemini, ark, dashscope, kling, minimax }
+export const PROTOCOLS: Record<ProtocolId, Protocol> = { openai, anthropic, gemini, ark, dashscope, kling, minimax, fal }
 
 export const protocolOf = (id: string): Protocol => {
   const p = PROTOCOLS[id as ProtocolId]
@@ -199,7 +200,7 @@ export class ChannelStore {
 }
 
 export const SLOT_LABEL: Record<DefaultSlot, string> = {
-  text: '文字', vision: '看图（视觉）', agent: 'Agent', image: '图片生成', imageEdit: '图片编辑', video: '视频', speech: '配音', music: '音乐', sfx: '音效', transcribe: '语音识别',
+  text: '文字', vision: '看图（视觉）', agent: 'Agent', image: '图片生成', imageEdit: '图片编辑', video: '视频', speech: '配音', music: '音乐', sfx: '音效', transcribe: '语音识别', depth: '深度',
 }
 
 function cleanSecret(s: ChannelSecret): ChannelSecret {

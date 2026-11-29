@@ -14,6 +14,7 @@ const SLOTS: [string, string, string][] = [
   ['music', '音乐', '配乐和歌曲'],
   ['sfx', '音效', '没有专门的音效模型时用音乐模型'],
   ['transcribe', '语音识别', '字幕、台词识别'],
+  ['depth', '深度', '3D 导演台“全景图转 3D 场景”；不选时用内置的本机模型（Depth Anything V2）'],
 ]
 
 /** 默认模型: which model each function uses when a node keeps its model on "default". */

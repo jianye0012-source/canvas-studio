@@ -1,5 +1,13 @@
 # 更新记录
 
+## 2.1.0
+
+- 3D 导演台“全景转 3D”可以用了：内置 Depth Anything V2 Small（ONNX，约 27 MB），在本机 CPU 上把全景图切成 10 个普通视角分别估计深度，对齐后拼成可以走进去的 3D 网格；4 核 CPU 约 7 秒。也可以在“默认模型 → 深度”或面板里改用渠道里的深度模型。
+- 新协议 fal.ai，新模型类型“深度”。预设 Depth Anything V2 和 MoGe-2，其他 fal 接口可手动添加。
+- AI 白模动画：角色“运动”面板新增“AI 动作”，一句描述由文字模型写成 Posecode 动作脚本，经解析器校验、限制在人体活动范围内后加到时间轴，脚本可改后重新应用；内置 Agent 和 MCP 的 director_apply 也能用 animate_character 的 motion 字段写动作，“在导演台里描述场景”会给有动作的人物自动排动作。导出的白模视频可以作为视频模型的参考视频。
+- 去掉视频动作捕捉和“照片转 3D 人物”入口（需要本地 GPU 模型；人物参考用角色造型图库）。
+- 开发：`npm run dev` 不再受外部 PORT 环境变量影响；新增服务端测试 `npm run test:server`。
+
 ## 2.0.0
 
 全新版本，替代之前基于 infinite-canvas + CozyClay 的 canvas-studio。

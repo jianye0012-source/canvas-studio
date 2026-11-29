@@ -1,7 +1,7 @@
 // Bundles the Electron main process, its preload script and the standalone server with esbuild.
 import { build } from 'esbuild'
 
-const common = { bundle: true, platform: 'node', target: 'node22', sourcemap: true, logLevel: 'info', external: ['electron', 'ffmpeg-static', 'node:*'] }
+const common = { bundle: true, platform: 'node', target: 'node22', sourcemap: true, logLevel: 'info', external: ['electron', 'ffmpeg-static', 'onnxruntime-node', 'node:*'] }
 
 await Promise.all([
   build({ ...common, entryPoints: ['electron/main.ts'], outfile: 'build/electron/main.cjs', format: 'cjs' }),

@@ -5,6 +5,7 @@ import { localPathOf, newOutputPath, readMedia, viewUrl } from '../files'
 import type { GenOutput, RunCtl } from '../channels/protocol'
 import { ffmpeg, mediaInfo, imageSize } from '../media'
 import { atempo, renderTimeline, type TimelineSpec } from './timeline'
+import { panoramaGlb } from './pano3d'
 
 /** Steps run on a model's output before it is handed back: fit to a size, paste into the source through a mask, key out a colour. */
 export interface Post {
@@ -112,6 +113,13 @@ export async function runMediaOp(ctx: Ctx, p: Record<string, any>, run: RunCtl):
       for (const s of all) if (!paths.has(s)) paths.set(s, await pathOf(ctx, s))
       const o = out(ctx, spec.format === 'webm' ? '.webm' : '.mp4', p.prefix ?? 'edit')
       await renderTimeline(spec, (s) => paths.get(s)!, o.path, run)
+      return done(o)
+    }
+    case 'pano.mesh': {
+      // a panorama to a 3D space for the director: depth from the bundled model, or from a depth picture a channel model made
+      const glb = await panoramaGlb(ctx, await src(), p.depth ? await src('depth') : null, run)
+      const o = out(ctx, '.glb', 'pano3d')
+      writeFileSync(o.path, glb)
       return done(o)
     }
     case 'image.fit': {

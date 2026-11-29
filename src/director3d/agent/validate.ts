@@ -1,3 +1,5 @@
+import { compilePosecode, PosecodeError, type PerformedMotion } from '../posecode'
+
 export class DirectorError extends Error {
   constructor(readonly code: string, message: string, readonly commandIndex?: number) {
     super(message)
@@ -36,6 +38,9 @@ export interface Command {
   keyframes?: (CharacterKey | CameraKeyCmd)[]
   walk_cycle?: boolean
   path?: string
+  /** a Posecode movement, compiled; start_sec is when it begins */
+  motion?: PerformedMotion
+  start_sec?: number
   moves?: Move[]
   views?: string
   aspect_ratio?: string
@@ -83,7 +88,7 @@ const ASPECTS = set('1:1', '3:4', '4:3', '9:16', '16:9', '21:9')
 const RESOLUTIONS = set('720p', '1080p')
 const FIELDS = set(
   'op', 'ref', 'body', 'from_ref', 'asset', 'at', 'facing', 'pose', 'sit_on', 'scale', 'rotation_deg', 'color', 'image_ref', 'members',
-  'shot_size', 'angle', 'side', 'look_at', 'fov', 'panorama_ref', 'sky_color', 'seconds', 'keyframes', 'walk_cycle', 'path',
+  'shot_size', 'angle', 'side', 'look_at', 'fov', 'panorama_ref', 'sky_color', 'seconds', 'keyframes', 'walk_cycle', 'path', 'motion', 'start_sec',
   'moves', 'views', 'aspect_ratio', 'resolution', 'continue_from',
 )
 const UPDATE = ['body', 'from_ref', 'asset', 'at', 'facing', 'pose', 'sit_on', 'scale', 'rotation_deg', 'color', 'image_ref', 'members', 'shot_size', 'angle', 'side', 'look_at', 'fov']
@@ -97,7 +102,7 @@ const OP_FIELDS: Record<string, Set<string>> = {
   remove: set('op', 'ref'),
   set_environment: set('op', 'panorama_ref', 'sky_color'),
   set_duration: set('op', 'seconds'),
-  animate_character: set('op', 'ref', 'keyframes', 'walk_cycle', 'path'),
+  animate_character: set('op', 'ref', 'keyframes', 'walk_cycle', 'path', 'motion', 'start_sec'),
   animate_camera: set('op', 'ref', 'keyframes', 'moves'),
   capture: set('op', 'ref', 'views', 'aspect_ratio'),
   record: set('op', 'aspect_ratio', 'resolution', 'continue_from'),
@@ -290,6 +295,20 @@ function command(raw: unknown, i: number): Command {
       if (c.seconds < 1 || c.seconds > 15) fail(i, 'seconds must be within [1, 15].')
       break
     case 'animate_character':
+      if (present(raw.motion)) {
+        if (typeof raw.motion !== 'string' || !raw.motion.trim()) fail(i, 'motion must be a Posecode document (string).')
+        try {
+          c.motion = compilePosecode(raw.motion as string)
+        } catch (e) {
+          fail(i, `motion is not valid Posecode:\n${e instanceof PosecodeError ? e.message : String(e)}`)
+        }
+        c.start_sec = optNum(raw.start_sec, 'start_sec', i) ?? 0
+        if (c.start_sec! < 0 || c.start_sec! > 14) fail(i, 'start_sec must be within [0, 14].')
+      }
+      if (!present(raw.keyframes) && c.motion) {
+        if (present(raw.walk_cycle) || present(raw.path)) fail(i, 'walk_cycle and path need keyframes.')
+        break
+      }
       c.keyframes = keyframes(raw.keyframes, i, 'character')
       if (present(raw.walk_cycle) && typeof raw.walk_cycle !== 'boolean') fail(i, 'walk_cycle must be boolean.')
       c.walk_cycle = typeof raw.walk_cycle === 'boolean' ? raw.walk_cycle : undefined

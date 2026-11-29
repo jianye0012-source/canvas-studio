@@ -10,7 +10,7 @@ export function channelRoutes(app: Hono, ctx: Ctx, store: ChannelStore) {
   app.get('/api/protocols', (c) => c.json({
     protocols: Object.values(PROTOCOLS).map((p) => ({
       id: p.id, label: p.label, defaultBaseUrl: p.defaultBaseUrl, baseHint: p.baseHint, keyFields: p.keyFields,
-      capabilities: (['chat', 'image', 'video', 'speech', 'music', 'sfx', 'transcribe'] as const).filter((k) => typeof p[k] === 'function'),
+      capabilities: (['chat', 'image', 'video', 'speech', 'music', 'sfx', 'transcribe', 'depth'] as const).filter((k) => typeof p[k] === 'function'),
       presets: p.presets?.length ?? 0,
     })),
     kinds: MODEL_KINDS,

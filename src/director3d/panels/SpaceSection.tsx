@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
+
 import { t } from '../../platform/i18n'
-import { useReel } from '../../canvas/store'
+import { useTasks } from '../../platform/gateway/tasks'
 import type { Environment, SpaceSettings } from '../model'
-import { panoramaTo3d, usePano3d } from '../pano3d'
+import { depthModels, panoramaTo3d, usePano3d, type DepthModel } from '../pano3d'
 import { Field, SliderRow, Toggle } from './fields'
 import { SplatSection } from './SplatSection'
 import '../../styles/d3import.css'
@@ -13,15 +15,27 @@ export function SpaceSection({ nodeId, environment, panorama, onChange }: {
   onChange: (patch: Partial<Environment>, transient?: boolean) => void
 }) {
   const job = usePano3d((s) => s[nodeId])
-  const progress = useReel((s) => (job?.promptId ? s.progress[job.promptId] : undefined))
-  const running = !!job?.promptId
+  const task = useTasks((s) => (job?.taskId ? s[job.taskId] : undefined))
+  const progress = task?.status === 'running' && task.progress > 0 ? task.progress : undefined
+  const running = !!job?.taskId
+  const [models, setModels] = useState<DepthModel[]>([])
+  const [model, setModel] = useState('')
+  useEffect(() => { void depthModels().then((r) => { setModels(r.models); setModel(r.preferred) }).catch(() => {}) }, [])
   const space = environment.space
   const edit = (patch: Partial<SpaceSettings>, transient = false) => space && onChange({ space: { ...space, ...patch } }, transient)
   if (space?.kind === 'splat') return <SplatSection space={space} onChange={edit} onRemove={() => onChange({ space: undefined })} />
   return (
     <div className="d3-section cr-d3i-space">
       <div className="d3-section-title">{t('d3i.space.title')}</div>
-      <button className="cr-d3i-space-go" disabled={!panorama || running} onClick={() => void panoramaTo3d(nodeId, panorama)}>
+      {models.length > 0 && (
+        <Field label={t('d3i.space.depth')}>
+          <select className="cr-d3i-space-model" value={model} disabled={running} onChange={(e) => setModel(e.target.value)}>
+            <option value="">{t('d3i.space.builtin')}</option>
+            {models.map((m) => <option key={m.ref} value={m.ref}>{m.label}</option>)}
+          </select>
+        </Field>
+      )}
+      <button className="cr-d3i-space-go" disabled={!panorama || running} onClick={() => void panoramaTo3d(nodeId, panorama, model)}>
         {running
           ? (
             <>
@@ -31,7 +45,7 @@ export function SpaceSection({ nodeId, environment, panorama, onChange }: {
           )
           : t('d3i.space.convert')}
       </button>
-      {!panorama && <p>{t('d3i.space.missing')}</p>}
+      {!panorama ? <p>{t('d3i.space.missing')}</p> : !space && !running && <p className="cr-d3i-space-hint">{t('d3i.space.hint')}</p>}
       {job?.error && <p className="cr-d3i-space-error">{t('d3i.space.failed', job.error)}</p>}
       {space && (
         <>

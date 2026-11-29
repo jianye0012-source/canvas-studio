@@ -23,14 +23,12 @@ export function SceneImportDialog({ nodeId, onClose }: { nodeId: string; onClose
   const [history, setHistory] = useState('')
   const [json, setJson] = useState('')
   const [mode, setMode] = useState<ImportMode>('insert')
-  const [charactersOnly, setCharactersOnly] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const [over, setOver] = useState(false)
   const imageInput = useRef<HTMLInputElement>(null)
   const jsonInput = useRef<HTMLInputElement>(null)
   const image = tab === 'local' ? local : tab === 'history' ? history : ''
-  const people = tab !== 'json' && charactersOnly
   const ready = !busy && !uploading && (tab === 'json' ? !!json.trim() : !!image)
 
   const upload = async (file: File | undefined) => {
@@ -46,7 +44,7 @@ export function SceneImportDialog({ nodeId, onClose }: { nodeId: string; onClose
   const submit = () => {
     if (!ready) return
     setError('')
-    void importScene(nodeId, tab === 'json' ? { kind: 'json', text: json } : { kind: 'image', url: image, charactersOnly }, mode).then((ok) => { if (ok) onClose() })
+    void importScene(nodeId, tab === 'json' ? { kind: 'json', text: json } : { kind: 'image', url: image }, mode).then((ok) => { if (ok) onClose() })
   }
   const tabButton = (id: Tab) => (
     <button className={tab === id ? 'is-active' : ''} disabled={busy} onClick={() => { setTab(id); setError('') }}>{t(`d3i.tab.${id}`)}</button>
@@ -107,20 +105,13 @@ export function SceneImportDialog({ nodeId, onClose }: { nodeId: string; onClose
                 </button>
               ))}
             </div>
-            {tab !== 'json' && (
-              <button className={`cr-d3i-people${charactersOnly ? ' is-on' : ''}`} disabled={busy} onClick={() => setCharactersOnly(!charactersOnly)}>
-                <Radio on={charactersOnly} />
-                <b>{t('d3i.charactersOnly')}</b>
-                <small>{t('d3i.charactersOnlyDesc')}</small>
-              </button>
-            )}
           </div>
           {shownError && <div className="cr-d3i-error">{shownError}</div>}
         </div>
         <footer>
-          <span>{t(tab === 'json' ? 'd3i.jsonCloseHint' : people ? 'd3i.peopleCloseHint' : 'd3i.sceneCloseHint')}</span>
+          <span>{t(tab === 'json' ? 'd3i.jsonCloseHint' : 'd3i.sceneCloseHint')}</span>
           <button className="cr-d3i-go" disabled={!ready} onClick={submit}>
-            {busy ? <><span className="cr-spinner cr-spinner-sm" />{t('d3i.analyzing')}</> : t(tab === 'json' ? 'd3i.importJson' : people ? 'd3i.makeMeshes' : 'd3i.makeLayout')}
+            {busy ? <><span className="cr-spinner cr-spinner-sm" />{t('d3i.analyzing')}</> : t(tab === 'json' ? 'd3i.importJson' : 'd3i.makeLayout')}
           </button>
         </footer>
       </div>

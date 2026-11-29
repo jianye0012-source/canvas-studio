@@ -94,5 +94,8 @@
   "ds.intimate.name": "Intimate two-hander",
   "ds.intimate.desc": "Over-the-shoulder singles · eye level, shallow focus · soft window key · dialogue first, quiet score",
   "ds.storybook.name": "Storybook animation",
-  "ds.storybook.desc": "Flat staging like a picture book · gentle parallax drifts · warm saturated colour · a narrator over light orchestra"
+  "ds.storybook.desc": "Flat staging like a picture book · gentle parallax drifts · warm saturated colour · a narrator over light orchestra",
+  "d3i.space.depth": "Depth model",
+  "d3i.space.builtin": "Built in (this computer, Depth Anything V2)",
+  "d3i.space.hint": "Estimates how far the panorama is in every direction and builds a 3D mesh you can move around in; corners and far things stretch, good enough for previs and blocking."
 }

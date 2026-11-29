@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 export interface ServerConfig {
   /** user data: database, uploads, outputs, thumbnails, caches */
   dataDir: string
-  /** bundled read-only resources: assets/, skills/ */
+  /** bundled read-only resources: assets/, skills/, models/ */
   resourcesDir: string
   /** the built canvas front end (vite build output); absent in dev, where Vite serves it */
   webDir?: string
@@ -31,6 +31,8 @@ export interface Paths {
   db: string
   assets: string
   skills: string
+  /** bundled ONNX models (depth estimation) */
+  models: string
 }
 
 export function makePaths(cfg: ServerConfig): Paths {
@@ -47,6 +49,7 @@ export function makePaths(cfg: ServerConfig): Paths {
     db: join(data, 'canvas-studio.db'),
     assets: join(resolve(cfg.resourcesDir), 'assets'),
     skills: join(resolve(cfg.resourcesDir), 'skills'),
+    models: join(resolve(cfg.resourcesDir), 'models'),
   }
   for (const dir of [p.data, p.input, p.output, p.temp, p.thumbs, p.cache, p.fonts, p.logs]) mkdirSync(dir, { recursive: true })
   return p

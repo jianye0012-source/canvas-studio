@@ -563,5 +563,16 @@
   "d3.guide.4": "打开时间轴，选中人物或机位，添加轨道、行走动作或预设运镜。",
   "d3.guide.5": "截图后可直接渲染成画面或生成视频；运动参考会让视频跟着整段运动走。",
   "d3.guide.6": "把一张 2:1 全景图连到节点上，舞台四周就换成真实场景。",
-  "d3g.editorClosed": "请先打开 3D 导演台节点"
+  "d3g.editorClosed": "请先打开 3D 导演台节点",
+  "d3m.motion.button": "AI 动作",
+  "d3m.motion.title": "AI 生成白模动作",
+  "d3m.motion.desc": "用文字模型把一句描述写成 Posecode 动作脚本，从播放头位置起加到这个角色的时间轴上。",
+  "d3m.motion.prompt": "动作描述",
+  "d3m.motion.placeholder": "例如：走两步停下，回头看，然后举起右手挥两下",
+  "d3m.motion.script": "动作脚本（Posecode，可修改后重新应用）",
+  "d3m.motion.reapply": "重新应用脚本",
+  "d3m.motion.applied": "已加入 {0} 秒动作",
+  "d3m.motion.invalid": "动作脚本有误：{0}",
+  "d3m.motion.failed": "动作生成失败：{0}",
+  "d3m.motion.warnings": "部分角度超出人体范围，已自动收回：{0}"
 }

@@ -1,6 +1,6 @@
 import { must, send } from '../platform/gateway/api'
 
-export type ModelKind = 'text' | 'vision' | 'image' | 'image-edit' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'embedding'
+export type ModelKind = 'text' | 'vision' | 'image' | 'image-edit' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'depth' | 'embedding'
 
 export interface ChannelModel { id: string; label?: string; kinds: ModelKind[]; enabled: boolean; source: 'fetched' | 'preset' | 'manual'; options?: Record<string, unknown> }
 export interface ChannelSecret { apiKey?: string; accessKey?: string; secretKey?: string }
@@ -20,11 +20,11 @@ export interface Channel {
 export interface Protocol { id: string; label: string; defaultBaseUrl: string; baseHint?: string; keyFields: ('apiKey' | 'accessKey' | 'secretKey')[]; capabilities: string[]; presets: number }
 
 export const KIND_LABEL: Record<ModelKind, string> = {
-  text: '文字', vision: '看图', image: '图片生成', 'image-edit': '图片编辑', video: '视频', speech: '配音', music: '音乐', sfx: '音效', transcribe: '语音识别', embedding: '向量',
+  text: '文字', vision: '看图', image: '图片生成', 'image-edit': '图片编辑', video: '视频', speech: '配音', music: '音乐', sfx: '音效', transcribe: '语音识别', depth: '深度', embedding: '向量',
 }
 export const KINDS = Object.keys(KIND_LABEL) as ModelKind[]
 
-export const SLOT_KIND: Record<string, ModelKind> = { text: 'text', vision: 'vision', agent: 'text', image: 'image', imageEdit: 'image-edit', video: 'video', speech: 'speech', music: 'music', sfx: 'sfx', transcribe: 'transcribe' }
+export const SLOT_KIND: Record<string, ModelKind> = { text: 'text', vision: 'vision', agent: 'text', image: 'image', imageEdit: 'image-edit', video: 'video', speech: 'speech', music: 'music', sfx: 'sfx', transcribe: 'transcribe', depth: 'depth' }
 
 export const listProtocols = () => must<{ protocols: Protocol[]; slots: Record<string, string> }>('/api/protocols')
 export const listChannels = () => must<{ channels: Channel[]; defaults: Record<string, string>; secretStorage: string }>('/api/channels')

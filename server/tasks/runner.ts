@@ -11,7 +11,7 @@ import { mediaIn } from './media-in'
 import { providerVoice } from '../channels/voices'
 import { runMediaOp, postProcess, type Post } from './ops'
 
-export type TaskKind = 'image' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'media'
+export type TaskKind = 'image' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'depth' | 'media'
 export type TaskStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
 
 export interface TaskInput {
@@ -44,7 +44,7 @@ interface Live { state: TaskState; input: TaskInput; ctl: AbortController; lane:
 const LANE_LIMIT = Number(process.env.CANVAS_LANE_LIMIT ?? 3)
 const MEDIA_LIMIT = 2
 
-const SLOT: Record<Exclude<TaskKind, 'media'>, DefaultSlot> = { image: 'image', video: 'video', speech: 'speech', music: 'music', sfx: 'sfx', transcribe: 'transcribe' }
+const SLOT: Record<Exclude<TaskKind, 'media'>, DefaultSlot> = { image: 'image', video: 'video', speech: 'speech', music: 'music', sfx: 'sfx', transcribe: 'transcribe', depth: 'depth' }
 
 /** Runs generation tasks against the configured channels and local media operations; pages follow them over the socket. */
 export class TaskRunner {
@@ -59,7 +59,7 @@ export class TaskRunner {
 
   submit(input: TaskInput): TaskState {
     if (!input || typeof input !== 'object' || !input.kind) throw badRequest('task needs a kind')
-    if (!['image', 'video', 'speech', 'music', 'sfx', 'transcribe', 'media'].includes(input.kind)) throw badRequest(`unknown task kind ${input.kind}`)
+    if (!['image', 'video', 'speech', 'music', 'sfx', 'transcribe', 'depth', 'media'].includes(input.kind)) throw badRequest(`unknown task kind ${input.kind}`)
     const params = input.params ?? {}
     let lane = 'media'
     let model: string | undefined
@@ -194,6 +194,9 @@ export class TaskRunner {
         return protocol.music!(conn, modelId, { prompt: `Sound effect: ${p.prompt}`, seconds: p.seconds, instrumental: true }, run)
       case 'transcribe':
         return protocol.transcribe!(conn, modelId, { audio: one(p.audio)!, lang: p.lang }, run)
+      case 'depth':
+        if (!one(p.image)) throw new Error('depth needs an image')
+        return protocol.depth!(conn, modelId, { image: one(p.image)! }, run)
       default:
         throw new Error(`unknown kind ${input.kind}`)
     }
@@ -214,7 +217,7 @@ export class TaskRunner {
   }
 }
 
-const KIND_LABEL: Record<TaskKind, string> = { image: '图片生成', video: '视频生成', speech: '配音', music: '音乐生成', sfx: '音效生成', transcribe: '语音识别', media: '本地处理' }
+const KIND_LABEL: Record<TaskKind, string> = { image: '图片生成', video: '视频生成', speech: '配音', music: '音乐生成', sfx: '音效生成', transcribe: '语音识别', depth: '深度估计', media: '本地处理' }
 
 export function taskRoutes(app: Hono, runner: TaskRunner) {
   app.post('/api/tasks', async (c) => c.json(runner.submit((await jsonBody(c)) as TaskInput)))

@@ -14,12 +14,12 @@
 | Windows（免安装） | `CanvasStudio-Windows-x64-版本.zip`，解压后运行 `canvas-studio.exe`；在程序旁建一个 `data` 文件夹即可把数据放在程序目录 |
 | Linux | `CanvasStudio-Linux-x86_64-版本.AppImage`（`chmod +x` 后直接运行）或 `.deb` |
 
-每个文件都附 `.sha256` 校验。安装包内置运行环境和 ffmpeg，不需要另装 Node、Python 或浏览器。
+每个文件都附 `.sha256` 校验。安装包内置运行环境、ffmpeg 和一个 27 MB 的深度模型（全景转 3D 用），不需要另装 Node、Python、显卡驱动或浏览器。
 
 ## 三步开始
 
 1. 打开应用，首页点 **去添加**（或侧栏 **模型渠道**）。
-2. 选协议，填接口地址和密钥，点 **测试并拉取模型**；勾选要用的模型，类型标签（文字 / 看图 / 图片 / 图片编辑 / 视频 / 配音 / 音乐 …）可以改；保存。
+2. 选协议，填接口地址和密钥，点 **测试并拉取模型**；勾选要用的模型，类型标签（文字 / 看图 / 图片 / 图片编辑 / 视频 / 配音 / 音乐 / 深度 …）可以改；保存。
 3. 在 **默认模型** 里给每个功能选模型（不选就自动用第一个能用的），然后新建画布开始创作。
 
 真正生成会消耗你所配置服务的额度；“测试并拉取模型”只调用模型列表接口。
@@ -35,6 +35,7 @@
 | 阿里云百炼 | 通义对话、Qwen-Image 出图与编辑、万相图片 / 视频（含首尾帧、有声）、Qwen TTS | 兼容模式列表 + 预设 |
 | 可灵 Kling | 文生视频、图生视频、首尾帧、多图参考、可灵图片 | 校验 AK/SK 后给出预设 |
 | MiniMax 海螺 | 对话、海螺视频（含主体参考）、image-01、语音合成、音乐 | 列表接口或预设 |
+| fal.ai | 深度图（全景转 3D 可选用）：Depth Anything V2、MoGe-2；其他 fal 接口可按接口名手动添加 | 校验密钥后给出预设 |
 
 一个渠道里的模型可以手动添加（例如火山方舟的推理接入点 `ep-xxxx`）。密钥在 Windows 用系统 DPAPI、在 Linux 用 Secret Service（钥匙串）加密保存；没有钥匙串时用本机数据目录里的密钥文件加密。
 
@@ -48,6 +49,8 @@
 - **剧本与分镜**：从大纲、故事或参考视频到分镜、资产、分镜图、视频和配音。
 - **智能剪辑**：多轨时间轴、转场、字幕标题，导出 MP4 / WebM（本机 ffmpeg 渲染）。
 - **3D 导演台**：人偶、道具、灯光和机位，录制运镜，截图回传画布。
+  - **全景转 3D**：连一张全景图，点“全景转3D”，在本机估计深度、生成可以走进去的 3D 空间，用来找机位和预演（内置模型，不需要渠道；也可以用 fal.ai 等渠道的深度模型）。
+  - **AI 白模动画**：选中人物，在“运动”里点 **AI 动作**，用一句话描述动作（例如“走两步停下，回头，挥手”），文字模型写成 [Posecode](https://github.com/posecode-dev/posecode) 动作脚本并加到时间轴；配合 AI 运镜录成白模视频，再作为参考视频交给视频模型。
 - **角色造型**：姿势 + 服装 + 人像三合一参考合成（来自 [ai-pose-gallery-zh](https://github.com/wenpengx/ai-pose-gallery-zh)），生成走模型渠道。
 - **Agent**：画布右侧的内置 Agent 用你的文字模型和画布工具建节点、写剧本、生成、剪辑；可以向你提问、先给计划卡片、生成前请你确认。
 - **Skill**：给 Agent 的做事手册（Markdown），内置一组影视类 Skill，可新建、导入、对话生成。
@@ -55,7 +58,7 @@
 
 ## 角色造型的图库
 
-图库（姿势 1,439 组、服装、人像，约 6.8 GB）**不随安装包分发**：图片版权归原作者，仅限个人学习与非商业创作。打开角色造型时，需要的数据和图片才从 jsDelivr / GitHub 下载并缓存到数据目录；如果你已经克隆了 [ai-pose-gallery-zh](https://github.com/wenpengx/ai-pose-gallery-zh) 仓库，可以在设置里指向本地目录，完全离线使用。
+图库（姿势 1,439 组、服装、人像，约 1.2 GB）**不随安装包分发**：图片版权归原作者，仅限个人学习与非商业创作。打开角色造型时，需要的数据和图片才从 jsDelivr / GitHub 下载并缓存到数据目录；如果你已经克隆了 [ai-pose-gallery-zh](https://github.com/wenpengx/ai-pose-gallery-zh) 仓库，可以在设置里指向本地目录，完全离线使用。
 
 ## 与 ComfyReel 的不同
 
@@ -65,7 +68,7 @@
 - 裁剪、拼接、转场、字幕、变声、降噪等本地处理用内置 ffmpeg；
 - 依赖本地视觉模型的步骤改为用看图模型定位（人脸、物体、字幕位置），或用图片编辑模型 + 蒙版合成完成。
 
-因此有几项能力不同：视频动作捕捉、全景图转 3D 场景需要本地 3D 模型，暂不可用；人声分离、视频抠像（纯色背景）、视频物体擦除是近似效果；声音克隆取决于渠道是否支持。
+因此有几项能力不同：视频动作捕捉和照片转 3D 人物已去掉（人物动作用 AI 白模动画或视频模型的参考视频，人物参考用角色造型图库）；全景转 3D 用内置的小深度模型在 CPU 上完成；人声分离、视频抠像（纯色背景）、视频物体擦除是近似效果；声音克隆取决于渠道是否支持。
 
 ## 数据
 
@@ -79,13 +82,14 @@
 ```bash
 npm ci
 npm ci --prefix character
+npm run fetch:models # 下载内置深度模型到 models/（全景转 3D 用）
 npm run dev          # 本地服务（8189）+ Vite（5173），浏览器打开 http://127.0.0.1:5173
 npm run build        # 画布、角色造型、Electron 主进程与独立服务
 npm start            # 用 Electron 打开构建结果
 npm run serve        # 不用 Electron，只启动服务（浏览器访问 http://127.0.0.1:8189）
 npm run dist:win     # Windows 安装包（在 Windows 上运行）
 npm run dist:linux   # Linux AppImage / deb
-npm run typecheck && npm test
+npm run typecheck && npm test && npm run test:server
 ```
 
 结构：`server/`（Node + Hono + `node:sqlite`，模型渠道、任务、Agent、MCP）、`src/`（画布前端，React 19 + Vite + xyflow + three.js）、`character/`（角色造型）、`electron/`（桌面壳）。设计说明见 [docs/dev/porting.md](docs/dev/porting.md)。
@@ -94,4 +98,4 @@ npm run typecheck && npm test
 
 ## 许可证
 
-[MIT](LICENSE)。画布界面基于 ComfyReel（MIT，© Terry Jia），角色造型基于 ai-pose-gallery-zh（代码 MIT，© Anhao；图库素材不适用 MIT，见 [character/LICENSE](character/LICENSE)）。内置 3D 人物与动作素材沿用 ComfyReel 随仓库发布的加密素材包。第三方依赖按各自许可证使用。
+[MIT](LICENSE)。画布界面基于 ComfyReel（MIT，© Terry Jia），角色造型基于 ai-pose-gallery-zh（代码 MIT，© Anhao；图库素材不适用 MIT，见 [character/LICENSE](character/LICENSE)）。内置的 posecode-parser 和 Depth Anything V2 Small 为 Apache-2.0，ONNX Runtime 为 MIT，说明见 [LICENSE](LICENSE) 末尾。内置 3D 人物与动作素材沿用 ComfyReel 随仓库发布的加密素材包。第三方依赖按各自许可证使用。

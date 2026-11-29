@@ -263,6 +263,8 @@
 .d3m-ai label { color: var(--fg); font-size: 12px; }
 .d3m-ai textarea { resize: vertical; padding: var(--space-md); border: 1px solid var(--white-08); border-radius: var(--radius-md); background: var(--gray-16); color: var(--fg); font: 13px/1.5 inherit; }
 .d3m-ai .d3-primary { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); height: 32px; }
+.d3m-ai .d3m-motion-code { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow: auto; }
+.d3m-ai .d3m-motion-error { color: var(--danger); white-space: pre-wrap; }
 
 .d3m-clip { min-width: 220px; }
 .d3m-clip-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); padding: 4px 10px; color: var(--fg); font-size: 13px; }

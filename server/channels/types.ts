@@ -1,9 +1,9 @@
 /** What a model can be used for. A model can have several kinds (a chat model that also reads pictures is text + vision). */
-export type ModelKind = 'text' | 'vision' | 'image' | 'image-edit' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'embedding'
+export type ModelKind = 'text' | 'vision' | 'image' | 'image-edit' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'depth' | 'embedding'
 
-export const MODEL_KINDS: ModelKind[] = ['text', 'vision', 'image', 'image-edit', 'video', 'speech', 'music', 'sfx', 'transcribe', 'embedding']
+export const MODEL_KINDS: ModelKind[] = ['text', 'vision', 'image', 'image-edit', 'video', 'speech', 'music', 'sfx', 'transcribe', 'depth', 'embedding']
 
-export type ProtocolId = 'openai' | 'anthropic' | 'gemini' | 'ark' | 'dashscope' | 'kling' | 'minimax'
+export type ProtocolId = 'openai' | 'anthropic' | 'gemini' | 'ark' | 'dashscope' | 'kling' | 'minimax' | 'fal'
 
 export interface ChannelModel {
   /** the model id the provider expects */
@@ -48,10 +48,10 @@ export function splitRef(ref: string): [string, string] | null {
 }
 
 /** The function a default model is picked for in Settings. */
-export type DefaultSlot = 'text' | 'vision' | 'agent' | 'image' | 'imageEdit' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe'
+export type DefaultSlot = 'text' | 'vision' | 'agent' | 'image' | 'imageEdit' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'depth'
 
 export const SLOT_KINDS: Record<DefaultSlot, ModelKind> = {
-  text: 'text', vision: 'vision', agent: 'text', image: 'image', imageEdit: 'image-edit', video: 'video', speech: 'speech', music: 'music', sfx: 'sfx', transcribe: 'transcribe',
+  text: 'text', vision: 'vision', agent: 'text', image: 'image', imageEdit: 'image-edit', video: 'video', speech: 'speech', music: 'music', sfx: 'sfx', transcribe: 'transcribe', depth: 'depth',
 }
 
 export interface FetchedModel { id: string; label?: string; kinds?: ModelKind[]; options?: Record<string, unknown> }

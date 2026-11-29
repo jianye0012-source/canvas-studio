@@ -2,7 +2,7 @@
   "name": "canvas-studio",
   "productName": "Canvas Studio",
   "description": "画布工作台：本地 AI 无限画布与影视创作桌面应用，自定义模型渠道、Skill 与 MCP",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -22,11 +22,13 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
     "test:server": "tsx --test server/**/*.test.ts",
-    "dist:win": "npm run build && electron-builder --win --x64",
-    "dist:linux": "npm run build && electron-builder --linux --x64"
+    "dist:win": "npm run fetch:models && npm run build && electron-builder --win --x64",
+    "dist:linux": "npm run fetch:models && npm run build && electron-builder --linux --x64",
+    "fetch:models": "node scripts/fetch-models.mjs"
   },
   "dependencies": {
-    "ffmpeg-static": "^5.3.0"
+    "ffmpeg-static": "^5.3.0",
+    "onnxruntime-node": "^1.31.1"
   },
   "devDependencies": {
     "@hono/node-server": "^1.19.0",
@@ -52,6 +54,7 @@
     "hono": "^4.13.23",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.4.299",
+    "posecode-parser": "^0.6.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -78,7 +81,11 @@
       "build/**",
       "!build/**/*.map",
       "dist/**",
-      "package.json"
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/*/arm64/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+      "!node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so"
     ],
     "extraResources": [
       {
@@ -88,10 +95,19 @@
       {
         "from": "skills",
         "to": "skills"
+      },
+      {
+        "from": "models",
+        "to": "models",
+        "filter": [
+          "*.onnx",
+          "README.md"
+        ]
       }
     ],
     "asarUnpack": [
-      "node_modules/ffmpeg-static/**"
+      "node_modules/ffmpeg-static/**",
+      "node_modules/onnxruntime-node/**"
     ],
     "win": {
       "target": [
@@ -138,11 +154,13 @@
         "libgtk-3-0",
         "libsecret-1-0"
       ]
-    }
+    },
+    "afterPack": "scripts/after-pack.cjs"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
     "ffmpeg-static@5.3.0": true,
-    "electron-winstaller@5.4.0": true
+    "electron-winstaller@5.4.0": true,
+    "onnxruntime-node@1.31.1": false
   }
 }

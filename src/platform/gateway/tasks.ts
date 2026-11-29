@@ -4,7 +4,7 @@ import { must, send } from './api'
 import { onComfyEvent } from './ws'
 
 /** What the server can run: a model call through a channel, or a local ffmpeg operation. */
-export type TaskKind = 'image' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'media'
+export type TaskKind = 'image' | 'video' | 'speech' | 'music' | 'sfx' | 'transcribe' | 'depth' | 'media'
 
 export interface Post {
   fit?: { width: number; height: number; mode?: 'cover' | 'contain' | 'stretch' }

@@ -28,3 +28,16 @@ The character studio's gallery data and pictures (ai-pose-gallery-zh: img/, thum
 data/) are not part of this repository or its packages and are not covered by this
 license; they belong to their original authors and are for non-commercial use. The
 app downloads them on demand. See character/LICENSE.
+
+---
+
+Bundled third-party components and their licenses (Apache License 2.0:
+https://www.apache.org/licenses/LICENSE-2.0):
+
+- posecode-parser (Apache-2.0, https://github.com/posecode-dev/posecode), used for AI
+  motion in the 3D director. NOTICE: "Posecode Parser. Copyright 2026 Posecode contributors.
+  This product includes software developed by Posecode contributors."
+- Depth Anything V2 Small (Apache-2.0, https://github.com/DepthAnything/Depth-Anything-V2), ONNX
+  export from onnx-community/depth-anything-v2-small, shipped in models/ for
+  panorama to 3D. Only the Small model is Apache-2.0; it is the one bundled.
+- ONNX Runtime (MIT, https://github.com/microsoft/onnxruntime), runs the depth model.

@@ -10,3 +10,6 @@ character/node_modules/
 character/dist/
 assets/fonts/
 character/node_modules/
+
+# bundled models are downloaded by scripts/fetch-models.mjs
+models/*.onnx

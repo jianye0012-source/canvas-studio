@@ -1,6 +1,7 @@
 import { cameraMove, type CameraMove } from '../cameraMoves'
-import { MAIN_CAMERA_ID, MAIN_CAMERA_TRACK_ID, newId, type CameraKey, type CameraTrack, type Character, type Composition, type TransformKey } from '../model'
+import { MAIN_CAMERA_ID, MAIN_CAMERA_TRACK_ID, MAX_DURATION, newId, type CameraKey, type CameraTrack, type Character, type Composition, type TransformKey } from '../model'
 import { shapePoints, type PathShape } from '../paths'
+import { applyMotion } from '../posecode'
 import { sampleComposition, upsertKey } from '../timeline'
 import { facingRotation, mainCameraPos, placeCamera, poseAngles, r3, rv, stageToWorld, type Scope } from './placement'
 import type { CameraKeyCmd, CharacterKey, Command } from './validate'
@@ -16,6 +17,15 @@ const MOVE_IDS: Record<string, CameraMove> = {
 }
 
 export function animateCharacter(scope: Scope, cmd: Command, i: number) {
+  if (cmd.keyframes?.length) keyframed(scope, cmd, i)
+  if (!cmd.motion) return
+  const id = scope.resolve(cmd.ref!, i, 'character').id
+  const start = cmd.start_sec ?? 0
+  scope.c = applyMotion(scope.c, id, cmd.motion, start, '')
+  scope.timed.push({ time: Math.min(MAX_DURATION, +(start + cmd.motion.duration).toFixed(3)), index: i })
+}
+
+function keyframed(scope: Scope, cmd: Command, i: number) {
   const c = scope.c
   const id = scope.resolve(cmd.ref!, i, 'character').id
   const ch = c.characters.find((e) => e.id === id)!

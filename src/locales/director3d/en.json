@@ -563,5 +563,16 @@
   "d3.guide.4": "Open the timeline, select a person or camera and add a track, a walk clip or a preset camera move.",
   "d3.guide.5": "Take a shot and turn it into a picture or a video, or use Motion reference to drive a video with the whole move.",
   "d3.guide.6": "Connect a 2:1 panorama picture to the node to surround the stage with a real place.",
-  "d3g.editorClosed": "Open the 3D director node first"
+  "d3g.editorClosed": "Open the 3D director node first",
+  "d3m.motion.button": "AI motion",
+  "d3m.motion.title": "AI white-model motion",
+  "d3m.motion.desc": "The text model writes the described action as a Posecode script, added to this character's timeline from the playhead.",
+  "d3m.motion.prompt": "Action",
+  "d3m.motion.placeholder": "e.g. take two steps, stop, look back, then raise the right hand and wave twice",
+  "d3m.motion.script": "Motion script (Posecode, edit and apply again)",
+  "d3m.motion.reapply": "Apply script again",
+  "d3m.motion.applied": "Added a {0}s motion",
+  "d3m.motion.invalid": "The motion script has errors: {0}",
+  "d3m.motion.failed": "Could not make the motion: {0}",
+  "d3m.motion.warnings": "Some angles were beyond a human range and were pulled back: {0}"
 }

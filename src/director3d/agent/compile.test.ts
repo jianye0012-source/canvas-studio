@@ -232,3 +232,31 @@ describe('compile: seating', () => {
     expect(code(() => run([{ op: 'add_prop', ref: 's', asset: 'chair', at: { x: 0, z: 0 } }, { op: 'add_character', ref: 'a', sit_on: 's', at: { x: 0, z: 0 } }]))).toEqual(['invalid_command', 1])
   })
 })
+
+describe('compile: Posecode motion', () => {
+  const SQUAT = 'posecode exercise "Squat"\n  rig humanoid\n  pose start = standing\n  step "down" 1.5s settle:\n    hips: flex 80\n    knees: flex 95\n  step "up" 1s flow:\n    hips: flex 0\n    knees: flex 0\n  repeat 2\n'
+
+  it('plays a motion from start_sec on the character track', () => {
+    const out = run([...CAST, { op: 'set_duration', seconds: 8 }, { op: 'animate_character', ref: 'hero', motion: SQUAT, start_sec: 1 }])
+    const id = out.refIds.hero
+    const track = out.composition.animation.characterTracks.find((tr) => tr.targetId === id)!
+    expect(track.poseKeyframes[0].time).toBe(1)
+    expect(track.poseKeyframes.at(-1)!.time).toBe(6)
+    expect(track.poseKeyframes.find((k) => k.time === 2.5)!.jointAngles.l_knee.bend).toBe(95)
+  })
+
+  it('can be combined with keyframes', () => {
+    const out = run([...CAST, { op: 'animate_character', ref: 'hero', keyframes: [{ at_sec: 0, at: { x: 0, z: 0.5 } }, { at_sec: 4, at: { x: 0.5, z: 0.5 } }], motion: SQUAT }])
+    const track = out.composition.animation.characterTracks.find((tr) => tr.targetId === out.refIds.hero)!
+    expect(track.transformKeyframes.length).toBe(2)
+    expect(track.poseKeyframes.length).toBeGreaterThan(10)
+  })
+
+  it('rejects Posecode the parser cannot read, with its message', () => {
+    expect(code(() => run([...CAST, { op: 'animate_character', ref: 'hero', motion: 'posecode exercise "x"\n  rig humanoid\n  step "a" 1s flow:\n    knees: wiggle 3\n' }]))).toEqual(['invalid_command', 2])
+  })
+
+  it('fails when a later set_duration is shorter than the motion', () => {
+    expect(code(() => run([...CAST, { op: 'animate_character', ref: 'hero', motion: SQUAT }, { op: 'set_duration', seconds: 2 }]))?.[0]).toBe('keyframe_out_of_range')
+  })
+})

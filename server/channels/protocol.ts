@@ -71,6 +71,7 @@ export interface SpeechRequest {
 export interface MusicRequest { prompt: string; lyrics?: string; seconds?: number; instrumental?: boolean; reference?: MediaIn }
 export interface SfxRequest { prompt: string; seconds?: number }
 export interface TranscribeRequest { audio: MediaIn; lang?: string }
+export interface DepthRequest { image: MediaIn }
 
 export interface GenFile { data?: Buffer; url?: string; ext: string; mime?: string }
 export interface GenOutput { files: GenFile[]; text?: string; meta?: Record<string, unknown> }
@@ -125,6 +126,8 @@ export interface Protocol {
   music?(c: Conn, model: string, req: MusicRequest, run: RunCtl): Promise<GenOutput>
   sfx?(c: Conn, model: string, req: SfxRequest, run: RunCtl): Promise<GenOutput>
   transcribe?(c: Conn, model: string, req: TranscribeRequest, run: RunCtl): Promise<GenOutput>
+  /** a depth picture of an image (near and far as grey levels) */
+  depth?(c: Conn, model: string, req: DepthRequest, run: RunCtl): Promise<GenOutput>
 }
 
 export class ApiError extends Error {

@@ -5,6 +5,7 @@ import { Popover } from '../ui/Popover'
 import '../styles/d3timeline.css'
 import '../styles/director3d.css'
 import { AiCameraMove } from './AiCameraMove'
+import { AiMotion } from './AiMotion'
 import { CAMERA_MOVES, FOLLOW_MOVES, type CameraMove } from './cameraMoves'
 import { MAX_DURATION, type BezierPoint, type CharacterTrack, type LibraryMotion } from './model'
 import { Field, SliderRow, TextField, Toggle, Vec3Field } from './panels/fields'
@@ -87,6 +88,7 @@ export function MotionTab({ targetId }: { targetId: string }) {
           onChange={(v, transient) => commit({ ...c, animation: { ...c.animation, duration: Math.round(v * 10) / 10 } }, transient)}
         />
       </Field>
+      {isCharacter && <AiMotion characterId={targetId} />}
       {isCharacter && (
         <Field label={t('d3t.motions')}>
           <div className="d3t-chips">

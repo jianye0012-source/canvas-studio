@@ -33,7 +33,8 @@ ComfyReel 在前端拼 ComfyUI 节点图（`PromptGraph`），提交到 `/prompt
 - 依赖本地模型的节点（SAM 分割、深度、姿态、LaMa 修复、超分模型、人声分离等）改为：
   - 能用图片编辑模型完成的（扩图、重绘、擦除、打光、多角度、抠图），用编辑模型 + 提示词，再用 `post.composite` 只把蒙版区域贴回原图；
   - 能用 ffmpeg 完成的（裁剪、拼接、变速、响度、降噪、字幕、导出），走 `media` 任务；
-  - 都不行的（视频动作捕捉、全景转 3D）给出明确提示。
+  - 全景转 3D：内置 Depth Anything V2 Small（ONNX Runtime，CPU）做深度，服务端生成 GLB（见下文）；
+  - 视频动作捕捉、照片转 3D 人物（SAM 3D Body）已去掉。
 
 ### 模型渠道
 
@@ -53,10 +54,24 @@ ComfyReel 在前端拼 ComfyUI 节点图（`PromptGraph`），提交到 `/prompt
 - [x] Electron 桌面壳
 - [x] 角色造型（图库按需下载）
 - [x] Windows / Linux 打包与 GitHub Actions
+- [x] 全景转 3D（内置深度模型 / fal 等渠道的深度模型）
+- [x] AI 白模动画（Posecode）
+
+### 全景转 3D（`server/tasks/pano3d.ts`，媒体操作 `pano.mesh`）
+
+1. 全景图切成 10 个 100° 视角（水平 8 个、上下各 1 个），每个 518×518 送进 Depth Anything V2 Small（`models/depth-anything-v2-small-q8.onnx`，打包前由 `scripts/fetch-models.mjs` 按 SHA-256 下载）。
+2. 每个视角的输出是相对逆深度，差一个比例和偏移；20 个未知数一起解最小二乘：重叠处各视角要一致，地面（水平线下 35°~72°）要在相机下方一个身高处，地面上的家具按离群值剔除。
+3. 各视角按到边缘的距离加权混合成每条视线的距离，生成 512×256 的球面网格，贴全景图纹理，写成不受光照、双面的 GLB；导演台按“地面在眼睛下方 1.6 m”缩放。
+4. 渠道深度模型（任务类型 `depth`，如 fal.ai）只对整张全景估计一次，按深度图读入（自动判断近亮还是远亮），再走同样的网格生成。
+
+### AI 白模动画（`src/director3d/posecode.ts`）
+
+文字模型写 Posecode → `posecode-parser` 校验并把角度限制在人体活动范围 → 每个关节换算到导演台人偶（`toJointAngles`，正负方向由 `posecode.test.ts` 用程序人偶验证）→ 每步按缓动取 4 个关键帧，`travel` / `turn` 换算成角色自己朝向下的位置和转向关键帧。导演台 Agent 命令 `animate_character` 的 `motion` 字段走同一条路径。
 
 ### 已知不同
 
-- 视频动作捕捉、全景图转 3D：需要本地 3D 模型，提示暂不可用。
+- 全景转 3D 的几何是单目深度估计的结果：墙角和远处会拉伸，适合预演和找机位，不是精确建模。
+- 白模动作没有手腕、脚踝和手指；躺姿（plank / supine / prone）按站姿显示。
 - 人声分离（立体声中置提取）、视频抠像（纯色背景抠色）、视频物体擦除（delogo）为近似实现。
 - 点选 / 框选分割用看图模型定位为矩形区域。
 - 调色板色彩迁移暂未实现（风格仍通过提示词生效）。

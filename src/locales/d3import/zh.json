@@ -94,5 +94,8 @@
   "ds.intimate.name": "双人对手戏",
   "ds.intimate.desc": "过肩单人镜头 · 平视、浅景深 · 窗边柔和主光 · 对白优先，配乐轻",
   "ds.storybook.name": "绘本动画",
-  "ds.storybook.desc": "像绘本一样平铺的构图 · 轻柔的视差漂移 · 温暖饱和的色彩 · 旁白配轻管弦"
+  "ds.storybook.desc": "像绘本一样平铺的构图 · 轻柔的视差漂移 · 温暖饱和的色彩 · 旁白配轻管弦",
+  "d3i.space.depth": "深度模型",
+  "d3i.space.builtin": "内置（本机 CPU，Depth Anything V2）",
+  "d3i.space.hint": "在本机估计全景图每个方向的远近，生成可以走进去的 3D 网格；墙角、远景会有拉伸，适合预演和找机位。"
 }
