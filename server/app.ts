@@ -8,6 +8,7 @@ import { fileRoutes, inside, serveFile } from './files'
 import { libraryRoutes } from './routes/library'
 import { assetRoutes } from './routes/assets'
 import { channelRoutes } from './routes/channels'
+import { galleryRoutes } from './routes/gallery'
 import { ChannelStore } from './channels/store'
 import type { Services } from './services'
 
@@ -35,6 +36,7 @@ export function createApp(ctx: Ctx, services: Services) {
   libraryRoutes(app, ctx)
   assetRoutes(app, ctx)
   channelRoutes(app, ctx, services.channels)
+  galleryRoutes(app, ctx)
   for (const register of services.routes) register(app)
 
   const serveDist = (root: string | undefined, prefix: string) => {
