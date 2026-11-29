@@ -1,0 +1,1 @@
+Rewrite every prompt in the JSON list below the same way, each on its own. Reply with a JSON array only, one object per input in the same order: [{"id": "<id>", "prompt": "<rewritten prompt>"}]. No other text.

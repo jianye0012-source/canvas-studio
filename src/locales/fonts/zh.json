@@ -1,0 +1,20 @@
+{
+  "fonts.all": "全部字体",
+  "fonts.pinned": "常用字体",
+  "fonts.recent": "最近使用",
+  "fonts.recommended": "推荐字体",
+  "fonts.system": "本机字体",
+  "fonts.uploaded": "我上传的字体",
+  "fonts.search": "搜索字体",
+  "fonts.empty": "未找到匹配字体",
+  "fonts.pin": "设为常用",
+  "fonts.unpin": "取消常用",
+  "fonts.upload": "上传",
+  "fonts.uploadHint": "上传 .ttf、.otf 或 .woff2 字体文件",
+  "fonts.uploadFailed": "字体上传失败：{0}",
+  "fonts.allowSystem": "显示本机已安装的字体",
+  "fonts.systemFallback": "浏览器无法读取本机字体列表，先显示常见字体",
+  "fonts.downloading": "正在下载字体 {0}/{1}",
+  "fonts.downloadFailed": "有 {0} 个字体下载失败，请检查网络后重试",
+  "fonts.retry": "重试"
+}

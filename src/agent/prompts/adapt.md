@@ -1,0 +1,1 @@
+Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. {screenplay}

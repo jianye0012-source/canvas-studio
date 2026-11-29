@@ -1,0 +1,393 @@
+{
+ "name": "name 1",
+ "nodes": [
+  {
+   "id": "v-86c5529ff4cf",
+   "type": "video",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "data": {
+    "name": "name 2",
+    "prompt": "",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=sfxsep_dogmix.mp4&subfolder=&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "aspect": 1.7777777777777777
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "a-8e802dfd48cd",
+   "type": "audio",
+   "position": {
+    "x": 0,
+    "y": 500
+   },
+   "data": {
+    "name": "name 3",
+    "prompt": "",
+    "model": "ace-step",
+    "settings": {
+     "ratio": "1:1",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 30,
+     "voice": "af_heart"
+    },
+    "outputs": [
+     "/api/view?filename=sfxtest_dogmix.wav&subfolder=&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": ""
+   },
+   "measured": {
+    "width": 350,
+    "height": 148
+   }
+  },
+  {
+   "id": "a-24de6a1ef22e",
+   "type": "audio",
+   "position": {
+    "x": 742,
+    "y": 0
+   },
+   "data": {
+    "name": "name 4",
+    "prompt": "",
+    "model": "ace-step",
+    "settings": {
+     "ratio": "1:1",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 30,
+     "voice": "af_heart"
+    },
+    "outputs": [
+     "/api/view?filename=sfx_00001.flac&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "separate",
+     "stem": "sfx",
+     "sound": "dog barking"
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[\"/api/view?filename=sfxsep_dogmix.mp4&subfolder=&type=input\"],\"audios\":[]},\"ace-step\",{\"ratio\":\"1:1\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":30,\"voice\":\"af_heart\"},{\"type\":\"separate\",\"stem\":\"sfx\",\"sound\":\"dog barking\"},null,null,null]"
+   },
+   "measured": {
+    "width": 350,
+    "height": 148
+   }
+  },
+  {
+   "id": "a-bb222f016936",
+   "type": "audio",
+   "position": {
+    "x": 742,
+    "y": 410
+   },
+   "data": {
+    "name": "name 5",
+    "prompt": "",
+    "model": "ace-step",
+    "settings": {
+     "ratio": "1:1",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 30,
+     "voice": "af_heart"
+    },
+    "outputs": [
+     "/api/view?filename=residual_00001.flac&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "separate",
+     "stem": "residual",
+     "sound": "dog barking"
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[\"/api/view?filename=sfxsep_dogmix.mp4&subfolder=&type=input\"],\"audios\":[]},\"ace-step\",{\"ratio\":\"1:1\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":30,\"voice\":\"af_heart\"},{\"type\":\"separate\",\"stem\":\"residual\",\"sound\":\"dog barking\"},null,null,null]"
+   },
+   "measured": {
+    "width": 350,
+    "height": 148
+   }
+  },
+  {
+   "id": "v-947ed0221302",
+   "type": "video",
+   "position": {
+    "x": 742,
+    "y": 820
+   },
+   "data": {
+    "name": "name 6",
+    "prompt": "",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=sfx_00002_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "separate",
+     "stem": "sfx",
+     "sound": "dog barking",
+     "video": true
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[\"/api/view?filename=sfxsep_dogmix.mp4&subfolder=&type=input\"],\"audios\":[]},\"minimax-h3\",{\"ratio\":\"16:9\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":5},{\"type\":\"separate\",\"stem\":\"sfx\",\"sound\":\"dog barking\",\"video\":true},null,null,null]",
+    "aspect": 1.7777777777777777
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "a-49a435de12b7",
+   "type": "audio",
+   "position": {
+    "x": 470,
+    "y": 1230
+   },
+   "data": {
+    "name": "name 7",
+    "prompt": "",
+    "model": "ace-step",
+    "settings": {
+     "ratio": "1:1",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 30,
+     "voice": "af_heart"
+    },
+    "outputs": [
+     "/api/view?filename=sfx_00003.flac&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "separate",
+     "stem": "sfx",
+     "sound": "man speaking"
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[],\"audios\":[\"/api/view?filename=sfxtest_dogmix.wav&subfolder=&type=input\"]},\"ace-step\",{\"ratio\":\"1:1\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":30,\"voice\":\"af_heart\"},{\"type\":\"separate\",\"stem\":\"sfx\",\"sound\":\"man speaking\"},null,null,null]"
+   },
+   "measured": {
+    "width": 350,
+    "height": 148
+   }
+  },
+  {
+   "id": "v-ae8d26a1cf98",
+   "type": "video",
+   "position": {
+    "x": 742,
+    "y": 1438
+   },
+   "data": {
+    "name": "name 8",
+    "prompt": "",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "concat"
+    },
+    "timeline": {
+     "videoSourceNodeIds": [
+      "v-86c5529ff4cf"
+     ],
+     "audioSourceNodeIds": [
+      "a-3419d70c46d0"
+     ],
+     "videoTrackCount": 1,
+     "clips": [
+      {
+       "id": "3d4e9940-5d60-4693-a4bf-1d7bf6f37d7d",
+       "sourceNodeId": "v-86c5529ff4cf",
+       "type": "video",
+       "zIndex": 0,
+       "startTime": 0,
+       "duration": 9.488,
+       "sourceOffset": 0,
+       "sourceDuration": 9.488,
+       "width": 640,
+       "height": 360,
+       "embedAudioMuted": true
+      },
+      {
+       "id": "daeadfaa-da08-4373-9da6-bf28c62af7a3",
+       "sourceNodeId": "a-3419d70c46d0",
+       "type": "audio",
+       "zIndex": 1,
+       "startTime": 0,
+       "duration": 9.488,
+       "sourceOffset": 0,
+       "sourceDuration": 9.493,
+       "width": 0,
+       "height": 0,
+       "decibel": 0,
+       "linkedVideoClipId": "3d4e9940-5d60-4693-a4bf-1d7bf6f37d7d"
+      }
+     ],
+     "totalDuration": 60,
+     "currentTime": 0,
+     "scale": 100,
+     "scrollX": 0,
+     "videoAudioVolume": 1,
+     "audioTrackVolume": 1,
+     "videoAudioMutedPerTrack": [
+      false
+     ],
+     "videoTrackHiddenPerTrack": [
+      false
+     ],
+     "audioTrackMutedPerTrack": [
+      false
+     ],
+     "audioTrackHiddenPerTrack": [
+      false
+     ],
+     "texts": [],
+     "subtitles": []
+    }
+   },
+   "measured": {
+    "width": 566,
+    "height": 350
+   }
+  },
+  {
+   "id": "a-3419d70c46d0",
+   "type": "audio",
+   "position": {
+    "x": 742,
+    "y": 1848
+   },
+   "data": {
+    "name": "name 9",
+    "prompt": "",
+    "model": "ace-step",
+    "settings": {
+     "ratio": "1:1",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 30,
+     "voice": "af_heart"
+    },
+    "outputs": [
+     "/api/view?filename=sfx_00004.flac&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "separate",
+     "stem": "sfx",
+     "sound": "dog barking"
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[\"/api/view?filename=sfxsep_dogmix.mp4&subfolder=&type=input\"],\"audios\":[]},\"ace-step\",{\"ratio\":\"1:1\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":30,\"voice\":\"af_heart\"},{\"type\":\"separate\",\"stem\":\"sfx\",\"sound\":\"dog barking\"},null,null,null]"
+   },
+   "measured": {
+    "width": 350,
+    "height": 148
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e-v-86c5529ff4cf-a-24de6a1ef22e",
+   "source": "v-86c5529ff4cf",
+   "target": "a-24de6a1ef22e"
+  },
+  {
+   "id": "e-v-86c5529ff4cf-a-bb222f016936",
+   "source": "v-86c5529ff4cf",
+   "target": "a-bb222f016936"
+  },
+  {
+   "id": "e-v-86c5529ff4cf-v-947ed0221302",
+   "source": "v-86c5529ff4cf",
+   "target": "v-947ed0221302"
+  },
+  {
+   "id": "e-a-8e802dfd48cd-a-49a435de12b7",
+   "source": "a-8e802dfd48cd",
+   "target": "a-49a435de12b7"
+  },
+  {
+   "id": "e-v-86c5529ff4cf-v-ae8d26a1cf98",
+   "source": "v-86c5529ff4cf",
+   "target": "v-ae8d26a1cf98"
+  },
+  {
+   "id": "e-v-86c5529ff4cf-a-3419d70c46d0",
+   "source": "v-86c5529ff4cf",
+   "target": "a-3419d70c46d0"
+  },
+  {
+   "id": "e-a-3419d70c46d0-v-ae8d26a1cf98",
+   "source": "a-3419d70c46d0",
+   "target": "v-ae8d26a1cf98"
+  }
+ ],
+ "viewport": {
+  "x": -112,
+  "y": -1663.5,
+  "zoom": 1
+ },
+ "rev": 18
+}

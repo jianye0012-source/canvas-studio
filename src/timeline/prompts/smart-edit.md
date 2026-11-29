@@ -1,0 +1,1 @@
+[Smart edit request for edit node {node} "{name}". Inputs: {inputs}. {steps} Aspect ratio {ratio}, resolution {resolution}. {length} Then focus the node and summarise the cut. Do not export unless the user asks.]

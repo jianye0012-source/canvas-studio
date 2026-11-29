@@ -1,0 +1,133 @@
+{
+  "name": "canvas-studio",
+  "productName": "Canvas Studio",
+  "description": "画布工作台：本地 AI 无限画布与影视创作桌面应用，自定义模型渠道、Skill 与 MCP",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "wenpengx",
+  "homepage": "https://github.com/wenpengx/canvas-studio",
+  "main": "build/electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "dev:server": "tsx watch server/standalone.ts",
+    "build": "npm run build:web && npm run build:character && npm run build:node",
+    "build:web": "vite build",
+    "build:character": "npm --prefix character run build",
+    "build:node": "node scripts/build-node.mjs",
+    "start": "electron .",
+    "serve": "node build/server/standalone.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:server": "tsx --test server/**/*.test.ts",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:linux": "npm run build && electron-builder --linux --x64"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "ffmpeg-static": "^5.3.0",
+    "hono": "^4.13.23",
+    "ws": "^8.18.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@sparkjsdev/spark": "^2.3.1",
+    "@tiptap/core": "^3.31.0",
+    "@tiptap/extensions": "^3.31.0",
+    "@tiptap/pm": "^3.31.0",
+    "@tiptap/react": "^3.31.0",
+    "@tiptap/starter-kit": "^3.31.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.186.0",
+    "@types/ws": "^8.18.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "@xyflow/react": "^12.10.0",
+    "diff": "^9.0.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.0",
+    "happy-dom": "^20.14.6",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.4.299",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.186.1",
+    "tiptap-markdown": "^0.9.0",
+    "tsx": "^4.20.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5",
+    "zustand": "^5.0.8"
+  },
+  "build": {
+    "appId": "io.github.wenpengx.canvasstudio",
+    "productName": "Canvas Studio",
+    "executableName": "canvas-studio",
+    "artifactName": "CanvasStudio-${os}-${arch}-${version}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "resources"
+    },
+    "files": [
+      "build/**",
+      "dist/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "assets",
+        "to": "assets"
+      },
+      {
+        "from": "skills",
+        "to": "skills"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "画布工作台"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics",
+      "icon": "resources/icon.png",
+      "maintainer": "wenpengx"
+    },
+    "publish": null
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "ffmpeg-static@5.3.0": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

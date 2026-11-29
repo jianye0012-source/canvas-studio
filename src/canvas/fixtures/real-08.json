@@ -1,0 +1,834 @@
+{
+ "name": "name 1",
+ "nodes": [
+  {
+   "id": "g-52205e1c9853",
+   "type": "group",
+   "position": {
+    "x": 460,
+    "y": -80
+   },
+   "style": {
+    "width": 1302,
+    "height": 470
+   },
+   "data": {
+    "name": "name 2",
+    "prompt": "",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-636e591861ff:shots",
+    "shotNumbers": true
+   },
+   "measured": {
+    "width": 1302,
+    "height": 470
+   }
+  },
+  {
+   "id": "s-636e591861ff",
+   "type": "script",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "data": {
+    "name": "name 3",
+    "prompt": "",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "script": {
+     "title": "title 4",
+     "style": "style 5",
+     "characters": [
+      {
+       "id": "c1",
+       "name": "name 6",
+       "description": "description 7"
+      }
+     ],
+     "scenes": [],
+     "props": [],
+     "shots": [
+      {
+       "id": "s1b26b839e899",
+       "number": 1,
+       "duration": 8,
+       "plot": "plot 8",
+       "shotSize": "特写",
+       "camera": "推",
+       "lighting": "昏暗",
+       "emotion": "怀念",
+       "dialogue": "dialogue 9",
+       "audio": "",
+       "characters": [
+        "c1"
+       ],
+       "scenes": [
+        "灯塔"
+       ],
+       "props": [],
+       "imagePrompt": "",
+       "videoPrompt": ""
+      },
+      {
+       "id": "s906fa9e6d673",
+       "number": 2,
+       "duration": 10,
+       "plot": "plot 10",
+       "shotSize": "中景",
+       "camera": "摇",
+       "lighting": "闪电",
+       "emotion": "坚定",
+       "dialogue": "",
+       "audio": "齿轮声",
+       "characters": [
+        "c1"
+       ],
+       "scenes": [
+        "灯塔"
+       ],
+       "props": [],
+       "imagePrompt": "",
+       "videoPrompt": ""
+      },
+      {
+       "id": "s62520884d1d4",
+       "number": 3,
+       "duration": 5,
+       "plot": "plot 11",
+       "shotSize": "全景",
+       "camera": "跟",
+       "lighting": "黄昏",
+       "emotion": "紧张",
+       "dialogue": "",
+       "audio": "雨声",
+       "characters": [
+        "c1"
+       ],
+       "scenes": [
+        "灯塔"
+       ],
+       "props": [],
+       "imagePrompt": "",
+       "videoPrompt": ""
+      }
+     ],
+     "stage": 1,
+     "table": {
+      "hidden": [],
+      "filters": []
+     }
+    }
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-df4cf29b3edd",
+   "type": "image",
+   "position": {
+    "x": 40,
+    "y": 80
+   },
+   "data": {
+    "name": "name 12",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-636e591861ff:shots62520884d1d4"
+   },
+   "parentId": "g-52205e1c9853",
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-3b8ea2b14456",
+   "type": "image",
+   "position": {
+    "x": 340,
+    "y": 80
+   },
+   "data": {
+    "name": "name 13",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-636e591861ff:shots1b26b839e899"
+   },
+   "parentId": "g-52205e1c9853",
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-88977419c9a3",
+   "type": "image",
+   "position": {
+    "x": 640,
+    "y": 80
+   },
+   "data": {
+    "name": "name 14",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-636e591861ff:shots906fa9e6d673"
+   },
+   "parentId": "g-52205e1c9853",
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "s-34449cc1ddd3",
+   "type": "script",
+   "position": {
+    "x": 0,
+    "y": 900
+   },
+   "data": {
+    "name": "name 15",
+    "prompt": "prompt 16",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "genKey": "[{\"prompt\":\"Remake the connected reference video as a shot list\",\"images\":[],\"videos\":[\"/api/view?filename=kungfu_1956.mp4&type=input\"],\"audios\":[]},\"\",{\"ratio\":\"16:9\",\"quality\":\"standard\",\"resolution\":\"2K\",\"count\":1,\"duration\":5},null,null,null,null]",
+    "script": {
+     "title": "title 17",
+     "style": "style 18",
+     "characters": [
+      {
+       "id": "c1",
+       "name": "name 19",
+       "description": "description 20"
+      },
+      {
+       "id": "c2",
+       "name": "name 21",
+       "description": "description 22"
+      }
+     ],
+     "scenes": [
+      {
+       "id": "s1",
+       "name": "name 23",
+       "description": "description 24"
+      }
+     ],
+     "props": [
+      {
+       "id": "p1",
+       "name": "name 25",
+       "description": "description 26"
+      }
+     ],
+     "shots": [
+      {
+       "id": "s31ac45233117",
+       "number": 1,
+       "duration": 5,
+       "plot": "plot 27",
+       "shotSize": "大远景",
+       "camera": "手持固定机位,轻微晃动",
+       "lighting": "正午顺光,人群与建筑投下短促硬影",
+       "emotion": "围观者期待,双方少年警惕对峙",
+       "dialogue": "",
+       "audio": "环境嘈杂的人群低语、远处脚步声、老胶片底噪沙沙声",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 28",
+       "videoPrompt": "videoPrompt 29",
+       "composed": "composed 30"
+      },
+      {
+       "id": "sa8ca87412c59",
+       "number": 2,
+       "duration": 5,
+       "plot": "plot 31",
+       "shotSize": "远景",
+       "camera": "手持跟随,随人物左移",
+       "lighting": "正午硬光,高对比度黑白",
+       "emotion": "紧绷、试探",
+       "dialogue": "",
+       "audio": "脚步踏在石板上的摩擦声,人群骚动声渐强",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 32",
+       "videoPrompt": "videoPrompt 33",
+       "composed": "composed 34"
+      },
+      {
+       "id": "s03c03c776e79",
+       "number": 3,
+       "duration": 5,
+       "plot": "plot 35",
+       "shotSize": "全景",
+       "camera": "固定机位,略微摇晃",
+       "lighting": "顶光强烈,电线杆投下竖直阴影",
+       "emotion": "冲突爆发的瞬间",
+       "dialogue": "",
+       "audio": "拳风呼啸声、人群惊呼声骤起",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [
+        "p1"
+       ],
+       "imagePrompt": "imagePrompt 36",
+       "videoPrompt": "videoPrompt 37",
+       "composed": "composed 38"
+      },
+      {
+       "id": "s2e77f618c9ae",
+       "number": 4,
+       "duration": 5,
+       "plot": "plot 39",
+       "shotSize": "中远景",
+       "camera": "手持微晃跟拍",
+       "lighting": "高反差硬光,人物轮廓分明",
+       "emotion": "激烈、失控",
+       "dialogue": "",
+       "audio": "沉闷的击打声,围观人群低呼",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 40",
+       "videoPrompt": "videoPrompt 41",
+       "composed": "composed 42"
+      },
+      {
+       "id": "s007afef279f0",
+       "number": 5,
+       "duration": 5,
+       "plot": "plot 43",
+       "shotSize": "中景",
+       "camera": "手持俯拍,随人物下沉",
+       "lighting": "地面反光增强对比",
+       "emotion": "被压制的慌乱",
+       "dialogue": "",
+       "audio": "身体摔落在石板上的闷响,胶片噪声加剧",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 44",
+       "videoPrompt": "videoPrompt 45",
+       "composed": "composed 46"
+      },
+      {
+       "id": "s013bd29a9b24",
+       "number": 6,
+       "duration": 5,
+       "plot": "plot 47",
+       "shotSize": "中景",
+       "camera": "固定机位",
+       "lighting": "顶光直射,人物投影浓重",
+       "emotion": "短暂喘息的紧张停顿",
+       "dialogue": "",
+       "audio": "喘息声,人群窃窃私语",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 48",
+       "videoPrompt": "videoPrompt 49",
+       "composed": "composed 50"
+      },
+      {
+       "id": "se48f52f765c3",
+       "number": 7,
+       "duration": 5,
+       "plot": "plot 51",
+       "shotSize": "中近景",
+       "camera": "手持贴近抖动",
+       "lighting": "逆光侧打,轮廓发白",
+       "emotion": "激烈反击",
+       "dialogue": "",
+       "audio": "扭打的摩擦声与低吼声",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 52",
+       "videoPrompt": "videoPrompt 53",
+       "composed": "composed 54"
+      },
+      {
+       "id": "s83260beefbf5",
+       "number": 8,
+       "duration": 5,
+       "plot": "plot 55",
+       "shotSize": "中远景",
+       "camera": "固定略仰角",
+       "lighting": "强顶光,腾空身影清晰",
+       "emotion": "爆发的攻击性",
+       "dialogue": "",
+       "audio": "破空声,人群惊叹",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [
+        "p1"
+       ],
+       "imagePrompt": "imagePrompt 56",
+       "videoPrompt": "videoPrompt 57",
+       "composed": "composed 58"
+      },
+      {
+       "id": "sbed625e83bc7",
+       "number": 9,
+       "duration": 5,
+       "plot": "plot 59",
+       "shotSize": "中景",
+       "camera": "手持微晃,稳定对峙镜头",
+       "lighting": "正午硬光,双人影子拉长",
+       "emotion": "短暂冷静的角力",
+       "dialogue": "",
+       "audio": "环境风声,人群安静下来",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 60",
+       "videoPrompt": "videoPrompt 61",
+       "composed": "composed 62"
+      },
+      {
+       "id": "se582f5008ab1",
+       "number": 10,
+       "duration": 5,
+       "plot": "plot 63",
+       "shotSize": "中远景",
+       "camera": "手持跟拍快速移动",
+       "lighting": "高反差硬光",
+       "emotion": "突然反扑的冲击",
+       "dialogue": "",
+       "audio": "挥拳破风声,围观者惊呼",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 64",
+       "videoPrompt": "videoPrompt 65",
+       "composed": "composed 66"
+      },
+      {
+       "id": "s166cd6d7dbf2",
+       "number": 11,
+       "duration": 5,
+       "plot": "plot 67",
+       "shotSize": "中远景",
+       "camera": "固定机位",
+       "lighting": "正午顶光,影子短而浓",
+       "emotion": "僵持的平静",
+       "dialogue": "",
+       "audio": "环境噪音减弱,仅闻风声与胶片底噪",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 68",
+       "videoPrompt": "videoPrompt 69",
+       "composed": "composed 70"
+      },
+      {
+       "id": "s8398048a1ceb",
+       "number": 12,
+       "duration": 5,
+       "plot": "plot 71",
+       "shotSize": "中远景",
+       "camera": "手持略仰角跟随",
+       "lighting": "顶光直射,身影清晰",
+       "emotion": "高潮前的爆发",
+       "dialogue": "",
+       "audio": "破空声与落地闷响,人群惊叫",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 72",
+       "videoPrompt": "videoPrompt 73",
+       "composed": "composed 74"
+      },
+      {
+       "id": "sd30ebeeaa580",
+       "number": 13,
+       "duration": 5,
+       "plot": "plot 75",
+       "shotSize": "中近景",
+       "camera": "手持贴近抖动",
+       "lighting": "侧逆光,轮廓线清晰",
+       "emotion": "贴身缠斗的紧张",
+       "dialogue": "",
+       "audio": "拉扯衣物的摩擦声,低吼声",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [
+        "p1"
+       ],
+       "imagePrompt": "imagePrompt 76",
+       "videoPrompt": "videoPrompt 77",
+       "composed": "composed 78"
+      },
+      {
+       "id": "s9afe4537398f",
+       "number": 14,
+       "duration": 5,
+       "plot": "plot 79",
+       "shotSize": "中近景",
+       "camera": "手持跟随扭打移动",
+       "lighting": "顶光强烈,汗湿皮肤反光",
+       "emotion": "体力消耗的焦灼",
+       "dialogue": "",
+       "audio": "喘息声与拉扯声交织",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 80",
+       "videoPrompt": "videoPrompt 81",
+       "composed": "composed 82"
+      },
+      {
+       "id": "s7c3fa584d686",
+       "number": 15,
+       "duration": 5,
+       "plot": "plot 83",
+       "shotSize": "中景",
+       "camera": "固定略俯角",
+       "lighting": "正午顶光,地面高反光",
+       "emotion": "蓄势待发的警觉",
+       "dialogue": "",
+       "audio": "脚步摩擦石板声,人群屏息",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 84",
+       "videoPrompt": "videoPrompt 85",
+       "composed": "composed 86"
+      },
+      {
+       "id": "s246eff1a034e",
+       "number": 16,
+       "duration": 5,
+       "plot": "plot 87",
+       "shotSize": "中远景",
+       "camera": "手持平移跟随",
+       "lighting": "顺光均匀,反差稍柔",
+       "emotion": "短暂喘息的对峙",
+       "dialogue": "",
+       "audio": "脚步声渐近,环境噪音回升",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 88",
+       "videoPrompt": "videoPrompt 89",
+       "composed": "composed 90"
+      },
+      {
+       "id": "s2b77d0a367bb",
+       "number": 17,
+       "duration": 5,
+       "plot": "plot 91",
+       "shotSize": "中近景",
+       "camera": "手持贴近抖动",
+       "lighting": "高反差硬光",
+       "emotion": "再度升温的对抗",
+       "dialogue": "",
+       "audio": "衣物摩擦声,人群低呼",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 92",
+       "videoPrompt": "videoPrompt 93",
+       "composed": "composed 94"
+      },
+      {
+       "id": "s167f447f88d4",
+       "number": 18,
+       "duration": 5,
+       "plot": "plot 95",
+       "shotSize": "远景",
+       "camera": "手持长镜头跟随,随人物走位小幅横移",
+       "lighting": "正午硬光贯穿全程,阴影随人物移动",
+       "emotion": "持续的紧张与酝酿感",
+       "dialogue": "",
+       "audio": "持续的环境噪音、脚步声、人群低语起伏,胶片底噪贯穿",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 96",
+       "videoPrompt": "videoPrompt 97",
+       "composed": "composed 98"
+      },
+      {
+       "id": "s99ce311228a3",
+       "number": 19,
+       "duration": 5,
+       "plot": "plot 99",
+       "shotSize": "中近景",
+       "camera": "手持贴近,随冲击轻微抖动后定格",
+       "lighting": "强烈顶光,碰撞瞬间轮廓分明",
+       "emotion": "冲突的最终爆发与收束",
+       "dialogue": "",
+       "audio": "沉重的碰撞声,人群惊呼骤起后戛然而止,胶片结束噪点",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 100",
+       "videoPrompt": "videoPrompt 101",
+       "composed": "composed 102"
+      }
+     ],
+     "stage": 0
+    }
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-18cd35cc2727",
+   "type": "video",
+   "position": {
+    "x": -470,
+    "y": 900
+   },
+   "data": {
+    "name": "name 103",
+    "prompt": "",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=kungfu_1956.mp4&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "aspect": 1.3333333333333333
+   },
+   "measured": {
+    "width": 467,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-b5d6bfa37410",
+   "type": "image",
+   "position": {
+    "x": 470,
+    "y": 490
+   },
+   "data": {
+    "name": "name 104",
+    "prompt": "prompt 105",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "3:4",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=1123.png&subfolder=comfyreel&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-636e591861ff:c1",
+    "aspect": 1
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e-v-18cd35cc2727-s-34449cc1ddd3",
+   "source": "v-18cd35cc2727",
+   "target": "s-34449cc1ddd3"
+  },
+  {
+   "id": "e-s-636e591861ff-i-b5d6bfa37410",
+   "source": "s-636e591861ff",
+   "target": "i-b5d6bfa37410"
+  }
+ ],
+ "viewport": {
+  "x": 632,
+  "y": 185.5,
+  "zoom": 1
+ },
+ "rev": 30
+}

@@ -1,0 +1,177 @@
+[
+  {
+    "family": "Inter",
+    "file": "Inter.ttf",
+    "weight": "100 900",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/inter/OFL.txt"
+  },
+  {
+    "family": "Montserrat",
+    "file": "Montserrat.ttf",
+    "weight": "100 900",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/montserrat/OFL.txt"
+  },
+  {
+    "family": "Oswald",
+    "file": "Oswald.ttf",
+    "weight": "200 700",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/oswald/Oswald%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/oswald/OFL.txt"
+  },
+  {
+    "family": "Bebas Neue",
+    "file": "BebasNeue-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/bebasneue/BebasNeue-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/bebasneue/OFL.txt"
+  },
+  {
+    "family": "Anton",
+    "file": "Anton-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/anton/Anton-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/anton/OFL.txt"
+  },
+  {
+    "family": "Playfair Display",
+    "file": "PlayfairDisplay.ttf",
+    "weight": "400 900",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/playfairdisplay/OFL.txt"
+  },
+  {
+    "family": "Lora",
+    "file": "Lora.ttf",
+    "weight": "400 700",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/lora/Lora%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/lora/OFL.txt"
+  },
+  {
+    "family": "Lobster",
+    "file": "Lobster-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/lobster/Lobster-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/lobster/OFL.txt"
+  },
+  {
+    "family": "Pacifico",
+    "file": "Pacifico-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/pacifico/Pacifico-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/pacifico/OFL.txt"
+  },
+  {
+    "family": "Caveat",
+    "file": "Caveat.ttf",
+    "weight": "400 700",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/caveat/Caveat%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/caveat/OFL.txt"
+  },
+  {
+    "family": "Permanent Marker",
+    "file": "PermanentMarker-Regular.ttf",
+    "license": "Apache-2.0",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/apache/permanentmarker/PermanentMarker-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/apache/permanentmarker/LICENSE.txt"
+  },
+  {
+    "family": "JetBrains Mono",
+    "file": "JetBrainsMono.ttf",
+    "weight": "100 800",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/jetbrainsmono/OFL.txt"
+  },
+  {
+    "family": "Noto Sans SC",
+    "zh": "思源黑体",
+    "file": "NotoSansSC.ttf",
+    "weight": "100 900",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/notosanssc/OFL.txt"
+  },
+  {
+    "family": "Noto Serif SC",
+    "zh": "思源宋体",
+    "file": "NotoSerifSC.ttf",
+    "weight": "200 900",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/notoserifsc/OFL.txt"
+  },
+  {
+    "family": "Noto Sans JP",
+    "zh": "思源黑体 日文",
+    "file": "NotoSansJP.ttf",
+    "weight": "100 900",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/notosansjp/OFL.txt"
+  },
+  {
+    "family": "LXGW WenKai Lite",
+    "zh": "霞鹜文楷 轻便版",
+    "file": "LXGWWenKaiLite-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://github.com/lxgw/LxgwWenkai-Lite/releases/download/v1.530/LXGWWenKaiLite-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/lxgw/LxgwWenkai-Lite/v1.530/OFL.txt"
+  },
+  {
+    "family": "Smiley Sans",
+    "zh": "得意黑",
+    "file": "SmileySans-Oblique.woff2",
+    "license": "OFL-1.1",
+    "url": "https://github.com/atelier-anchor/smiley-sans/releases/download/v2.0.1/smiley-sans-v2.0.1.zip",
+    "zip_entry": "SmileySans-Oblique.ttf.woff2",
+    "license_url": "https://raw.githubusercontent.com/atelier-anchor/smiley-sans/v2.0.1/LICENSE"
+  },
+  {
+    "family": "ZCOOL KuaiLe",
+    "zh": "站酷快乐体",
+    "file": "ZCOOLKuaiLe-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/zcoolkuaile/OFL.txt"
+  },
+  {
+    "family": "ZCOOL XiaoWei",
+    "zh": "站酷小薇体",
+    "file": "ZCOOLXiaoWei-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/zcoolxiaowei/OFL.txt"
+  },
+  {
+    "family": "ZCOOL QingKe HuangYou",
+    "zh": "站酷庆科黄油体",
+    "file": "ZCOOLQingKeHuangYou-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/zcoolqingkehuangyou/ZCOOLQingKeHuangYou-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/zcoolqingkehuangyou/OFL.txt"
+  },
+  {
+    "family": "Ma Shan Zheng",
+    "zh": "马善政毛笔楷书",
+    "file": "MaShanZheng-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/mashanzheng/MaShanZheng-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/mashanzheng/OFL.txt"
+  },
+  {
+    "family": "Long Cang",
+    "zh": "龙藏体",
+    "file": "LongCang-Regular.ttf",
+    "license": "OFL-1.1",
+    "url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/longcang/LongCang-Regular.ttf",
+    "license_url": "https://raw.githubusercontent.com/google/fonts/47d54ca1ebb14fd864695f1d39dc734f39017c33/ofl/longcang/OFL.txt"
+  }
+]

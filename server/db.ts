@@ -1,0 +1,96 @@
+import { DatabaseSync } from 'node:sqlite'
+
+/** One SQLite file for everything the user makes; JSON documents go in TEXT columns. */
+export type Db = DatabaseSync
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS projects (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', data TEXT NOT NULL, cover TEXT NOT NULL DEFAULT '',
+  custom_cover INTEGER NOT NULL DEFAULT 0, rev INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL, trashed INTEGER
+);
+CREATE TABLE IF NOT EXISTS project_versions (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL, id TEXT NOT NULL, created INTEGER NOT NULL,
+  nodes INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL DEFAULT '', data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_versions_project ON project_versions(project, created);
+CREATE TABLE IF NOT EXISTS prefs (key TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS items (
+  kind TEXT NOT NULL, id TEXT NOT NULL, pos INTEGER NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL,
+  PRIMARY KEY (kind, id)
+);
+CREATE TABLE IF NOT EXISTS history (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, pos INTEGER NOT NULL, src TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '',
+  prompt TEXT NOT NULL DEFAULT '', project TEXT NOT NULL DEFAULT '', node TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL,
+  rating INTEGER, removed INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_history_pos ON history(pos);
+CREATE TABLE IF NOT EXISTS voices (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, audio TEXT NOT NULL, lang TEXT, gender TEXT, "desc" TEXT,
+  designed INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS skills (
+  id TEXT PRIMARY KEY, folder INTEGER NOT NULL DEFAULT 0, files TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
+  created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS channels (
+  id TEXT PRIMARY KEY, data TEXT NOT NULL, secret TEXT NOT NULL DEFAULT '', pos INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS mcp_servers (
+  id TEXT PRIMARY KEY, data TEXT NOT NULL, secret TEXT NOT NULL DEFAULT '', pos INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tasks (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, status TEXT NOT NULL, request TEXT NOT NULL, result TEXT, error TEXT,
+  remote TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_tasks_status ON tasks(status);
+CREATE TABLE IF NOT EXISTS chats (
+  id TEXT PRIMARY KEY, project TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', provider TEXT NOT NULL, resume_token TEXT,
+  run_mode TEXT NOT NULL DEFAULT 'auto', pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0,
+  created_at REAL NOT NULL, updated_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_chats_project ON chats(project);
+CREATE TABLE IF NOT EXISTS messages (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT UNIQUE NOT NULL, chat_id TEXT NOT NULL, role TEXT NOT NULL, blocks TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'done', usage TEXT, created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_messages_chat ON messages(chat_id, seq);
+`
+
+export function openDb(file: string): Db {
+  const db = new DatabaseSync(file)
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
+  db.exec(SCHEMA)
+  return db
+}
+
+export const nowMs = () => Date.now()
+
+export function newId(bytes = 12): string {
+  const a = new Uint8Array(bytes)
+  crypto.getRandomValues(a)
+  return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export function tx<T>(db: Db, fn: () => T): T {
+  db.exec('BEGIN')
+  try {
+    const out = fn()
+    db.exec('COMMIT')
+    return out
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+
+/** A small key-value store for settings-like JSON blobs. */
+export function kvGet<T>(db: Db, key: string, fallback: T): T {
+  const row = db.prepare('SELECT data FROM kv WHERE key = ?').get(key) as { data: string } | undefined
+  if (!row) return fallback
+  try { return JSON.parse(row.data) as T } catch { return fallback }
+}
+
+export function kvSet(db: Db, key: string, value: unknown) {
+  db.prepare('INSERT INTO kv (key, data) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET data = excluded.data').run(key, JSON.stringify(value))
+}

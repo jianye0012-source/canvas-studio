@@ -1,0 +1,107 @@
+import { useReactFlow } from '@xyflow/react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { create } from 'zustand'
+
+import { t } from '../../platform/i18n'
+import { materialOf, type MaterialKind } from '../../generation/materials'
+import { IconEffectLib, IconMaterials, IconStyleLib } from '../../ui/assetIcons'
+import { useEscape } from '../../ui/escape'
+import { applyMaterial, MaterialLibrary } from '../../generation/ui/MaterialLibrary'
+import { IconPreset } from './groupIcons'
+import { IconClose, IconHand, IconHelp, IconPointer } from '../../ui/icons'
+import { Popover } from '../../ui/Popover'
+import { PresetPanel } from '../../generation/ui/PresetPanel'
+import '../../styles/library.css'
+
+export const useMaterialModal = create<{ kind: MaterialKind | null }>(() => ({ kind: null }))
+
+const setLib = (kind: MaterialKind | null) => useMaterialModal.setState({ kind })
+
+export function MaterialsButton() {
+  const rf = useReactFlow()
+  const ref = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const lib = useMaterialModal((s) => s.kind)
+  const [presets, setPresets] = useState(false)
+  const show = (kind: MaterialKind) => {
+    setOpen(false)
+    setLib(kind)
+  }
+  const pick = (id: string) => {
+    applyMaterial(materialOf(id)!, rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }))
+    setLib(null)
+  }
+  return (
+    <>
+      <button ref={ref} className={`cr-tool${open || lib ? ' is-active' : ''}`} title={t('materials.title')} onClick={() => { setOpen(!open); setPresets(false) }}><IconMaterials /></button>
+      <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} align="center" className="cr-tool-pop">
+        <div className="cr-menu-title">{t('materials.title')}</div>
+        <button className="cr-menu-item" onClick={() => show('style')}><IconStyleLib />{t('toolbar.styleLib')}</button>
+        <button className="cr-menu-item" onClick={() => show('effect')}><IconEffectLib />{t('toolbar.effectLib')}</button>
+        <button className="cr-menu-item" onClick={() => { setOpen(false); setPresets(true) }}><IconPreset />{t('presets.open')}</button>
+      </Popover>
+      <PresetPanel anchor={ref.current} open={presets} onClose={() => setPresets(false)} />
+      {lib && <MaterialLibrary kind={lib} onPick={pick} onClose={() => setLib(null)} />}
+    </>
+  )
+}
+
+export function ModeButton({ hand, setHand }: { hand: boolean; setHand: (hand: boolean) => void }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const pick = (value: boolean) => { setHand(value); setOpen(false) }
+  return (
+    <>
+      <button
+        ref={ref}
+        className={`cr-tool${open ? ' is-active' : ''}`}
+        title={t(hand ? 'toolbar.modeHand' : 'toolbar.modeMove')}
+        onClick={() => setOpen(!open)}
+      >
+        {hand ? <IconHand /> : <IconPointer />}
+      </button>
+      <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} align="center" className="cr-mode-pop">
+        <button className={`cr-menu-item${hand ? '' : ' is-active'}`} onClick={() => pick(false)}><IconPointer size={16} /><span>{t('toolbar.modeMove')}</span><kbd>V</kbd></button>
+        <button className={`cr-menu-item${hand ? ' is-active' : ''}`} onClick={() => pick(true)}><IconHand size={16} /><span>{t('toolbar.modeHand')}</span><kbd>H</kbd></button>
+      </Popover>
+    </>
+  )
+}
+
+const GUIDE = ['canvas', 'generate', 'organize', 'director']
+
+function Tutorial({ onClose }: { onClose: () => void }) {
+  useEscape(onClose)
+  return createPortal(
+    <div className="cr-dialog-mask" onClick={onClose}>
+      <div className="cr-dialog cr-guide" onClick={(e) => e.stopPropagation()}>
+        <header><b>{t('guide.title')}</b><button onClick={onClose}><IconClose size={16} /></button></header>
+        <div className="cr-guide-body">
+          {GUIDE.map((k) => (
+            <section key={k}>
+              <h4>{t(`guide.${k}`)}</h4>
+              <ul>{t(`guide.${k}.body`).split('\n').map((line) => <li key={line}>{line}</li>)}</ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+export function HelpButton() {
+  const ref = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const [guide, setGuide] = useState(false)
+  return (
+    <>
+      <button ref={ref} className={`cr-tool${open ? ' is-active' : ''}`} title={t('toolbar.help')} onClick={() => setOpen(!open)}><IconHelp /></button>
+      <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} align="center" className="cr-mode-pop">
+        <button className="cr-menu-item" onClick={() => { setOpen(false); setGuide(true) }}><span>{t('guide.title')}</span></button>
+      </Popover>
+      {guide && <Tutorial onClose={() => setGuide(false)} />}
+    </>
+  )
+}

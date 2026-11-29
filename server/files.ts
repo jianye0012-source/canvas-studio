@@ -1,0 +1,223 @@
+import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, renameSync, rmSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
+import { Readable } from 'node:stream'
+import type { Hono } from 'hono'
+
+import type { Ctx } from './context'
+import { badRequest, notFound } from './http'
+import { newId } from './db'
+
+export interface FileRef { filename: string; subfolder: string; type: string }
+
+export const MIME: Record<string, string> = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
+  '.avif': 'image/avif', '.bmp': 'image/bmp',
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.flac': 'audio/flac', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.opus': 'audio/opus',
+  '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.srt': 'text/plain; charset=utf-8',
+  '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.pdf': 'application/pdf',
+  '.xml': 'application/xml', '.zip': 'application/zip', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.csv': 'text/csv; charset=utf-8',
+}
+
+export const mimeOf = (path: string) => MIME[extname(path).toLowerCase()] ?? 'application/octet-stream'
+
+export const VIDEO_EXT = ['.mp4', '.webm', '.mov', '.mkv']
+export const AUDIO_EXT = ['.mp3', '.wav', '.flac', '.ogg', '.m4a', '.aac', '.opus']
+export const isVideo = (p: string) => VIDEO_EXT.includes(extname(p).toLowerCase())
+export const isAudio = (p: string) => AUDIO_EXT.includes(extname(p).toLowerCase())
+
+/** The folder each ComfyUI-style file type lives in. */
+export function typeRoot(ctx: Ctx, type: string): string | null {
+  if (type === 'input') return ctx.paths.input
+  if (type === 'output') return ctx.paths.output
+  if (type === 'temp') return ctx.paths.temp
+  return null
+}
+
+/** A path inside root, or null when the name would leave it. */
+export function inside(root: string, ...parts: string[]): string | null {
+  const full = resolve(root, ...parts)
+  return full === root || full.startsWith(root + sep) ? full : null
+}
+
+export function refPath(ctx: Ctx, ref: FileRef): string | null {
+  const root = typeRoot(ctx, ref.type || 'output')
+  if (!root || !ref.filename) return null
+  return inside(root, ref.subfolder || '', ref.filename)
+}
+
+export const viewUrl = (ref: FileRef) => `/api/view?${new URLSearchParams({ filename: ref.filename, subfolder: ref.subfolder, type: ref.type })}`
+
+/** The local file behind a /api/view URL (absolute or relative); throws when it is not one or is missing. */
+export function viewPath(ctx: Ctx, url: string): string {
+  let q: URLSearchParams
+  try { q = new URL(url, 'http://local').searchParams } catch { throw new Error(`not a file URL: ${url}`) }
+  const path = refPath(ctx, { filename: q.get('filename') ?? '', subfolder: q.get('subfolder') ?? '', type: q.get('type') || 'output' })
+  if (!path || !existsSync(path) || !statSync(path).isFile()) throw new Error(`file not found: ${url}`)
+  return path
+}
+
+/** Reads what a media reference points to: a /api/view URL, a data: URL, an http(s) URL or a builtin asset path. */
+export async function readMedia(ctx: Ctx, src: string): Promise<{ data: Buffer; mime: string; name: string }> {
+  if (src.startsWith('data:')) {
+    const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(src)
+    if (!m) throw new Error('bad data URL')
+    const data = m[2] ? Buffer.from(m[3], 'base64') : Buffer.from(decodeURIComponent(m[3]))
+    return { data, mime: m[1] || 'application/octet-stream', name: 'inline' }
+  }
+  if (/^https?:\/\//.test(src) && !isLocalUrl(ctx, src)) {
+    const res = await fetch(src)
+    if (!res.ok) throw new Error(`download failed ${res.status}: ${src}`)
+    return { data: Buffer.from(await res.arrayBuffer()), mime: res.headers.get('content-type') || 'application/octet-stream', name: basename(new URL(src).pathname) }
+  }
+  const path = localPathOf(ctx, src)
+  return { data: await readFile(path), mime: mimeOf(path), name: basename(path) }
+}
+
+function isLocalUrl(ctx: Ctx, src: string) {
+  try { return new URL(src).origin === new URL(ctx.origin()).origin } catch { return false }
+}
+
+/** The file on disk behind a view URL or a bundled asset URL. */
+export function localPathOf(ctx: Ctx, src: string): string {
+  const u = new URL(src, 'http://local')
+  if (u.pathname.endsWith('/view')) return viewPath(ctx, src)
+  const builtin = /^\/comfyreel\/(builtin-voices|scene3d)\/(.+)$/.exec(u.pathname)
+  if (builtin) {
+    const root = join(ctx.paths.assets, builtin[1] === 'scene3d' ? 'scene3d' : 'voices')
+    const p = inside(root, decodeURIComponent(builtin[2]))
+    if (p && existsSync(p)) return p
+  }
+  throw new Error(`not a local media URL: ${src}`)
+}
+
+const OUT_SUB = 'canvas-studio'
+
+/** Saves bytes as a new output file and returns its reference. */
+export function saveOutput(ctx: Ctx, data: Buffer | Uint8Array, ext: string, prefix = 'gen', type: 'output' | 'temp' | 'input' = 'output'): FileRef {
+  const sub = OUT_SUB
+  const root = typeRoot(ctx, type)!
+  const dir = join(root, sub)
+  mkdirSync(dir, { recursive: true })
+  const name = `${prefix}_${Date.now().toString(36)}_${newId(4)}${ext.startsWith('.') ? ext : `.${ext}`}`
+  const path = join(dir, name)
+  writeFileSync(`${path}.tmp`, data)
+  renameSync(`${path}.tmp`, path)
+  return { filename: name, subfolder: sub, type }
+}
+
+/** A fresh path for a tool (ffmpeg) to write an output into. */
+export function newOutputPath(ctx: Ctx, ext: string, prefix = 'gen', type: 'output' | 'temp' = 'output'): { path: string; ref: FileRef } {
+  const root = typeRoot(ctx, type)!
+  const dir = join(root, OUT_SUB)
+  mkdirSync(dir, { recursive: true })
+  const name = `${prefix}_${Date.now().toString(36)}_${newId(4)}${ext.startsWith('.') ? ext : `.${ext}`}`
+  return { path: join(dir, name), ref: { filename: name, subfolder: OUT_SUB, type } }
+}
+
+export function refOfPath(ctx: Ctx, path: string): FileRef {
+  for (const type of ['output', 'input', 'temp'] as const) {
+    const root = typeRoot(ctx, type)!
+    if (path.startsWith(root + sep)) {
+      const rel = relative(root, path)
+      return { filename: basename(rel), subfolder: dirname(rel) === '.' ? '' : dirname(rel).split(sep).join('/'), type }
+    }
+  }
+  throw new Error(`not a served file: ${path}`)
+}
+
+function safeName(name: string) {
+  const clean = basename(name).replace(/[^\w.\-一-鿿 ]+/g, '_').trim()
+  return clean || `upload_${newId(4)}`
+}
+
+function uniqueIn(dir: string, name: string, overwrite: boolean) {
+  if (overwrite || !existsSync(join(dir, name))) return name
+  const ext = extname(name)
+  const stem = name.slice(0, name.length - ext.length)
+  for (let i = 1; ; i++) {
+    const next = `${stem} (${i})${ext}`
+    if (!existsSync(join(dir, next))) return next
+  }
+}
+
+export function serveFile(path: string, extraHeaders: Record<string, string> = {}, req?: Request): Response {
+  const st = statSync(path)
+  const type = mimeOf(path)
+  const range = req?.headers.get('range')
+  const headers: Record<string, string> = { 'Content-Type': type, 'Accept-Ranges': 'bytes', ...extraHeaders }
+  if (range) {
+    const m = /bytes=(\d*)-(\d*)/.exec(range)
+    if (m) {
+      const start = m[1] ? Number(m[1]) : Math.max(0, st.size - Number(m[2]))
+      const end = m[1] && m[2] ? Math.min(Number(m[2]), st.size - 1) : st.size - 1
+      if (start <= end && start < st.size) {
+        const stream = Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream
+        return new Response(stream, { status: 206, headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': String(end - start + 1) } })
+      }
+    }
+  }
+  const stream = Readable.toWeb(createReadStream(path)) as ReadableStream
+  return new Response(stream, { headers: { ...headers, 'Content-Length': String(st.size) } })
+}
+
+/** ComfyUI-compatible file routes the canvas uses: view, upload, userdata. */
+export function fileRoutes(app: Hono, ctx: Ctx) {
+  app.get('/api/view', (c) => {
+    const ref = { filename: c.req.query('filename') ?? '', subfolder: c.req.query('subfolder') ?? '', type: c.req.query('type') || 'output' }
+    const path = refPath(ctx, ref)
+    if (!path || !existsSync(path) || !statSync(path).isFile()) throw notFound('file not found')
+    const headers: Record<string, string> = { 'Cache-Control': 'max-age=31536000, immutable' }
+    if (path.toLowerCase().endsWith('.svg')) Object.assign(headers, { 'Content-Security-Policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'" })
+    return serveFile(path, headers, c.req.raw)
+  })
+
+  const upload = async (c: any) => {
+    const body = await c.req.parseBody()
+    const file = body.image ?? body.file
+    if (!(file instanceof File)) throw badRequest('no file in the upload')
+    const type = String(body.type || 'input')
+    const sub = String(body.subfolder || '')
+    const root = typeRoot(ctx, type)
+    if (!root) throw badRequest('bad type')
+    const dir = inside(root, sub)
+    if (!dir) throw badRequest('bad subfolder')
+    mkdirSync(dir, { recursive: true })
+    const name = uniqueIn(dir, safeName(file.name || 'upload.png'), String(body.overwrite) === 'true')
+    writeFileSync(join(dir, name), Buffer.from(await file.arrayBuffer()))
+    return c.json({ name, subfolder: sub, type })
+  }
+  app.post('/api/upload/image', upload)
+  app.post('/api/upload/file', upload)
+
+  const userRoot = () => {
+    const dir = join(ctx.paths.data, 'userdata')
+    mkdirSync(dir, { recursive: true })
+    return dir
+  }
+  app.get('/api/userdata', (c) => {
+    const dir = inside(userRoot(), c.req.query('dir') ?? '')
+    if (!dir || !existsSync(dir)) return c.json([])
+    return c.json(readdirSync(dir).filter((f) => statSync(join(dir, f)).isFile()))
+  })
+  app.get('/api/userdata/:file{.+}', (c) => {
+    const path = inside(userRoot(), decodeURIComponent(c.req.param('file')))
+    if (!path || !existsSync(path)) throw notFound()
+    return serveFile(path, {}, c.req.raw)
+  })
+  app.post('/api/userdata/:file{.+}', async (c) => {
+    const rel = decodeURIComponent(c.req.param('file'))
+    const path = inside(userRoot(), rel)
+    if (!path) throw badRequest('bad path')
+    if (existsSync(path) && c.req.query('overwrite') === 'false') return c.json({ error: 'exists' }, 409)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, Buffer.from(await c.req.arrayBuffer()))
+    return c.json({ path: rel, size: statSync(path).size, modified: Date.now() })
+  })
+  app.delete('/api/userdata/:file{.+}', (c) => {
+    const path = inside(userRoot(), decodeURIComponent(c.req.param('file')))
+    if (path && existsSync(path)) rmSync(path)
+    return c.body(null, 204)
+  })
+}

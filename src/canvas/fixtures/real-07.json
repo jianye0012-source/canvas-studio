@@ -1,0 +1,43 @@
+{
+ "name": "name 1",
+ "nodes": [
+  {
+   "id": "a-81325dd72fd9",
+   "type": "audio",
+   "position": {
+    "x": 630.5,
+    "y": 305
+   },
+   "data": {
+    "name": "name 2",
+    "prompt": "",
+    "model": "index-tts",
+    "settings": {
+     "ratio": "1:1",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 30,
+     "voice": "af_heart",
+     "voiceRef": "/api/view?filename=voice-sample_00001.flac&subfolder=comfyreel&type=output"
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": ""
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  }
+ ],
+ "edges": [],
+ "viewport": {
+  "x": 0,
+  "y": 0,
+  "zoom": 1
+ },
+ "rev": 4
+}

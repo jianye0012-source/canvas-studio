@@ -1,0 +1,370 @@
+{
+ "name": "name 1",
+ "nodes": [
+  {
+   "id": "g-431c5a7741c9",
+   "type": "group",
+   "position": {
+    "x": 1724,
+    "y": 0
+   },
+   "style": {
+    "width": 702,
+    "height": 470
+   },
+   "data": {
+    "name": "name 2",
+    "prompt": "",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-0842e3d013c0:shots@58866745142d"
+   },
+   "measured": {
+    "width": 702,
+    "height": 470
+   }
+  },
+  {
+   "id": "g-cac0b5af8c1b",
+   "type": "group",
+   "position": {
+    "x": 822,
+    "y": 0
+   },
+   "style": {
+    "width": 702,
+    "height": 860
+   },
+   "data": {
+    "name": "name 3",
+    "prompt": "",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-0842e3d013c0:shots@080b872fc15a"
+   },
+   "measured": {
+    "width": 702,
+    "height": 860
+   }
+  },
+  {
+   "id": "s-0842e3d013c0",
+   "type": "script",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "data": {
+    "name": "name 4",
+    "prompt": "",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "script": {
+     "title": "title 5",
+     "style": "style 6",
+     "characters": [
+      {
+       "id": "c1",
+       "name": "name 7",
+       "description": "description 8"
+      }
+     ],
+     "scenes": [
+      {
+       "id": "s1",
+       "name": "name 9",
+       "description": "description 10"
+      }
+     ],
+     "props": [],
+     "shots": [
+      {
+       "id": "k1",
+       "number": 1,
+       "duration": 5,
+       "plot": "plot 11",
+       "shotSize": "中景",
+       "camera": "",
+       "lighting": "",
+       "emotion": "",
+       "dialogue": "",
+       "audio": "",
+       "characters": [
+        "c1"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 12",
+       "videoPrompt": "videoPrompt 13"
+      },
+      {
+       "id": "k2",
+       "number": 2,
+       "duration": 5,
+       "plot": "plot 14",
+       "shotSize": "中景",
+       "camera": "",
+       "lighting": "",
+       "emotion": "",
+       "dialogue": "",
+       "audio": "",
+       "characters": [
+        "c1"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [],
+       "imagePrompt": "imagePrompt 15",
+       "videoPrompt": "videoPrompt 16"
+      }
+     ],
+     "stage": 1
+    }
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-98af2828856a",
+   "type": "image",
+   "position": {
+    "x": 40,
+    "y": 80
+   },
+   "data": {
+    "name": "name 17",
+    "prompt": "prompt 18",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-0842e3d013c0:shotk1"
+   },
+   "parentId": "g-cac0b5af8c1b",
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-688fa3a20639",
+   "type": "image",
+   "position": {
+    "x": 40,
+    "y": 470
+   },
+   "data": {
+    "name": "name 19",
+    "prompt": "prompt 20",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-0842e3d013c0:shotk2"
+   },
+   "parentId": "g-cac0b5af8c1b",
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-53fe0c4a5584",
+   "type": "image",
+   "position": {
+    "x": 40,
+    "y": 80
+   },
+   "data": {
+    "name": "name 21",
+    "prompt": "prompt 22",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-0842e3d013c0:shotk1"
+   },
+   "parentId": "g-431c5a7741c9",
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-0d8fb0208628",
+   "type": "image",
+   "position": {
+    "x": -700,
+    "y": 0
+   },
+   "data": {
+    "name": "name 23",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/x.png"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": ""
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-3763ccc39370",
+   "type": "image",
+   "position": {
+    "x": -700,
+    "y": 400
+   },
+   "data": {
+    "name": "name 24",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "boom failed",
+    "scriptRef": "s-0842e3d013c0:s1"
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-d1f380c4999d",
+   "type": "image",
+   "position": {
+    "x": -702,
+    "y": 0
+   },
+   "data": {
+    "name": "name 25",
+    "prompt": "prompt 26",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "2:1",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/y.png"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-0842e3d013c0:c1"
+   },
+   "measured": {
+    "width": 622,
+    "height": 311
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e-s-0842e3d013c0-i-3763ccc39370",
+   "source": "s-0842e3d013c0",
+   "target": "i-3763ccc39370"
+  },
+  {
+   "id": "e-s-0842e3d013c0-i-d1f380c4999d",
+   "source": "s-0842e3d013c0",
+   "target": "i-d1f380c4999d"
+  }
+ ],
+ "viewport": {
+  "x": 1172.4891904845133,
+  "y": 209.35596132904908,
+  "zoom": 0.9462639142826428
+ },
+ "rev": 1
+}

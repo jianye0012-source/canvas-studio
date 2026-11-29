@@ -1,0 +1,1 @@
+These are interview or talking-head takes. Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: keep the speech in its spoken order, take out pauses, filler words and false starts, keep only the best take of any repeated line, and join the pieces with hard cuts, no transitions.

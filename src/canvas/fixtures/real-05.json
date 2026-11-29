@@ -1,0 +1,225 @@
+{
+ "name": "name 1",
+ "nodes": [
+  {
+   "id": "i-1c0c1a0bf2c4",
+   "type": "image",
+   "position": {
+    "x": 626,
+    "y": 301
+   },
+   "data": {
+    "name": "name 2",
+    "prompt": "prompt 3",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": ""
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-e19f9329ae5d",
+   "type": "video",
+   "position": {
+    "x": 626,
+    "y": 711
+   },
+   "data": {
+    "name": "name 4",
+    "prompt": "prompt 5",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5,
+     "mode": "text"
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": ""
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "s-89f7a779e392",
+   "type": "script",
+   "position": {
+    "x": 762,
+    "y": 1121
+   },
+   "data": {
+    "name": "name 6",
+    "prompt": "prompt 7",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "genKey": "[{\"prompt\":\"A girl finds a lost kitten in the rain and takes it home. Two shots only.\",\"images\":[],\"videos\":[],\"audios\":[]},\"\",{\"ratio\":\"16:9\",\"quality\":\"standard\",\"resolution\":\"2K\",\"count\":1,\"duration\":5},null,null,null,null]",
+    "script": {
+     "title": "title 8",
+     "style": "style 9",
+     "characters": [
+      {
+       "id": "c1",
+       "name": "name 10",
+       "description": "description 11"
+      },
+      {
+       "id": "c2",
+       "name": "name 12",
+       "description": "description 13"
+      }
+     ],
+     "scenes": [
+      {
+       "id": "s1",
+       "name": "name 14",
+       "description": ""
+      },
+      {
+       "id": "s2",
+       "name": "name 15",
+       "description": ""
+      }
+     ],
+     "props": [
+      {
+       "id": "p1",
+       "name": "name 16",
+       "description": "description 17"
+      }
+     ],
+     "shots": [
+      {
+       "id": "s29f80737f126",
+       "number": 1,
+       "duration": 5,
+       "plot": "plot 18",
+       "shotSize": "medium wide",
+       "camera": "缓慢横移跟随女孩,最后停在她低头看向小猫的位置",
+       "lighting": "阴天漫射光,雨水反光,略显冷调",
+       "emotion": "惊讶与怜惜",
+       "dialogue": "dialogue 19",
+       "audio": "雨声淅沥,远处车流声,小猫微弱的叫声",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s1"
+       ],
+       "props": [
+        "p1"
+       ],
+       "imagePrompt": "imagePrompt 20",
+       "videoPrompt": "videoPrompt 21",
+       "plotRefs": [
+        {
+         "text": "text 22",
+         "asset": "c1"
+        },
+        {
+         "text": "text 23",
+         "asset": "c2"
+        }
+       ],
+       "lines": [
+        {
+         "text": "text 24",
+         "speaker": "c1",
+         "kind": "speech"
+        }
+       ],
+       "voiceover": "",
+       "composed": "composed 25"
+      },
+      {
+       "id": "s078f37096160",
+       "number": 2,
+       "duration": 6,
+       "plot": "plot 26",
+       "shotSize": "full",
+       "camera": "跟随镭轨推进,最后定格在门口暖光逆光剪影",
+       "lighting": "黄昏冷光渐变为室内暖黄光,逆光剪影",
+       "emotion": "温暖与安心",
+       "dialogue": "dialogue 27",
+       "audio": "雨声渐弱,开门吱呀声,室内轻柔音乐渐入",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "scenes": [
+        "s2"
+       ],
+       "props": [
+        "p1"
+       ],
+       "imagePrompt": "imagePrompt 28",
+       "videoPrompt": "videoPrompt 29",
+       "plotRefs": [
+        {
+         "text": "text 30",
+         "asset": "c1"
+        },
+        {
+         "text": "text 31",
+         "asset": "c2"
+        }
+       ],
+       "lines": [
+        {
+         "text": "text 32",
+         "speaker": "c1",
+         "kind": "speech"
+        }
+       ],
+       "voiceover": "",
+       "composed": "composed 33"
+      }
+     ],
+     "stage": 0
+    }
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  }
+ ],
+ "edges": [],
+ "viewport": {
+  "x": -136,
+  "y": -530,
+  "zoom": 1
+ },
+ "rev": 10
+}

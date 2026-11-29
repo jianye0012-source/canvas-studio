@@ -1,0 +1,537 @@
+{
+ "name": "name 1",
+ "nodes": [
+  {
+   "id": "d-816f97c0aa78",
+   "type": "director3d",
+   "position": {
+    "x": 625.5,
+    "y": 300.5
+   },
+   "data": {
+    "name": "name 2",
+    "prompt": "",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "composition": {
+     "characters": [
+      {
+       "id": "c01a9a33",
+       "label": "label 3",
+       "color": "#4F8EF7",
+       "bodyType": "female",
+       "pose": "wave",
+       "jointAngles": {
+        "body": {
+         "bend": 0,
+         "turn": 0,
+         "tilt": 0
+        },
+        "torso": {
+         "bend": 2,
+         "turn": -10,
+         "tilt": 0
+        },
+        "head": {
+         "nod": -5,
+         "turn": 15,
+         "tilt": 5
+        },
+        "l_arm": {
+         "raise": 0,
+         "straddle": 6,
+         "turn": 0
+        },
+        "r_arm": {
+         "raise": 62,
+         "straddle": -10,
+         "turn": 90
+        },
+        "l_elbow": {
+         "bend": 62
+        },
+        "r_elbow": {
+         "bend": 94
+        },
+        "l_leg": {
+         "raise": 0,
+         "straddle": 0,
+         "turn": 0
+        },
+        "r_leg": {
+         "raise": 0,
+         "straddle": 0,
+         "turn": 0
+        },
+        "l_knee": {
+         "bend": 0
+        },
+        "r_knee": {
+         "bend": 0
+        }
+       },
+       "position": {
+        "x": -2.8,
+        "y": 0,
+        "z": 0.8
+       },
+       "rotation": {
+        "x": 0,
+        "y": 16.928,
+        "z": 0
+       },
+       "scale": {
+        "x": 0.94,
+        "y": 0.94,
+        "z": 0.94
+       },
+       "uniformScale": 1,
+       "shadowEnabled": false,
+       "visible": true,
+       "locked": false,
+       "panoramaGroundSnapEnabled": false,
+       "useMannequin": false
+      },
+      {
+       "id": "99c82ad9",
+       "label": "label 4",
+       "color": "#F75353",
+       "bodyType": "mannequin",
+       "pose": "walk",
+       "jointAngles": {
+        "body": {
+         "bend": 0,
+         "turn": 0,
+         "tilt": 0
+        },
+        "torso": {
+         "bend": 3,
+         "turn": 5,
+         "tilt": 0
+        },
+        "head": {
+         "nod": -5,
+         "turn": 0,
+         "tilt": 0
+        },
+        "l_arm": {
+         "raise": 40,
+         "straddle": 9,
+         "turn": 0
+        },
+        "r_arm": {
+         "raise": -8,
+         "straddle": 27,
+         "turn": -4
+        },
+        "l_elbow": {
+         "bend": 37
+        },
+        "r_elbow": {
+         "bend": 26
+        },
+        "l_leg": {
+         "raise": -10,
+         "straddle": 0,
+         "turn": 0
+        },
+        "r_leg": {
+         "raise": 36,
+         "straddle": -2,
+         "turn": 0
+        },
+        "l_knee": {
+         "bend": 22
+        },
+        "r_knee": {
+         "bend": 41
+        }
+       },
+       "position": {
+        "x": -1.2,
+        "y": 0,
+        "z": 0.8
+       },
+       "rotation": {
+        "x": 0,
+        "y": -172.569,
+        "z": 0
+       },
+       "scale": {
+        "x": 1.03,
+        "y": 1.03,
+        "z": 1.03
+       },
+       "uniformScale": 1,
+       "shadowEnabled": false,
+       "visible": true,
+       "locked": false,
+       "panoramaGroundSnapEnabled": false,
+       "useMannequin": false
+      }
+     ],
+     "props": [
+      {
+       "id": "b0adf493",
+       "label": "label 5",
+       "assetId": "mesh_cube",
+       "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0.4
+       },
+       "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+       },
+       "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+       },
+       "uniformScale": 0.3,
+       "color": "#222222",
+       "visible": true,
+       "locked": false
+      },
+      {
+       "id": "a2571f1b",
+       "label": "label 6",
+       "assetId": "streetlamp",
+       "position": {
+        "x": -3.6,
+        "y": 0,
+        "z": -1.2
+       },
+       "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+       },
+       "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+       },
+       "uniformScale": 1,
+       "color": "#d7e7ff",
+       "visible": true,
+       "locked": false
+      },
+      {
+       "id": "5e06ea25",
+       "label": "label 7",
+       "assetId": "bench",
+       "position": {
+        "x": -3.2,
+        "y": 0,
+        "z": 1.6
+       },
+       "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+       },
+       "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+       },
+       "uniformScale": 1,
+       "color": "#d7e7ff",
+       "visible": true,
+       "locked": false
+      }
+     ],
+     "cameras": [
+      {
+       "id": "director-main-camera",
+       "label": "label 8",
+       "position": {
+        "x": 0,
+        "y": 2.2,
+        "z": 10
+       },
+       "lookAtTarget": "",
+       "lookAt": {
+        "x": 0,
+        "y": 1.2,
+        "z": 0
+       },
+       "cameraRotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+       },
+       "fov": 50,
+       "zoom": 1,
+       "visible": true,
+       "locked": false,
+       "screenshots": []
+      },
+      {
+       "id": "faf9d930",
+       "label": "label 9",
+       "position": {
+        "x": -7.2,
+        "y": 1.45,
+        "z": 0.8
+       },
+       "lookAtTarget": "99c82ad9",
+       "lookAt": {
+        "x": -1.2,
+        "y": 1.2,
+        "z": 0.8
+       },
+       "cameraRotation": {
+        "x": 2.3859440303888126,
+        "y": 90,
+        "z": 0
+       },
+       "fov": 40,
+       "zoom": 1,
+       "visible": true,
+       "locked": false,
+       "screenshots": []
+      }
+     ],
+     "emptyObjects": [],
+     "characterGroups": [],
+     "animation": {
+      "version": 1,
+      "duration": 6,
+      "characterTracks": [
+       {
+        "id": "17522e52",
+        "targetId": "99c82ad9",
+        "transformKeyframes": [
+         {
+          "time": 0,
+          "position": {
+           "x": -1.2,
+           "y": 0,
+           "z": 0.8
+          },
+          "rotation": {
+           "x": 0,
+           "y": -172.569,
+           "z": 0
+          }
+         },
+         {
+          "time": 6,
+          "position": {
+           "x": 3.6,
+           "y": 0,
+           "z": -0.4
+          },
+          "rotation": {
+           "x": 0,
+           "y": 160.907,
+           "z": 0
+          }
+         }
+        ],
+        "poseKeyframes": [
+         {
+          "time": 0,
+          "jointAngles": {
+           "body": {
+            "bend": 0,
+            "turn": 0,
+            "tilt": 0
+           },
+           "torso": {
+            "bend": 3,
+            "turn": 5,
+            "tilt": 0
+           },
+           "head": {
+            "nod": -5,
+            "turn": 0,
+            "tilt": 0
+           },
+           "l_arm": {
+            "raise": 40,
+            "straddle": 9,
+            "turn": 0
+           },
+           "r_arm": {
+            "raise": -8,
+            "straddle": 27,
+            "turn": -4
+           },
+           "l_elbow": {
+            "bend": 37
+           },
+           "r_elbow": {
+            "bend": 26
+           },
+           "l_leg": {
+            "raise": -10,
+            "straddle": 0,
+            "turn": 0
+           },
+           "r_leg": {
+            "raise": 36,
+            "straddle": -2,
+            "turn": 0
+           },
+           "l_knee": {
+            "bend": 22
+           },
+           "r_knee": {
+            "bend": 41
+           }
+          }
+         },
+         {
+          "time": 6,
+          "jointAngles": {
+           "body": {
+            "bend": 0,
+            "turn": 0,
+            "tilt": 0
+           },
+           "torso": {
+            "bend": 3,
+            "turn": 5,
+            "tilt": 0
+           },
+           "head": {
+            "nod": -5,
+            "turn": 0,
+            "tilt": 0
+           },
+           "l_arm": {
+            "raise": 40,
+            "straddle": 9,
+            "turn": 0
+           },
+           "r_arm": {
+            "raise": -8,
+            "straddle": 27,
+            "turn": -4
+           },
+           "l_elbow": {
+            "bend": 37
+           },
+           "r_elbow": {
+            "bend": 26
+           },
+           "l_leg": {
+            "raise": -10,
+            "straddle": 0,
+            "turn": 0
+           },
+           "r_leg": {
+            "raise": 36,
+            "straddle": -2,
+            "turn": 0
+           },
+           "l_knee": {
+            "bend": 22
+           },
+           "r_knee": {
+            "bend": 41
+           }
+          }
+         }
+        ],
+        "motionClips": [],
+        "autoWalk": false,
+        "interpolation": "linear"
+       }
+      ],
+      "propTracks": [],
+      "cameraTracks": [
+       {
+        "id": "director-main-camera-track",
+        "name": "name 10",
+        "targetId": "director-main-camera",
+        "keyframes": [
+         {
+          "time": 0,
+          "position": {
+           "x": -7.2,
+           "y": 1.45,
+           "z": 0.8
+          },
+          "lookAt": {
+           "x": -1.2,
+           "y": 1.2,
+           "z": 0.8
+          },
+          "fov": 40
+         },
+         {
+          "time": 6,
+          "position": {
+           "x": -2.4,
+           "y": 1.45,
+           "z": -2.502
+          },
+          "lookAt": {
+           "x": 3.6,
+           "y": 1.2,
+           "z": -0.4
+          },
+          "fov": 40
+         }
+        ],
+        "interpolation": "linear"
+       }
+      ],
+      "groupTracks": [],
+      "motionPaths": [],
+      "activeCameraTrackId": "director-main-camera-track"
+     },
+     "environment": {
+      "panoramaUrl": "",
+      "skyColor": "#0a1830",
+      "groundVisible": true,
+      "groundOpacity": 0.4,
+      "groundHeight": 0,
+      "panoramaRotationY": 0,
+      "panoramaRadius": 60,
+      "sceneScale": 3,
+      "sceneTranslation": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      },
+      "sceneRotation": {
+       "x": 0,
+       "y": 0,
+       "z": 0
+      }
+     },
+     "aspectRatio": null
+    }
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  }
+ ],
+ "edges": [],
+ "viewport": {
+  "x": 0,
+  "y": 0,
+  "zoom": 1
+ },
+ "rev": 2
+}

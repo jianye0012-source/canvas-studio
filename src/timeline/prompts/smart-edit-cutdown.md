@@ -1,0 +1,1 @@
+Make a shorter version of this material. Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: keep the opening hook, the turning point and the ending, drop repeated or slow moments first, trim inside shots before removing whole shots, and never cut a spoken line in the middle of a sentence.

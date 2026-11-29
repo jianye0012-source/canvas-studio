@@ -1,0 +1,1 @@
+Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: pick the strongest moments, order them to tell the story, add transitions only where they help, and add subtitles or titles if the request asks for them.

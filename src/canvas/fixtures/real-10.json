@@ -1,0 +1,1243 @@
+{
+ "name": "name 1",
+ "nodes": [
+  {
+   "id": "s-c18d7d703354",
+   "type": "script",
+   "position": {
+    "x": 625.5,
+    "y": 300.5
+   },
+   "data": {
+    "name": "name 2",
+    "prompt": "prompt 3",
+    "model": "gemma4-e4b",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "script": {
+     "title": "title 4",
+     "style": "style 5",
+     "characters": [
+      {
+       "id": "c1",
+       "name": "name 6",
+       "description": "description 7"
+      },
+      {
+       "id": "c2",
+       "name": "name 8",
+       "description": "description 9"
+      }
+     ],
+     "scenes": [
+      {
+       "id": "s1",
+       "name": "name 10",
+       "description": "description 11"
+      }
+     ],
+     "shots": [
+      {
+       "number": 1,
+       "duration": 6,
+       "plot": "plot 12",
+       "shotSize": "medium",
+       "camera": "static",
+       "lighting": "昏黄的油灯光与冰冷的月光交织",
+       "emotion": "期待与寂寥",
+       "dialogue": "",
+       "audio": "呼啸的寒风声，轻微的雪花飘落声，悠扬而略带伤感的民乐背景音乐。",
+       "characters": [
+        "c1"
+       ],
+       "imagePrompt": "imagePrompt 13",
+       "videoPrompt": "videoPrompt 14"
+      },
+      {
+       "number": 2,
+       "duration": 5,
+       "plot": "plot 15",
+       "shotSize": "wide",
+       "camera": "pull out",
+       "lighting": "低对比度的冷色调，雪景主导",
+       "emotion": "孤寂",
+       "dialogue": "",
+       "audio": "风声加大，背景音乐渐强，营造史诗般的氛围。",
+       "characters": [
+        "c1"
+       ],
+       "imagePrompt": "imagePrompt 16",
+       "videoPrompt": "videoPrompt 17"
+      },
+      {
+       "number": 3,
+       "duration": 7,
+       "plot": "plot 18",
+       "shotSize": "medium",
+       "camera": "pan",
+       "lighting": "环境光逐渐被火车灯光打破",
+       "emotion": "紧张",
+       "dialogue": "",
+       "audio": "火车汽笛的长鸣声，雪地上的沉闷脚步声开始出现。",
+       "characters": [
+        "c1"
+       ],
+       "imagePrompt": "imagePrompt 19",
+       "videoPrompt": "videoPrompt 20"
+      },
+      {
+       "number": 4,
+       "duration": 6,
+       "plot": "plot 21",
+       "shotSize": "medium",
+       "camera": "push in",
+       "lighting": "暖色的车厢内部灯光与外部的冷雪形成强烈对比",
+       "emotion": "屏息",
+       "dialogue": "",
+       "audio": "火车刹车声的轰鸣声减弱，蒸汽喷出的嘶嘶声，心跳声（轻微）。",
+       "characters": [
+        "c1"
+       ],
+       "imagePrompt": "imagePrompt 22",
+       "videoPrompt": "videoPrompt 23"
+      },
+      {
+       "number": 5,
+       "duration": 8,
+       "plot": "plot 24",
+       "shotSize": "full",
+       "camera": "tracking",
+       "lighting": "侧逆光，勾勒出人物的轮廓",
+       "emotion": "重逢的激动",
+       "dialogue": "",
+       "audio": "背景音乐转为温暖而激昂的主旋律，雪地上的脚步声清晰可闻。",
+       "characters": [
+        "c2",
+        "c1"
+       ],
+       "imagePrompt": "imagePrompt 25",
+       "videoPrompt": "videoPrompt 26"
+      },
+      {
+       "number": 6,
+       "duration": 7,
+       "plot": "plot 27",
+       "shotSize": "medium",
+       "camera": "static",
+       "lighting": "温暖的油灯光成为焦点，驱散了周围的寒意",
+       "emotion": "释然与喜悦",
+       "dialogue": "",
+       "audio": "背景音乐达到高潮后逐渐柔和下来，只有雪花轻轻落下的声音。",
+       "characters": [
+        "c1",
+        "c2"
+       ],
+       "imagePrompt": "imagePrompt 28",
+       "videoPrompt": "videoPrompt 29"
+      }
+     ]
+    }
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-950f0d497fdc",
+   "type": "image",
+   "position": {
+    "x": 1545.5,
+    "y": 300.5
+   },
+   "data": {
+    "name": "name 30",
+    "prompt": "prompt 31",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "3:4",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=image_00002_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:c1",
+    "aspect": 0.7432432432432432
+   },
+   "measured": {
+    "width": 260,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-d5dfab925148",
+   "type": "image",
+   "position": {
+    "x": 1545.5,
+    "y": 730.5
+   },
+   "data": {
+    "name": "name 32",
+    "prompt": "prompt 33",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "3:4",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=image_00003_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:c2",
+    "aspect": 0.7432432432432432
+   },
+   "measured": {
+    "width": 260,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-c6b945962884",
+   "type": "image",
+   "position": {
+    "x": 1545.5,
+    "y": 1160.5
+   },
+   "data": {
+    "name": "name 34",
+    "prompt": "prompt 35",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=image_00004_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:s1",
+    "aspect": 1.7708333333333333
+   },
+   "measured": {
+    "width": 620,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-eec2d2f59e0d",
+   "type": "image",
+   "position": {
+    "x": 2325.5,
+    "y": 300.5
+   },
+   "data": {
+    "name": "name 36",
+    "prompt": "prompt 37",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 6
+    },
+    "outputs": [
+     "/api/view?filename=edit_00001_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:shot1",
+    "aspect": 1.7708333333333333
+   },
+   "measured": {
+    "width": 620,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-5edad0207812",
+   "type": "image",
+   "position": {
+    "x": 2325.5,
+    "y": 730.5
+   },
+   "data": {
+    "name": "name 38",
+    "prompt": "prompt 39",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=edit_00002_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:shot2",
+    "aspect": 1.7708333333333333
+   },
+   "measured": {
+    "width": 620,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-3d3ee9da893d",
+   "type": "image",
+   "position": {
+    "x": 2325.5,
+    "y": 1160.5
+   },
+   "data": {
+    "name": "name 40",
+    "prompt": "prompt 41",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 7
+    },
+    "outputs": [
+     "/api/view?filename=edit_00003_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:shot3",
+    "aspect": 1.7708333333333333,
+    "rating": 4
+   },
+   "measured": {
+    "width": 620,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-00f5e82d70c0",
+   "type": "image",
+   "position": {
+    "x": 2325.5,
+    "y": 1590.5
+   },
+   "data": {
+    "name": "name 42",
+    "prompt": "prompt 43",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 6
+    },
+    "outputs": [
+     "/api/view?filename=edit_00004_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:shot4",
+    "aspect": 1.7708333333333333
+   },
+   "measured": {
+    "width": 620,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-3d9aa32cd197",
+   "type": "image",
+   "position": {
+    "x": 2325.5,
+    "y": 2020.5
+   },
+   "data": {
+    "name": "name 44",
+    "prompt": "prompt 45",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 8
+    },
+    "outputs": [
+     "/api/view?filename=edit_00005_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:shot5",
+    "aspect": 1.7708333333333333
+   },
+   "measured": {
+    "width": 620,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-4e11fed244d1",
+   "type": "image",
+   "position": {
+    "x": 2325.5,
+    "y": 2450.5
+   },
+   "data": {
+    "name": "name 46",
+    "prompt": "prompt 47",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 7
+    },
+    "outputs": [
+     "/api/view?filename=edit_00006_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:shot6",
+    "aspect": 1.7708333333333333
+   },
+   "measured": {
+    "width": 620,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-c7266c6833a6",
+   "type": "video",
+   "position": {
+    "x": 4005.5,
+    "y": 300.5
+   },
+   "data": {
+    "name": "name 48",
+    "prompt": "prompt 49",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "fast",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 6
+    },
+    "outputs": [
+     "/api/view?filename=video_00002_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:video1",
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 613,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-030271e385ff",
+   "type": "video",
+   "position": {
+    "x": 4005.5,
+    "y": 730.5
+   },
+   "data": {
+    "name": "name 50",
+    "prompt": "prompt 51",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "fast",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=video_00003_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:video2",
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 613,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-36562e39aadc",
+   "type": "video",
+   "position": {
+    "x": 4005.5,
+    "y": 1160.5
+   },
+   "data": {
+    "name": "name 52",
+    "prompt": "prompt 53",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "fast",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 7
+    },
+    "outputs": [
+     "/api/view?filename=video_00004_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:video3",
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 613,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-c32b9696955a",
+   "type": "video",
+   "position": {
+    "x": 4005.5,
+    "y": 1590.5
+   },
+   "data": {
+    "name": "name 54",
+    "prompt": "prompt 55",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "fast",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 6
+    },
+    "outputs": [
+     "/api/view?filename=video_00005_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:video4",
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 613,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-8eb316a7e8a7",
+   "type": "video",
+   "position": {
+    "x": 4005.5,
+    "y": 2020.5
+   },
+   "data": {
+    "name": "name 56",
+    "prompt": "prompt 57",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "fast",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 8
+    },
+    "outputs": [
+     "/api/view?filename=video_00006_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:video5",
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 613,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-e75561d4c45a",
+   "type": "video",
+   "position": {
+    "x": 4005.5,
+    "y": 2450.5
+   },
+   "data": {
+    "name": "name 58",
+    "prompt": "prompt 59",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "fast",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 7
+    },
+    "outputs": [
+     "/api/view?filename=video_00007_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "scriptRef": "s-c18d7d703354:video6",
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 613,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-c18bd2995841",
+   "type": "video",
+   "position": {
+    "x": 4719,
+    "y": 1376
+   },
+   "data": {
+    "name": "name 60",
+    "prompt": "",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=edit_00007_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "concat"
+    },
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 566,
+    "height": 350
+   }
+  },
+  {
+   "id": "a-5ab8f51bb51a",
+   "type": "audio",
+   "position": {
+    "x": 5452,
+    "y": 1376
+   },
+   "data": {
+    "name": "name 61",
+    "prompt": "",
+    "model": "ace-step",
+    "settings": {
+     "ratio": "1:1",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 30,
+     "voice": "zf_xiaoxiao"
+    },
+    "outputs": [
+     "/api/view?filename=audio_00001.flac&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "extractAudio"
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[\"/api/view?filename=edit_00007_.mp4&subfolder=comfyreel&type=output\"],\"audios\":[]},\"ace-step\",{\"ratio\":\"1:1\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":30,\"voice\":\"zf_xiaoxiao\"},{\"type\":\"extractAudio\"}]"
+   },
+   "measured": {
+    "width": 350,
+    "height": 148
+   }
+  },
+  {
+   "id": "v-a9b311eff51d",
+   "type": "video",
+   "position": {
+    "x": 5452,
+    "y": 1786
+   },
+   "data": {
+    "name": "name 62",
+    "prompt": "",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=silent_00001_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "muteVideo"
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[\"/api/view?filename=edit_00007_.mp4&subfolder=comfyreel&type=output\"],\"audios\":[]},\"minimax-h3\",{\"ratio\":\"16:9\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":5},{\"type\":\"muteVideo\"}]",
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 613,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-1d6d22faeb4e",
+   "type": "video",
+   "position": {
+    "x": 5452,
+    "y": 2196
+   },
+   "data": {
+    "name": "name 63",
+    "prompt": "",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=trim_00001_.mp4&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "trimVideo",
+     "start": 5,
+     "duration": 7
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[\"/api/view?filename=edit_00007_.mp4&subfolder=comfyreel&type=output\"],\"audios\":[]},\"minimax-h3\",{\"ratio\":\"16:9\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":5},{\"type\":\"trimVideo\",\"start\":5,\"duration\":7}]",
+    "aspect": 1.75
+   },
+   "measured": {
+    "width": 613,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-a99fec238d36",
+   "type": "image",
+   "position": {
+    "x": 3065.5,
+    "y": 300.5
+   },
+   "data": {
+    "name": "name 64",
+    "prompt": "prompt 65",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=edit_00008_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "inpaint",
+     "mask": "/api/view?filename=mask.png&subfolder=comfyreel&type=input"
+    },
+    "genKey": "[{\"prompt\":\"a glowing red paper lantern\",\"images\":[\"/api/view?filename=edit_00001_.png&subfolder=comfyreel&type=output\"],\"videos\":[],\"audios\":[]},\"qwen-image-2.1\",{\"ratio\":\"16:9\",\"quality\":\"standard\",\"resolution\":\"2K\",\"count\":1,\"duration\":5},{\"type\":\"inpaint\",\"mask\":\"/api/view?filename=mask.png&subfolder=comfyreel&type=input\"}]",
+    "aspect": 1.7708333333333333
+   },
+   "measured": {
+    "width": 620,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-36bb6d4ca087",
+   "type": "image",
+   "position": {
+    "x": 2285.5,
+    "y": 2860.5
+   },
+   "data": {
+    "name": "name 66",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=edit_00009_.png&subfolder=comfyreel&type=output"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "op": {
+     "type": "panorama"
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[\"/api/view?filename=image_00004_.png&subfolder=comfyreel&type=output\"],\"videos\":[],\"audios\":[],\"names\":{\"image\":[\"老火车站台\"],\"video\":[],\"audio\":[]}},\"qwen-image-2.1\",{\"ratio\":\"16:9\",\"quality\":\"standard\",\"resolution\":\"2K\",\"count\":1,\"duration\":5},{\"type\":\"panorama\"}]",
+    "aspect": 2
+   },
+   "measured": {
+    "width": 622,
+    "height": 311
+   }
+  },
+  {
+   "id": "i-57efe1b186b6",
+   "type": "image",
+   "position": {
+    "x": 3027.5,
+    "y": 2860.5
+   },
+   "data": {
+    "name": "name 67",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=panorama-180.png&subfolder=comfyreel&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "aspect": 1.7777777777777777
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-8eae52cba536",
+   "type": "image",
+   "position": {
+    "x": 3027.5,
+    "y": 3270.5
+   },
+   "data": {
+    "name": "name 68",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=panorama-270.png&subfolder=comfyreel&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "aspect": 1.7777777777777777
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-d979bcb6433c",
+   "type": "image",
+   "position": {
+    "x": 3027.5,
+    "y": 3680.5
+   },
+   "data": {
+    "name": "name 69",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=panorama-360.png&subfolder=comfyreel&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "aspect": 1.7777777777777777
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-9143bcd5c415",
+   "type": "image",
+   "position": {
+    "x": 3027.5,
+    "y": 4090.5
+   },
+   "data": {
+    "name": "name 70",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=panorama-450.png&subfolder=comfyreel&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "aspect": 1.7777777777777777
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-34397f5e8ed2",
+   "type": "image",
+   "position": {
+    "x": 3065.5,
+    "y": 1160.5
+   },
+   "data": {
+    "name": "name 71",
+    "prompt": "",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [
+     "/api/view?filename=crop.png&subfolder=comfyreel&type=input"
+    ],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "",
+    "aspect": 1
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  },
+  {
+   "id": "v-d33ffbfb1367",
+   "type": "video",
+   "position": {
+    "x": 4738.5,
+    "y": 2020.5
+   },
+   "data": {
+    "name": "name 72",
+    "prompt": "",
+    "model": "minimax-h3",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "1K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": "execution failed",
+    "op": {
+     "type": "removeObject",
+     "target": "the steam train"
+    },
+    "genKey": "[{\"prompt\":\"\",\"images\":[],\"videos\":[\"/api/view?filename=video_00006_.mp4&subfolder=comfyreel&type=output\"],\"audios\":[],\"names\":{\"image\":[],\"video\":[\"Clip 5\"],\"audio\":[]}},\"minimax-h3\",{\"ratio\":\"16:9\",\"quality\":\"standard\",\"resolution\":\"1K\",\"count\":1,\"duration\":5},{\"type\":\"removeObject\",\"target\":\"the steam train\"}]"
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e-s-c18d7d703354-i-950f0d497fdc",
+   "source": "s-c18d7d703354",
+   "target": "i-950f0d497fdc"
+  },
+  {
+   "id": "e-s-c18d7d703354-i-d5dfab925148",
+   "source": "s-c18d7d703354",
+   "target": "i-d5dfab925148"
+  },
+  {
+   "id": "e-s-c18d7d703354-i-c6b945962884",
+   "source": "s-c18d7d703354",
+   "target": "i-c6b945962884"
+  },
+  {
+   "id": "e-i-950f0d497fdc-i-eec2d2f59e0d",
+   "source": "i-950f0d497fdc",
+   "target": "i-eec2d2f59e0d"
+  },
+  {
+   "id": "e-i-950f0d497fdc-i-5edad0207812",
+   "source": "i-950f0d497fdc",
+   "target": "i-5edad0207812"
+  },
+  {
+   "id": "e-i-950f0d497fdc-i-3d3ee9da893d",
+   "source": "i-950f0d497fdc",
+   "target": "i-3d3ee9da893d"
+  },
+  {
+   "id": "e-i-950f0d497fdc-i-00f5e82d70c0",
+   "source": "i-950f0d497fdc",
+   "target": "i-00f5e82d70c0"
+  },
+  {
+   "id": "e-i-d5dfab925148-i-3d9aa32cd197",
+   "source": "i-d5dfab925148",
+   "target": "i-3d9aa32cd197"
+  },
+  {
+   "id": "e-i-950f0d497fdc-i-3d9aa32cd197",
+   "source": "i-950f0d497fdc",
+   "target": "i-3d9aa32cd197"
+  },
+  {
+   "id": "e-i-950f0d497fdc-i-4e11fed244d1",
+   "source": "i-950f0d497fdc",
+   "target": "i-4e11fed244d1"
+  },
+  {
+   "id": "e-i-d5dfab925148-i-4e11fed244d1",
+   "source": "i-d5dfab925148",
+   "target": "i-4e11fed244d1"
+  },
+  {
+   "id": "e-i-eec2d2f59e0d-v-c7266c6833a6",
+   "source": "i-eec2d2f59e0d",
+   "target": "v-c7266c6833a6"
+  },
+  {
+   "id": "e-i-5edad0207812-v-030271e385ff",
+   "source": "i-5edad0207812",
+   "target": "v-030271e385ff"
+  },
+  {
+   "id": "e-i-3d3ee9da893d-v-36562e39aadc",
+   "source": "i-3d3ee9da893d",
+   "target": "v-36562e39aadc"
+  },
+  {
+   "id": "e-i-00f5e82d70c0-v-c32b9696955a",
+   "source": "i-00f5e82d70c0",
+   "target": "v-c32b9696955a"
+  },
+  {
+   "id": "e-i-3d9aa32cd197-v-8eb316a7e8a7",
+   "source": "i-3d9aa32cd197",
+   "target": "v-8eb316a7e8a7"
+  },
+  {
+   "id": "e-i-4e11fed244d1-v-e75561d4c45a",
+   "source": "i-4e11fed244d1",
+   "target": "v-e75561d4c45a"
+  },
+  {
+   "id": "e-v-c7266c6833a6-v-c18bd2995841",
+   "source": "v-c7266c6833a6",
+   "target": "v-c18bd2995841"
+  },
+  {
+   "id": "e-v-030271e385ff-v-c18bd2995841",
+   "source": "v-030271e385ff",
+   "target": "v-c18bd2995841"
+  },
+  {
+   "id": "e-v-36562e39aadc-v-c18bd2995841",
+   "source": "v-36562e39aadc",
+   "target": "v-c18bd2995841"
+  },
+  {
+   "id": "e-v-c32b9696955a-v-c18bd2995841",
+   "source": "v-c32b9696955a",
+   "target": "v-c18bd2995841"
+  },
+  {
+   "id": "e-v-8eb316a7e8a7-v-c18bd2995841",
+   "source": "v-8eb316a7e8a7",
+   "target": "v-c18bd2995841"
+  },
+  {
+   "id": "e-v-e75561d4c45a-v-c18bd2995841",
+   "source": "v-e75561d4c45a",
+   "target": "v-c18bd2995841"
+  },
+  {
+   "id": "e-v-c18bd2995841-a-5ab8f51bb51a",
+   "source": "v-c18bd2995841",
+   "target": "a-5ab8f51bb51a"
+  },
+  {
+   "id": "e-v-c18bd2995841-v-a9b311eff51d",
+   "source": "v-c18bd2995841",
+   "target": "v-a9b311eff51d"
+  },
+  {
+   "id": "e-v-c18bd2995841-v-1d6d22faeb4e",
+   "source": "v-c18bd2995841",
+   "target": "v-1d6d22faeb4e"
+  },
+  {
+   "id": "e-i-eec2d2f59e0d-i-a99fec238d36",
+   "source": "i-eec2d2f59e0d",
+   "target": "i-a99fec238d36"
+  },
+  {
+   "id": "e-i-c6b945962884-i-36bb6d4ca087",
+   "source": "i-c6b945962884",
+   "target": "i-36bb6d4ca087"
+  },
+  {
+   "id": "e-i-36bb6d4ca087-i-57efe1b186b6",
+   "source": "i-36bb6d4ca087",
+   "target": "i-57efe1b186b6"
+  },
+  {
+   "id": "e-i-36bb6d4ca087-i-8eae52cba536",
+   "source": "i-36bb6d4ca087",
+   "target": "i-8eae52cba536"
+  },
+  {
+   "id": "e-i-36bb6d4ca087-i-d979bcb6433c",
+   "source": "i-36bb6d4ca087",
+   "target": "i-d979bcb6433c"
+  },
+  {
+   "id": "e-i-36bb6d4ca087-i-9143bcd5c415",
+   "source": "i-36bb6d4ca087",
+   "target": "i-9143bcd5c415"
+  },
+  {
+   "id": "e-i-3d3ee9da893d-i-34397f5e8ed2",
+   "source": "i-3d3ee9da893d",
+   "target": "i-34397f5e8ed2"
+  },
+  {
+   "id": "e-v-8eb316a7e8a7-v-d33ffbfb1367",
+   "source": "v-8eb316a7e8a7",
+   "target": "v-d33ffbfb1367"
+  }
+ ],
+ "viewport": {
+  "x": 439.78072473504153,
+  "y": -48.84980061022827,
+  "zoom": 0.8503676143222466
+ },
+ "rev": 3
+}

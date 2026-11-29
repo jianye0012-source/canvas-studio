@@ -1,0 +1,74 @@
+[
+  {
+    "id": "b-narrator",
+    "file": "b-narrator.mp3",
+    "lang": "zh",
+    "gender": "male"
+  },
+  {
+    "id": "b-storyteller",
+    "file": "b-storyteller.mp3",
+    "lang": "zh",
+    "gender": "female"
+  },
+  {
+    "id": "b-elder",
+    "file": "b-elder.mp3",
+    "lang": "zh",
+    "gender": "male"
+  },
+  {
+    "id": "b-granny",
+    "file": "b-granny.mp3",
+    "lang": "zh",
+    "gender": "female"
+  },
+  {
+    "id": "b-child",
+    "file": "b-child.mp3",
+    "lang": "zh",
+    "gender": "female"
+  },
+  {
+    "id": "b-youth",
+    "file": "b-youth.mp3",
+    "lang": "zh",
+    "gender": "male"
+  },
+  {
+    "id": "b-villain",
+    "file": "b-villain.mp3",
+    "lang": "en",
+    "gender": "male"
+  },
+  {
+    "id": "b-announcer",
+    "file": "b-announcer.mp3",
+    "lang": "en",
+    "gender": "male"
+  },
+  {
+    "id": "b-whisper",
+    "file": "b-whisper.mp3",
+    "lang": "en",
+    "gender": "female"
+  },
+  {
+    "id": "b-anchor",
+    "file": "b-anchor.mp3",
+    "lang": "en",
+    "gender": "female"
+  },
+  {
+    "id": "b-oldlady",
+    "file": "b-oldlady.mp3",
+    "lang": "en",
+    "gender": "female"
+  },
+  {
+    "id": "b-cheer",
+    "file": "b-cheer.mp3",
+    "lang": "ja",
+    "gender": "female"
+  }
+]

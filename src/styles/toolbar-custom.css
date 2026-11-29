@@ -1,0 +1,13 @@
+.cr-tbc { width: 360px; }
+.cr-tbc-hint { margin: 0; padding: 0 var(--space-md) var(--space-sm); color: var(--muted); font-size: 13px; }
+.cr-tbc-list { list-style: none; margin: 0; padding: 0 var(--space-sm); max-height: 420px; overflow-y: auto; counter-reset: slot; }
+.cr-tbc-list li { display: flex; align-items: center; gap: var(--space-xs); padding: 4px 6px; border-radius: var(--radius-md); }
+.cr-tbc-list li:hover { background: var(--chip-hover); }
+.cr-tbc-list li.is-hidden label { color: var(--muted); }
+.cr-tbc-list label { flex: 1; display: flex; align-items: center; gap: var(--space-sm); font-size: 14px; color: var(--fg); cursor: pointer; }
+.cr-tbc-list button { width: 28px; height: 28px; border-radius: var(--radius-md); color: var(--fg-2); }
+.cr-tbc-list button:hover:not(:disabled) { background: var(--surface-hover); color: var(--fg); }
+.cr-tbc-list button:disabled { opacity: 0.3; }
+.cr-tbc footer { display: flex; justify-content: space-between; gap: var(--space-sm); padding: var(--space-md); }
+.cr-tbc footer button { height: 32px; padding: 0 14px; border-radius: var(--radius-md); color: var(--fg-2); border: 1px solid var(--border); }
+.cr-tbc footer .is-primary { background: var(--white); color: var(--gray-14); border-color: transparent; }

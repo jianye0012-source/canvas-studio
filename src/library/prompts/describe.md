@@ -1,0 +1,1 @@
+Describe the subject in these reference images for reuse in AI image and video generation: its core visual features, appearance, clothing or materials. One short paragraph under 100 characters, no preamble.

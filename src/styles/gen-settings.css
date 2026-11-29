@@ -1,0 +1,43 @@
+/* LoRA picker, per-tool workflow and prompt rows, default resolution menu */
+.cr-lora { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--fg-2); }
+.cr-lora-head { display: flex; align-items: center; justify-content: space-between; }
+.cr-lora-head button { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.cr-lora-head button:hover { color: var(--white); }
+.cr-lora-item { display: grid; grid-template-columns: minmax(0, 1fr) 84px 34px 16px; align-items: center; gap: 6px; }
+.cr-lora-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-lora-item input { width: 100%; }
+.cr-lora-item b { font-weight: 400; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.cr-lora-item button { color: var(--muted); }
+.cr-lora-picker { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: var(--radius-md); border: 0.5px solid var(--border); background: var(--gray-1e); }
+.cr-lora-tabs { display: flex; gap: 4px; }
+.cr-lora-tabs button { padding: 2px 8px; border-radius: 10px; font-size: 12px; color: var(--muted); }
+.cr-lora-tabs button.is-on { background: var(--border); color: var(--white); }
+.cr-lora-tabs .cr-lora-cancel { margin-left: auto; padding: 2px 4px; }
+.cr-lora-search { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px; border-radius: var(--radius-md); border: 0.5px solid var(--border); color: var(--muted); }
+.cr-lora-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 12px; }
+.cr-lora-list { display: flex; flex-direction: column; max-height: 220px; overflow-y: auto; }
+.cr-lora-list h5 { margin: 6px 0 2px; font-size: 11px; font-weight: 500; color: var(--subtle); }
+.cr-lora-list small { padding: 6px 0; color: var(--muted); }
+.cr-lora-list .cr-lora-offline { display: flex; align-items: center; gap: 8px; color: var(--warning, var(--muted)); }
+.cr-lora-offline button { padding: 0 8px; height: 22px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg); }
+.cr-lora-row { display: flex; align-items: center; gap: 2px; }
+.cr-lora-star { padding: 3px; color: var(--subtle); }
+.cr-lora-star.is-on { color: #ffc53d; }
+.cr-lora-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--radius-sm); text-align: left; }
+.cr-lora-pick:hover { background: var(--border); }
+.cr-lora-pick span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-lora-pick em { font-style: normal; font-size: 11px; color: var(--subtle); }
+.cr-tool-controls { grid-column: 2; display: flex; align-items: center; gap: var(--space-sm); margin-top: 2px; }
+.cr-tool-controls select { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg); border: 1px solid var(--border); font-size: 12px; }
+.cr-tool-controls button { height: 26px; padding: 0 8px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg-2); font-size: 12px; white-space: nowrap; }
+.cr-tool-controls button:hover, .cr-tool-controls button.is-on { background: var(--chip-hover); color: var(--white); }
+.cr-tool-prompts { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--space-sm); margin: var(--space-xs) 0 var(--space-sm); padding: var(--space-sm); border-radius: var(--radius-md); background: var(--gray-1e); }
+.cr-tool-prompts > small { color: var(--muted); font-size: 11px; }
+.cr-tool-prompt { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.cr-tool-prompt > span { color: var(--fg-2); }
+.cr-tool-prompt em { margin-left: 6px; font-style: normal; color: var(--accent); font-size: 11px; }
+.cr-tool-prompt textarea { width: 100%; padding: 6px 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--chip); color: var(--fg); font-size: 12px; line-height: 1.45; resize: vertical; }
+.cr-tool-prompt button { align-self: flex-start; height: 24px; padding: 0 8px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg-2); font-size: 12px; }
+.cr-tool-prompt button:hover { background: var(--chip-hover); color: var(--white); }
+.cr-menu-seg { display: flex; gap: 2px; padding: 0 4px 4px; }
+.cr-zoom-menu .cr-menu-seg button { flex: 1; justify-content: center; height: 28px; padding: 0; text-align: center; }

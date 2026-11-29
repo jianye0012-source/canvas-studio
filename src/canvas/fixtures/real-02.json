@@ -1,0 +1,70 @@
+{
+ "name": "name 1",
+ "nodes": [
+  {
+   "id": "t-95576149695b",
+   "type": "text",
+   "position": {
+    "x": 100,
+    "y": 100
+   },
+   "data": {
+    "name": "name 2",
+    "prompt": "",
+    "model": "",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": ""
+   },
+   "measured": {
+    "width": 350,
+    "height": 350
+   }
+  },
+  {
+   "id": "i-30179d333fd3",
+   "type": "image",
+   "position": {
+    "x": 500,
+    "y": 100
+   },
+   "data": {
+    "name": "name 3",
+    "prompt": "prompt 4",
+    "model": "qwen-image-2.1",
+    "settings": {
+     "ratio": "16:9",
+     "quality": "standard",
+     "resolution": "2K",
+     "count": 1,
+     "duration": 5
+    },
+    "outputs": [],
+    "current": 0,
+    "text": "",
+    "job": null,
+    "error": ""
+   },
+   "measured": {
+    "width": 622,
+    "height": 350
+   }
+  }
+ ],
+ "edges": [],
+ "viewport": {
+  "x": -10,
+  "y": 81,
+  "zoom": 1
+ },
+ "rev": 3
+}

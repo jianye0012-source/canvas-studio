@@ -1,0 +1,80 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { project, serveReel } from '../__tests__/reelApi'
+import { loadProject } from './projects'
+import { useReel, type Project, type ReelNode } from './store'
+import { flush, startSync, useUnsaved } from './sync'
+
+const memo = (id: string, text: string) => ({
+  id,
+  type: 'memo',
+  position: { x: 0, y: 0 },
+  data: { name: id, prompt: '', model: '', settings: {}, outputs: [], current: 0, text, job: null, error: '' },
+}) as ReelNode
+
+const canvas = (a: string, b: string): Project => ({ name: 'Canvas', nodes: [memo('n-a', a), memo('n-b', b)], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })
+
+const texts = (p: { nodes: { id: string; data: { text?: string } }[] }) => Object.fromEntries(p.nodes.map((n) => [n.id, n.data.text]))
+
+let stop = () => {}
+
+afterEach(() => {
+  stop()
+  vi.mocked(fetch).mockReset()
+})
+
+async function open() {
+  const loaded = (await loadProject('p'))!
+  useReel.getState().load('p', loaded)
+  const report = vi.fn<(saved: boolean) => void>()
+  stop = startSync('p', loaded, report)
+  return report
+}
+
+describe('sync', () => {
+  it('merges a save that lost the race to another tab instead of overwriting it', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    const report = await open()
+    const serve = vi.mocked(fetch).getMockImplementation()!
+    let raced = false
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (init?.method === 'PUT' && !raced) {
+        raced = true
+        reel.projects.p = project(canvas('a', 'b from tab 2'), 2)
+      }
+      return serve(input, init)
+    })
+    useReel.getState().patch('n-a', { text: 'a from tab 1' })
+    await flush()
+    expect(reel.requests.filter((r) => r.method === 'PUT').map((r) => r.body!.base)).toEqual([1, 2])
+    expect(reel.projects.p.rev).toBe(3)
+    expect(texts(reel.projects.p.data as Project)).toEqual({ 'n-a': 'a from tab 1', 'n-b': 'b from tab 2' })
+    expect(texts(useReel.getState())).toEqual({ 'n-a': 'a from tab 1', 'n-b': 'b from tab 2' })
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  it('creates a project that does not exist yet from revision 0', async () => {
+    const reel = serveReel()
+    useReel.getState().load('p', canvas('a', 'b'))
+    stop = startSync('p', null, vi.fn<(saved: boolean) => void>())
+    await vi.waitFor(() => expect(reel.projects.p?.rev).toBe(1))
+    expect(reel.requests.find((r) => r.method === 'PUT')?.body?.base).toBe(0)
+  })
+
+  it('reports a failing save once and keeps the edit for the retry', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    const report = await open()
+    const serve = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (input, init) => (init?.method === 'PUT' ? new Response('', { status: 500 }) : serve(input, init)))
+    useReel.getState().patch('n-a', { text: 'edited' })
+    await flush()
+    await flush()
+    expect(report.mock.calls).toEqual([[false]])
+    expect(useUnsaved.getState()).toBe(true)
+    vi.mocked(fetch).mockImplementation(serve)
+    await flush()
+    expect(report.mock.calls).toEqual([[false], [true]])
+    expect(useUnsaved.getState()).toBe(false)
+    expect(texts(reel.projects.p.data as Project)['n-a']).toBe('edited')
+  })
+})

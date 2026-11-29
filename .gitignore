@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+release/
+coverage/
+.data/
+*.log
+.DS_Store
+character/node_modules/
+character/dist/
+assets/fonts/
