@@ -22,7 +22,7 @@
   "shell.category.camera": "Camera moves",
   "shell.category.speed": "Speed",
   "shell.category.look": "Visual effects",
-  "load.failed": "Couldn't open this canvas. Check that ComfyUI is running, then retry",
+  "load.failed": "The canvas could not be opened; make sure Canvas Studio's local server is running and try again",
   "load.retry": "Retry",
   "load.videoFailed": "Couldn't read this video. Check that the file still exists, then reopen the editor",
   "load.reopen": "Reopen",
@@ -36,6 +36,6 @@
   "lang.title": "Language",
   "lang.zh": "中文",
   "lang.en": "English",
-  "stale.text": "A new version of ComfyReel is available",
+  "stale.text": "A new version of Canvas Studio is available",
   "stale.reload": "Reload"
 }

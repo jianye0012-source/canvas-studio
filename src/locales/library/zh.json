@@ -78,7 +78,7 @@
   "guide.generate.body": "选中节点后在下方输入提示词，选择模型和参数，点生成或按 Ctrl + Enter\n把图片、文本节点连到目标节点上，它们会作为参考一起提交\n生成结果会进入「生成历史」，可以在其他画布中再次使用",
   "guide.organize": "整理与复用",
   "guide.organize.body": "框选多个节点后按 Ctrl + G 成组，Alt + Shift + F 自动整理画布\n满意的图片可以右键存入主体库，之后在「角色造型室」和资产页里直接取用\n素材库里的风格和特效可以一键套用到选中的节点",
-  "guide.director": "ComfyReel Agent",
+  "guide.director": "画布 Agent",
   "guide.director.body": "点工具栏右侧的导演按钮，用一句话描述想要的短片\n导演会写剧本、拆分镜、在画布上搭好节点并批量生成\n切到故事板视图可以按镜头查看和调整结果",
   "chars.mine": "我的角色库",
   "chars.create": "创建新角色",

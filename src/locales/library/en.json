@@ -78,7 +78,7 @@
   "guide.generate.body": "Select a node, type a prompt below it, pick a model and settings, then click Generate or press Ctrl + Enter\nConnect image or text nodes to the target node to send them along as references\nResults land in the generation history so you can reuse them on other canvases",
   "guide.organize": "Organizing and reuse",
   "guide.organize.body": "Select several nodes and press Ctrl + G to group them; Alt + Shift + F tidies the canvas\nRight-click a good image to save it to the subject library, then pick it from the character studio or the asset tab\nStyles and effects from the materials library apply to the selected node in one click",
-  "guide.director": "ComfyReel Agent",
+  "guide.director": "Canvas Agent",
   "guide.director.body": "Click the director button at the right of the toolbar and describe the short you want in one sentence\nThe director writes the script, breaks it into shots, lays the nodes out on the canvas and generates them\nSwitch to the storyboard view to review and adjust the result shot by shot",
   "chars.mine": "My characters",
   "chars.create": "Create character",

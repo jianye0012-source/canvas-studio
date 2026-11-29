@@ -22,7 +22,7 @@
   "shell.category.camera": "运镜",
   "shell.category.speed": "变速",
   "shell.category.look": "画面特效",
-  "load.failed": "画布打开失败，请确认 ComfyUI 正在运行后重试",
+  "load.failed": "画布打开失败，请确认画布工作台的本地服务在运行后重试",
   "load.retry": "重试",
   "load.videoFailed": "无法读取这个视频，请确认文件还在后重新打开编辑器",
   "load.reopen": "重新打开",
@@ -36,6 +36,6 @@
   "lang.title": "语言",
   "lang.zh": "中文",
   "lang.en": "English",
-  "stale.text": "ComfyReel 有新版本了",
+  "stale.text": "画布工作台有新版本了",
   "stale.reload": "重新加载"
 }

@@ -103,7 +103,7 @@
   "d3.directorView": "Director view",
   "d3.cameraView": "Camera view",
   "d3.resetView": "Reset view",
-  "d3.assetsMissing": "Character models could not be loaded, so simple mannequins are shown. Reinstall or update ComfyReel to restore its 3D characters, then reload.",
+  "d3.assetsMissing": "Character models could not be loaded, so simple mannequins are shown. Reinstall or update Canvas Studio to restore its 3D characters, then reload.",
   "d3.mode.translate": "Move",
   "d3.mode.rotate": "Rotate",
   "d3.mode.scale": "Scale",

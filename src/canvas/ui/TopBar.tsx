@@ -154,7 +154,7 @@ export function TopBar() {
   const view = useUi((s) => s.view)
   const setView = useUi((s) => s.setView)
   const docked = useUi((s) => s.panel === 'assets')
-  useEffect(() => { document.title = `${name} - ComfyReel` }, [name])
+  useEffect(() => { document.title = `${name} - 画布工作台` }, [name])
   return (
     <div className={`cr-topbar-wrap${docked ? ' is-docked' : ''}`}>
       {!docked && (

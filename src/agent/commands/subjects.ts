@@ -10,7 +10,7 @@ export default async (args: Args) => {
   if (args.action === 'list') {
     return {
       subjects: subjects.map((s) => ({ id: s.id, name: s.name, kind: s.kind, description: s.description, image: s.image, ...(isBuiltin(s.id) ? { builtin: true, read_only: true } : {}) })),
-      note: 'builtin subjects ship with ComfyReel: place them like any other, they cannot be changed',
+      note: 'builtin subjects ship with Canvas Studio: place them like any other, they cannot be changed',
     }
   }
   if (args.action === 'place') {
