@@ -6,7 +6,7 @@ import { t } from '../../platform/i18n'
 import { CANVAS_NAME_MAX, cloneName, duplicateProject, listProjects, openProject, renameProject, trashProject, type ProjectEntry } from '../projects'
 import { useReel } from '../store'
 import { flush, useUnsaved } from '../sync'
-import { backToComfyUI } from '../../platform/comfyHome'
+import { openSettings } from '../../settings/open'
 import { IconEdit } from '../../ui/assetIcons'
 import { IconBoard, IconCheck, IconChevron, IconExpand, IconFlow, IconLogo, IconPlus, IconTrash } from '../../ui/icons'
 import { ask } from '../../ui/ask'
@@ -91,13 +91,13 @@ export function LogoMenu() {
         <button onClick={() => go('projects')}>{t('home.nav.projects')}</button>
         <button onClick={() => openProject(shortId() + shortId())}>{t('topbar.newCanvas')}</button>
         <button onClick={() => { setOpen(false); useUi.setState({ panel: 'versions' }) }}>{t('toolbar.versions')}</button>
-        <button onClick={() => { setOpen(false); useUi.setState({ instances: true }) }}>{t('instances.menu')}</button>
+        <button onClick={() => { setOpen(false); openSettings('channels') }}>模型渠道与设置</button>
+        <button onClick={() => { setOpen(false); window.open('/character/', '_blank') }}>角色造型</button>
         <div className="cr-menu-sep" />
         <DefaultResolution />
         <div className="cr-menu-sep" />
         <LanguageChoices />
         <div className="cr-menu-sep" />
-        <button onClick={() => { setOpen(false); void backToComfyUI(flush) }}>{t('home.backToComfyUI')}</button>
         <button
           className="is-danger"
           onClick={() => {

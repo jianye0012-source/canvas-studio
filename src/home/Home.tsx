@@ -8,8 +8,10 @@ import { SubjectDialog } from '../library/ui/SubjectDialog'
 import { loadCast, useCast } from '../library/builtinCast'
 import { Features, ModelTiles, newProject } from './HomeFeatures'
 import { ProjectsView } from './HomeProjects'
-import { backToComfyUI } from '../platform/comfyHome'
-import { IconAudio, IconBack, IconChevronRight, IconClose, IconImage, IconLogo, IconPerson, IconPlus, IconScissors, IconScript, IconText, IconVideo } from '../ui/icons'
+import { openSettings } from '../settings/open'
+import { SetupBanner } from '../settings/SetupBanner'
+import '../styles/settings.css'
+import { IconAudio, IconBack, IconChevronRight, IconClose, IconImage, IconLogo, IconPerson, IconPlus, IconScissors, IconScript, IconSpark, IconText, IconVideo } from '../ui/icons'
 import { ProjectCard } from './ProjectCard'
 import { Toast } from '../ui/Toast'
 import { LanguageNav } from '../ui/LanguageMenu'
@@ -79,7 +81,7 @@ export function Home() {
   return (
     <div className="cr-home-shell">
       <aside className="cr-home-side">
-        <div className="cr-home-brand"><IconLogo size={24} /><span>ComfyReel</span></div>
+        <div className="cr-home-brand"><IconLogo size={24} /><span>画布工作台</span></div>
         {nav.map(([v, label, Icon]) => (
           <button key={v} className={`cr-home-nav${view === v ? ' is-active' : ''}`} onClick={() => setView(v)}><Icon size={18} />{label}</button>
         ))}
@@ -87,11 +89,16 @@ export function Home() {
         <button className="cr-home-nav" onClick={() => newProject()}><IconPlus size={18} />{t('home.newCanvas')}</button>
         <AgentSettingsNav />
         <LanguageNav />
-        <button className="cr-home-nav cr-home-back" onClick={() => void backToComfyUI()}><IconBack size={18} />{t('home.backToComfyUI')}</button>
+        <a className="cr-home-nav" href="/character/"><IconPerson size={18} />角色造型</a>
+        <div className="cr-home-section">设置</div>
+        <button className="cr-home-nav" onClick={() => openSettings('channels')}><IconSpark size={18} />模型渠道</button>
+        <button className="cr-home-nav" onClick={() => openSettings('skills')}><IconScript size={18} />Skill 与 MCP</button>
+        <button className="cr-home-nav" onClick={() => openSettings('general')}><IconBack size={18} />通用设置</button>
       </aside>
       <main className="cr-home">
         {view === 'home' && (
           <>
+            <SetupBanner />
             <button className="cr-home-new" onClick={() => newProject()}>
               <span className="cr-home-new-btn"><IconPlus size={28} /></span>
               <span>{t('home.newCanvas')}</span>

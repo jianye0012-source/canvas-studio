@@ -1,24 +1,15 @@
 import { t } from '../platform/i18n'
 import { shortId } from '../platform/id'
-import { modelOf } from '../generation/models'
 import { openProject } from '../canvas/projects'
 import { IconCharacter } from '../ui/assetIcons'
-import { IconImage, IconScissors, IconScript, IconSpark, IconVideo } from '../ui/icons'
+import { IconImage, IconScissors, IconScript, IconSpark } from '../ui/icons'
 import '../styles/home.css'
 
 export const newProject = (start?: string) => openProject(shortId() + shortId(), start)
 
-const MODEL_TILES: [string, typeof IconImage][] = [['@video', IconVideo], ['@image', IconImage], ['@image', IconImage]]
-
+/** ComfyReel showed one tile per installed model; models now come from the channels, so the quick buttons cover them. */
 export function ModelTiles() {
-  return (
-    <>
-      {MODEL_TILES.map(([id, Icon]) => {
-        const model = modelOf(id)!
-        return <button key={id} title={model.desc} onClick={() => newProject(`${model.kind}:${id}`)}><span><Icon size={26} /></span>{model.label}</button>
-      })}
-    </>
-  )
+  return null
 }
 
 const FEATURES: [string, typeof IconImage][] = [['script', IconScript], ['director', IconSpark], ['characters', IconCharacter], ['edit', IconScissors]]

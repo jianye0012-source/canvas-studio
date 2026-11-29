@@ -17,6 +17,8 @@ import { Home } from './home/Home'
 import { BotSettingsDialog } from './agent/ui/AgentSettings'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { StaleNotice } from './ui/StaleNotice'
+import { SettingsCenter } from './settings/SettingsCenter'
+import { SkillBrowser } from './skills/ui/SkillBrowser'
 import { watchStaleBuild } from './ui/stale'
 import { toast } from './ui/Toast'
 import './styles/common.css'
@@ -70,4 +72,4 @@ function Page() {
 
 watchStaleBuild()
 
-export const App = () => <ErrorBoundary><Page /><BotSettingsDialog /><StaleNotice /></ErrorBoundary>
+export const App = () => <ErrorBoundary><Page /><BotSettingsDialog /><SettingsCenter /><SkillBrowser /><StaleNotice /></ErrorBoundary>

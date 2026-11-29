@@ -10,8 +10,8 @@ import { closeAgentSettings, useAgentSettings } from '../../ui/agentSettings'
 import { IconClose } from '../../ui/icons'
 import '../../styles/agent.css'
 
-const SWITCHES = ['enable-mcp', 'enable-bot', 'bot-enable-comfy-mcp', 'bot-web-search', 'bot-external-runs']
-const FIELDS = ['bot-local-llm-url', 'bot-comfy-mcp-command', 'bot-hermes-ssh-host', 'bot-hermes-profile']
+const SWITCHES = ['enable-mcp', 'enable-bot', 'bot-web-search', 'bot-external-runs']
+const FIELDS: string[] = []
 const AUTONOMY: Autonomy[] = ['low', 'balanced', 'high']
 
 export async function enableNotify(on: boolean) {

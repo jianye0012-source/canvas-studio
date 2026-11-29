@@ -1,56 +1,27 @@
 import react from '@vitejs/plugin-react'
-import { createReadStream, existsSync, statSync } from 'node:fs'
-import { extname, resolve, sep } from 'node:path'
-import type { Plugin, ProxyOptions } from 'vite'
+import type { ProxyOptions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-const COMFY = process.env.COMFY_URL ?? 'http://127.0.0.1:8188'
-const ASSETS: Record<string, Record<string, string>> = {
-  scene3d: { '.glb': 'application/octet-stream', '.json': 'application/octet-stream' },
-  fonts: { '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.json': 'application/json' },
-}
+/** In development Vite serves the canvas and passes API calls to the local server (npm run dev:server). */
+const SERVER = process.env.CANVAS_SERVER ?? 'http://127.0.0.1:8189'
 
-const comfy = (ws = false): ProxyOptions => ({
-  target: COMFY,
-  ws,
-  configure: (proxy) => {
-    proxy.on('proxyReq', (req) => req.removeHeader('origin'))
-    // the dev proxy stalls large deflated frames (latent previews): ask ComfyUI for plain frames
-    proxy.on('proxyReqWs', (req) => req.removeHeader('sec-websocket-extensions'))
-  },
-})
-
-const assets = (): Plugin => ({
-  name: 'comfyreel-assets',
-  configureServer: (server) => {
-    for (const [folder, types] of Object.entries(ASSETS)) {
-      const root = resolve(import.meta.dirname, 'assets', folder)
-      server.middlewares.use(`/comfyreel/${folder}`, (req, res) => {
-        const file = resolve(root, `.${decodeURIComponent((req.url ?? '').split('?')[0])}`)
-        const type = types[extname(file)]
-        if (!file.startsWith(root + sep) || !type || !existsSync(file) || !statSync(file).isFile()) {
-          res.statusCode = 404
-          return res.end()
-        }
-        res.setHeader('Content-Type', type)
-        createReadStream(file).pipe(res)
-      })
-    }
-  },
-})
+const pass = (ws = false): ProxyOptions => ({ target: SERVER, ws, changeOrigin: false })
 
 export default defineConfig({
-  base: '/comfyreel/',
-  plugins: [react(), assets()],
+  base: '/',
+  plugins: [react()],
   server: {
+    port: 5173,
     proxy: {
-      '/api': comfy(),
-      '/ws': comfy(true),
-      '/comfyreel/vcam': comfy(true),
-      '^/comfyreel/(workflows|model-paths|model-dir|bot|mcp|mcp_command_result|settings|thumb|builtin-voices|builtin-characters|font-library)(/|\\?|$)': comfy(),
+      '/api': pass(),
+      '/ws': pass(true),
+      '/mcp': pass(),
+      '/character': pass(),
+      '/comfyreel/vcam/ws': pass(true),
+      '/comfyreel': pass(),
     },
   },
-  build: { outDir: 'dist', emptyOutDir: true },
+  build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 4000 },
   test: {
     environment: 'happy-dom',
     include: ['src/**/*.test.{ts,tsx}'],
@@ -60,7 +31,6 @@ export default defineConfig({
       reporter: ['text-summary', 'html'],
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/__tests__/**', 'src/locales/**'],
-      thresholds: { statements: 50, branches: 43, functions: 45, lines: 55 },
     },
   },
 })

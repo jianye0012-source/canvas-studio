@@ -21,7 +21,6 @@ import { chatLabel, History } from './AgentHistory'
 import { IconAgent, IconClose, IconMinus, IconSliders } from '../../ui/icons'
 import { IconDock, IconFloat, IconNewChat } from './directorIcons'
 import { ScriptSetter } from './ScriptSetter'
-import { SkillBrowser } from '../../skills/ui/SkillBrowser'
 import { SkillIntake } from '../../skills/ui/SkillIntake'
 import '../../styles/agent.css'
 
@@ -134,7 +133,6 @@ export function AgentPanel() {
         </aside>
       )}
       <ScriptSetter />
-      <SkillBrowser />
       <FileViewer />
     </>
   )

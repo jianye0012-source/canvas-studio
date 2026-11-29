@@ -188,7 +188,7 @@ export function VoiceButton({ node }: { node: NodeOf<'audio'> }) {
     <>
       <button
         className={`cr-gen-pick${needsRef ? ' cr-gen-pick-warn' : ''}`}
-        title={needsRef ? t('filler.needRef', modelOf(node.data.model)!.label) : standIn ? t('voice.standInWhy', modelOf(cloneModel())?.label ?? '') : t('voice.switch')}
+        title={needsRef ? t('filler.needRef', modelOf(node.data.model)?.label ?? '') : standIn ? t('voice.standInWhy', modelOf(cloneModel())?.label ?? '') : t('voice.switch')}
         onClick={() => setOpen(true)}
       ><IconAudio size={16} />{standIn ? t('voice.standIn', standIn.name) : voiceName(node)}</button>
       {standIn && <small className="cr-voice-standin" title={t('voice.standInWhy', modelOf(cloneModel())?.label ?? '')}>{t('voice.standInNote')}</small>}
