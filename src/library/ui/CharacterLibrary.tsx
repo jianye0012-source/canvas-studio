@@ -15,6 +15,7 @@ import { useEscape } from '../../ui/escape'
 import { IconGrid } from '../../generation/ui/icons'
 import { IconBack, IconCheck, IconChevronRight, IconClose, IconPerson, IconPlus, IconSearch, IconTrash, stroke } from '../../ui/icons'
 import { insertSubject } from './LibraryPanels'
+import { ReferenceGallery } from './ReferenceGallery'
 import { RoleAssets } from '../../charstudio/ui/RoleAssets'
 import { CreateRole } from '../../charstudio/ui/CreateRole'
 import { CharStudioEditor } from '../../charstudio/ui/CharStudioEditor'
@@ -34,6 +35,7 @@ const Mannequin = () => (
 )
 
 const IconMulti = () => stroke(16, <><rect x="3" y="3" width="9" height="9" rx="2" /><path d="M5.5 7.5l1.5 1.5 3-3M15 7v7a2 2 0 01-2 2H7" /></>)
+const IconGallery = () => stroke(16, <><rect x="3" y="4" width="14" height="11" rx="2" /><circle cx="7" cy="8.5" r="1.3" /><path d="M4 13l3.5-3 2.5 2 2-1.6L16 13" /></>)
 
 const CreateButton = ({ primary, onCreate }: { primary: boolean; onCreate: () => void }) => (
   <button className={primary ? 'cr-chars-primary' : 'cr-chars-ghost'} onClick={onCreate}>{primary ? <IconPerson size={14} /> : <IconPlus size={14} />}{t('chars.create')}</button>
@@ -54,13 +56,14 @@ export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) =>
   const [chosen, setChosen] = useState<string[]>([])
   const [filter, setFilter] = useState<Attrs>({})
   const [viewing, setViewing] = useState(false)
+  const [gallery, setGallery] = useState(false)
   const creation = useCreation()
   const track = useRef<HTMLDivElement>(null)
   const onCreate = useRef(false)
   onCreate.current = creating
   const close = onClose ?? (() => useUi.setState({ panel: null }))
   useEffect(() => { void loadSubjects(); void loadCast() }, [])
-  useEscape(() => (viewing ? setViewing(false) : editing ? setEditing(null) : creating ? setCreating(false) : close()))
+  useEscape(() => (gallery ? setGallery(false) : viewing ? setViewing(false) : editing ? setEditing(null) : creating ? setCreating(false) : close()))
   const q = query.trim().toLowerCase()
   const shown = (s: Subject) => s.kind === 'character' && matchesAttrs(s.attrs, filter) && (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q))
   const list = subjects.filter(shown)
@@ -133,8 +136,10 @@ export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) =>
           {creating && <button className="cr-chars-icon" title={t('chars.back')} onClick={() => setCreating(false)}><IconBack /></button>}
           <b>{t(creating ? 'chars.create' : 'chars.mine')}</b>
           <span className="cr-gen-fill" />
+          {!creating && <button className="cr-chars-icon" title={t('gallery.title')} onClick={() => setGallery(true)}><IconGallery /></button>}
           <button className="cr-chars-icon" title={t('chars.close')} onClick={close}><IconClose size={16} /></button>
         </header>
+        {gallery && <ReferenceGallery onClose={() => setGallery(false)} />}
         {creating ? (
           <div className="cr-chars-create"><CreateRole onOpen={opened} /></div>
         ) : (

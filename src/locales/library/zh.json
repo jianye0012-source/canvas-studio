@@ -193,5 +193,18 @@
   "subj.viewName.back": "背面",
   "subj.viewName.front": "正面",
   "subj.viewName.frontLeft": "左前 3/4 侧",
-  "subj.viewName.frontRight": "右前 3/4 侧"
+  "subj.viewName.frontRight": "右前 3/4 侧",
+  "gallery.title": "参考图库",
+  "gallery.tag.pose": "姿势",
+  "gallery.tag.costume": "服装",
+  "gallery.tag.portrait": "人像",
+  "gallery.allCategories": "全部",
+  "gallery.search": "搜索关键词",
+  "gallery.showSensitive": "显示敏感内容",
+  "gallery.loading": "图库加载中…",
+  "gallery.loadMore": "加载更多",
+  "gallery.toCanvas": "插入画布",
+  "gallery.toDirector": "导入导演台",
+  "gallery.insertedCanvas": "已插入画布",
+  "gallery.insertedDirector": "已导入导演台"
 }

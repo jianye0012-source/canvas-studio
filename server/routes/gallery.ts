@@ -14,7 +14,12 @@ import { errorText, jsonBody, notFound } from '../http'
  */
 const REPO = 'wenpengx/ai-pose-gallery-zh'
 export const MIRRORS = [
+  // jsdelivr's main edge sometimes 301s to raw.githubusercontent.com for files it hasn't cached yet (a GitHub pull-through
+  // cold start), and that host is unreachable for a lot of this app's Chinese users; its other edges are independently
+  // cached and usually serve the same file directly, so try them before falling back to GitHub itself.
   `https://cdn.jsdelivr.net/gh/${REPO}@main/`,
+  `https://testingcf.jsdelivr.net/gh/${REPO}@main/`,
+  `https://gcore.jsdelivr.net/gh/${REPO}@main/`,
   `https://raw.githubusercontent.com/${REPO}/main/`,
 ]
 

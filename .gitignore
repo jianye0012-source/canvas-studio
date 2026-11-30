@@ -13,3 +13,4 @@ character/node_modules/
 
 # bundled models are downloaded by scripts/fetch-models.mjs
 models/*.onnx
+.claude/

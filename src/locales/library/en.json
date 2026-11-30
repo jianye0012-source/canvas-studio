@@ -193,5 +193,18 @@
   "subj.viewName.back": "Back",
   "subj.viewName.front": "Front",
   "subj.viewName.frontLeft": "Front left three-quarter",
-  "subj.viewName.frontRight": "Front right three-quarter"
+  "subj.viewName.frontRight": "Front right three-quarter",
+  "gallery.title": "Reference gallery",
+  "gallery.tag.pose": "Pose",
+  "gallery.tag.costume": "Costume",
+  "gallery.tag.portrait": "Portrait",
+  "gallery.allCategories": "All",
+  "gallery.search": "Search keywords",
+  "gallery.showSensitive": "Show sensitive content",
+  "gallery.loading": "Loading gallery…",
+  "gallery.loadMore": "Load more",
+  "gallery.toCanvas": "Insert to canvas",
+  "gallery.toDirector": "Send to director",
+  "gallery.insertedCanvas": "Inserted to canvas",
+  "gallery.insertedDirector": "Sent to director"
 }

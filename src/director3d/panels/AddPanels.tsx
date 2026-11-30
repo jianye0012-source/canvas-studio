@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { uploadFile } from '../../platform/gateway/api'
 import { t } from '../../platform/i18n'
+import { ReferenceGallery } from '../../library/ui/ReferenceGallery'
 import { IconChevronRight, IconCube, IconUpload } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { SPLAT_FORMATS } from '../../three/splat'
@@ -96,6 +97,7 @@ async function addImageBoard() {
 function Library() {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
+  const [gallery, setGallery] = useState(false)
   const pick = (fn: () => void) => () => { fn(); setOpen(false) }
   return (
     <>
@@ -105,7 +107,9 @@ function Library() {
       <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} placement="bottom" className="d3-menu d3-prop-menu">
         {LIBRARY_ASSETS.map((id) => <button key={id} className="cr-menu-item" onClick={pick(() => addPropHere(id))}><IconProp />{t(`d3.prop.${id}`)}</button>)}
         <button className="cr-menu-item" onClick={pick(() => void addImageBoard())}><IconImage size={14} />{t('d3.prop.image_board')}</button>
+        <button className="cr-menu-item" onClick={pick(() => setGallery(true))}><IconImage size={14} />{t('gallery.title')}</button>
       </Popover>
+      {gallery && <ReferenceGallery onClose={() => setGallery(false)} />}
     </>
   )
 }
