@@ -92,7 +92,6 @@ export function LogoMenu() {
         <button onClick={() => openProject(shortId() + shortId())}>{t('topbar.newCanvas')}</button>
         <button onClick={() => { setOpen(false); useUi.setState({ panel: 'versions' }) }}>{t('toolbar.versions')}</button>
         <button onClick={() => { setOpen(false); openSettings('channels') }}>模型渠道与设置</button>
-        <button onClick={() => { setOpen(false); window.open('/character/', '_blank') }}>角色造型</button>
         <div className="cr-menu-sep" />
         <DefaultResolution />
         <div className="cr-menu-sep" />

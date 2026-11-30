@@ -2,7 +2,7 @@ MIT License
 
 Copyright (c) 2026 wenpengx
 Copyright (c) 2026 Terry Jia (ComfyReel, the canvas this project is built on)
-Copyright (c) 2026 Anhao (ai-pose-gallery-zh, the character studio code)
+Copyright (c) 2026 Anhao (ai-pose-gallery-zh, the pose/costume/portrait reference data)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,10 +24,10 @@ SOFTWARE.
 
 ---
 
-The character studio's gallery data and pictures (ai-pose-gallery-zh: img/, thumbs/,
+The character library's reference gallery data and pictures (ai-pose-gallery-zh: img/, thumbs/,
 data/) are not part of this repository or its packages and are not covered by this
-license; they belong to their original authors and are for non-commercial use. The
-app downloads them on demand. See character/LICENSE.
+license; they belong to their original author (Anhao, https://x.com/giaaibusi) and
+are for non-commercial use. The app downloads them on demand.
 
 ---
 

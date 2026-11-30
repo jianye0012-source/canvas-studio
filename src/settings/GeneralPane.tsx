@@ -73,7 +73,7 @@ export function GeneralPane() {
       )}
       <section className="cs-section">
         <h3>开源说明</h3>
-        <p className="cs-hint">画布界面基于 ComfyReel（MIT，作者 Terry Jia）改造；角色造型基于 ai-pose-gallery-zh（代码 MIT，图库素材版权归原作者，仅限非商业使用，按需下载不随安装包分发）。本项目以 MIT 协议发布。</p>
+        <p className="cs-hint">画布界面基于 ComfyReel（MIT，作者 Terry Jia）改造；参考图库数据来自 ai-pose-gallery-zh（图库素材版权归原作者，仅限非商业使用，按需下载不随安装包分发）。本项目以 MIT 协议发布。</p>
       </section>
     </div>
   )

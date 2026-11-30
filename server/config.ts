@@ -9,8 +9,6 @@ export interface ServerConfig {
   resourcesDir: string
   /** the built canvas front end (vite build output); absent in dev, where Vite serves it */
   webDir?: string
-  /** the built character studio */
-  characterDir?: string
   /** 0 picks a free port */
   port: number
   host: string

@@ -16,9 +16,7 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            character/package-lock.json
       - run: npm ci
-      - run: npm ci --prefix character
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:server

@@ -54,7 +54,6 @@ export function createApp(ctx: Ctx, services: Services) {
       return serveFile(join(root, 'index.html'), { 'Cache-Control': 'no-cache' })
     })
   }
-  serveDist(ctx.cfg.characterDir, '/character/')
   serveDist(ctx.cfg.webDir, '/')
   return app
 }

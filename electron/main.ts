@@ -86,12 +86,10 @@ async function boot() {
   const data = dataDir()
   const secrets = keychainSecretBox(safeStorage, fileSecretBox((mkdirSync(data, { recursive: true }), data)))
   const web = join(appDir, 'dist')
-  const character = join(appDir, 'dist', 'character')
   const options = {
     dataDir: data,
     resourcesDir: root,
     webDir: existsSync(join(web, 'index.html')) ? web : undefined,
-    characterDir: existsSync(join(character, 'index.html')) ? character : undefined,
     host: '127.0.0.1',
     version: app.getVersion(),
     ffmpeg: ffmpegBinary(),

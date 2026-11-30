@@ -51,14 +51,14 @@
 - **3D 导演台**：人偶、道具、灯光和机位，录制运镜，截图回传画布。
   - **全景转 3D**：连一张全景图，点“全景转3D”，在本机估计深度、生成可以走进去的 3D 空间，用来找机位和预演（内置模型，不需要渠道；也可以用 fal.ai 等渠道的深度模型）。
   - **AI 白模动画**：选中人物，在“运动”里点 **AI 动作**，用一句话描述动作（例如“走两步停下，回头，挥手”），文字模型写成 [Posecode](https://github.com/posecode-dev/posecode) 动作脚本并加到时间轴；配合 AI 运镜录成白模视频，再作为参考视频交给视频模型。
-- **角色造型**：姿势 + 服装 + 人像三合一参考合成（来自 [ai-pose-gallery-zh](https://github.com/wenpengx/ai-pose-gallery-zh)），生成走模型渠道。
+- **角色造型**：主体库里的角色造型室可以捏角色；需要姿势/服装/人像参考时，角色造型室和 3D 导演台里都能打开「参考图库」，数据来自 [ai-pose-gallery-zh](https://github.com/wenpengx/ai-pose-gallery-zh)，选中的图片能直接插入画布或导入导演台自由调整。
 - **Agent**：画布右侧的内置 Agent 用你的文字模型和画布工具建节点、写剧本、生成、剪辑；可以向你提问、先给计划卡片、生成前请你确认。
 - **Skill**：给 Agent 的做事手册（Markdown），内置一组影视类 Skill，可新建、导入、对话生成。
 - **MCP**：本应用在 `http://127.0.0.1:8189/mcp` 提供画布 MCP 服务，Claude Desktop、Cursor、Codex 等客户端可以操作画布；也可以在设置里接入你自己的 MCP 服务（stdio / HTTP / SSE），内置 Agent 会把它们的工具一起用上。
 
-## 角色造型的图库
+## 参考图库
 
-图库（姿势 1,439 组、服装、人像，约 1.2 GB）**不随安装包分发**：图片版权归原作者，仅限个人学习与非商业创作。打开角色造型时，需要的数据和图片才从 jsDelivr / GitHub 下载并缓存到数据目录；如果你已经克隆了 [ai-pose-gallery-zh](https://github.com/wenpengx/ai-pose-gallery-zh) 仓库，可以在设置里指向本地目录，完全离线使用。
+图库（姿势 1,439 组、服装、人像，约 1.2 GB）**不随安装包分发**：图片版权归原作者，仅限个人学习与非商业创作。打开参考图库时，需要的数据和图片才从 jsDelivr / GitHub 下载并缓存到数据目录；如果你已经克隆了 [ai-pose-gallery-zh](https://github.com/wenpengx/ai-pose-gallery-zh) 仓库，可以在设置里指向本地目录，完全离线使用。
 
 ## 与 ComfyReel 的不同
 
@@ -81,10 +81,9 @@
 
 ```bash
 npm ci
-npm ci --prefix character
 npm run fetch:models # 下载内置深度模型到 models/（全景转 3D 用）
 npm run dev          # 本地服务（8189）+ Vite（5173），浏览器打开 http://127.0.0.1:5173
-npm run build        # 画布、角色造型、Electron 主进程与独立服务
+npm run build        # 画布、Electron 主进程与独立服务
 npm start            # 用 Electron 打开构建结果
 npm run serve        # 不用 Electron，只启动服务（浏览器访问 http://127.0.0.1:8189）
 npm run dist:win     # Windows 安装包（在 Windows 上运行）
@@ -92,10 +91,10 @@ npm run dist:linux   # Linux AppImage / deb
 npm run typecheck && npm test && npm run test:server
 ```
 
-结构：`server/`（Node + Hono + `node:sqlite`，模型渠道、任务、Agent、MCP）、`src/`（画布前端，React 19 + Vite + xyflow + three.js）、`character/`（角色造型）、`electron/`（桌面壳）。设计说明见 [docs/dev/porting.md](docs/dev/porting.md)。
+结构：`server/`（Node + Hono + `node:sqlite`，模型渠道、任务、Agent、MCP）、`src/`（画布前端，React 19 + Vite + xyflow + three.js）、`electron/`（桌面壳）。设计说明见 [docs/dev/porting.md](docs/dev/porting.md)。
 
 推送 `v*` 标签后，GitHub Actions 在 Windows 和 Linux 上构建安装包并发布到 Releases。
 
 ## 许可证
 
-[MIT](LICENSE)。画布界面基于 ComfyReel（MIT，© Terry Jia），角色造型基于 ai-pose-gallery-zh（代码 MIT，© Anhao；图库素材不适用 MIT，见 [character/LICENSE](character/LICENSE)）。内置的 posecode-parser 和 Depth Anything V2 Small 为 Apache-2.0，ONNX Runtime 为 MIT，说明见 [LICENSE](LICENSE) 末尾。内置 3D 人物与动作素材沿用 ComfyReel 随仓库发布的加密素材包。第三方依赖按各自许可证使用。
+[MIT](LICENSE)。画布界面基于 ComfyReel（MIT，© Terry Jia），参考图库数据来自 ai-pose-gallery-zh（© Anhao；图库素材不适用 MIT，仅限非商业使用，说明见 [LICENSE](LICENSE)）。内置的 posecode-parser 和 Depth Anything V2 Small 为 Apache-2.0，ONNX Runtime 为 MIT，说明见 [LICENSE](LICENSE) 末尾。内置 3D 人物与动作素材沿用 ComfyReel 随仓库发布的加密素材包。第三方依赖按各自许可证使用。

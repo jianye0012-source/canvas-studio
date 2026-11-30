@@ -13,12 +13,10 @@ const ffmpegPath = async () => {
 
 const port = Number(process.env.PORT ?? 8189)
 const web = join(root, 'dist')
-const character = join(root, 'dist', 'character')
 const server = await startServer({
   dataDir: process.env.CANVAS_DATA ?? join(root, '.data'),
   resourcesDir: root,
   webDir: existsSync(join(web, 'index.html')) ? web : undefined,
-  characterDir: existsSync(join(character, 'index.html')) ? character : undefined,
   port,
   host: process.env.HOST ?? '127.0.0.1',
   version: process.env.npm_package_version ?? 'dev',

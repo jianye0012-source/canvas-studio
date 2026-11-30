@@ -16,7 +16,6 @@ export default defineConfig({
       '/api': pass(),
       '/ws': pass(true),
       '/mcp': pass(),
-      '/character': pass(),
       '/comfyreel/vcam/ws': pass(true),
       '/comfyreel': pass(),
       '/data': pass(),
