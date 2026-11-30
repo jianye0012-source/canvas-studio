@@ -6,6 +6,7 @@ import { listProjects, type ProjectEntry } from '../canvas/projects'
 import { confirmDelete } from '../ui/ask'
 import { SubjectDialog } from '../library/ui/SubjectDialog'
 import { loadCast, useCast } from '../library/builtinCast'
+import { KuanyanImport } from '../library/ui/KuanyanImport'
 import { Features, ModelTiles, newProject } from './HomeFeatures'
 import { ProjectsView } from './HomeProjects'
 import { openSettings } from '../settings/open'
@@ -71,6 +72,7 @@ export function Home() {
     setViewState(v)
   }
   const [projects, setProjects] = useState<ProjectEntry[] | null>(null)
+  const [kuanyan, setKuanyan] = useState(false)
   useEffect(() => { void listProjects().then(setProjects) }, [])
   const refresh = () => void listProjects().then(setProjects)
   const nav: [View, string, typeof IconImage][] = [
@@ -89,7 +91,7 @@ export function Home() {
         <button className="cr-home-nav" onClick={() => newProject()}><IconPlus size={18} />{t('home.newCanvas')}</button>
         <AgentSettingsNav />
         <LanguageNav />
-        <a className="cr-home-nav" href="/character/"><IconPerson size={18} />角色造型</a>
+        <button className="cr-home-nav" onClick={() => setKuanyan(true)}><IconSpark size={18} />{t('kuanyan.nav')}</button>
         <div className="cr-home-section">设置</div>
         <button className="cr-home-nav" onClick={() => openSettings('channels')}><IconSpark size={18} />模型渠道</button>
         <button className="cr-home-nav" onClick={() => openSettings('skills')}><IconScript size={18} />Skill 与 MCP</button>
@@ -132,6 +134,7 @@ export function Home() {
         {view === 'projects' && <ProjectsView projects={projects} onBack={() => setView('home')} onChanged={refresh} />}
         {view === 'library' && <Library />}
         <Toast />
+        {kuanyan && <KuanyanImport onClose={() => setKuanyan(false)} />}
       </main>
     </div>
   )

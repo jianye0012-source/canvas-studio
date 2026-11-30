@@ -9,6 +9,7 @@ import { libraryRoutes } from './routes/library'
 import { assetRoutes } from './routes/assets'
 import { channelRoutes } from './routes/channels'
 import { galleryRoutes } from './routes/gallery'
+import { kuanyanRoutes } from './routes/kuanyan'
 import { ChannelStore } from './channels/store'
 import type { Services } from './services'
 
@@ -37,6 +38,7 @@ export function createApp(ctx: Ctx, services: Services) {
   assetRoutes(app, ctx)
   channelRoutes(app, ctx, services.channels)
   galleryRoutes(app, ctx)
+  kuanyanRoutes(app, ctx)
   for (const register of services.routes) register(app)
 
   const serveDist = (root: string | undefined, prefix: string) => {

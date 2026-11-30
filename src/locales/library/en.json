@@ -206,5 +206,12 @@
   "gallery.toCanvas": "Insert to canvas",
   "gallery.toDirector": "Send to director",
   "gallery.insertedCanvas": "Inserted to canvas",
-  "gallery.insertedDirector": "Sent to director"
+  "gallery.insertedDirector": "Sent to director",
+  "kuanyan.nav": "Kuanyan picks",
+  "kuanyan.title": "Kuanyan picks",
+  "kuanyan.search": "Search style, brand, category",
+  "kuanyan.loading": "Loading…",
+  "kuanyan.offline": "Kuanyan isn't running — start it first (http://127.0.0.1:4175)",
+  "kuanyan.import": "Import to subjects",
+  "kuanyan.imported": "Imported {0} item(s) to subjects"
 }
