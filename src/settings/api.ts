@@ -62,11 +62,17 @@ export const testMcp = (id: string) => must<{ ok: boolean; error?: string; tools
 export const systemInfo = () => must<{ version: string; dataDir: string; platform: string; node: string; electron: string | null; secretStorage: string }>('/api/system')
 
 /** The desktop shell's bridge (Electron preload); absent in a plain browser. */
+export interface UpdateStatus { state: 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error'; version?: string; percent?: number; message?: string }
 export interface DesktopBridge {
   openPath(path: string): Promise<void>
   openExternal(url: string): Promise<void>
   chooseDataDir(): Promise<string | null>
   restart(): Promise<void>
   version: string
+  canUpdate: boolean
+  checkForUpdate(): Promise<void>
+  downloadUpdate(): Promise<void>
+  installUpdate(): Promise<void>
+  onUpdateStatus(cb: (status: UpdateStatus) => void): () => void
 }
 export const desktop = (): DesktopBridge | undefined => (window as unknown as { desktop?: DesktopBridge }).desktop

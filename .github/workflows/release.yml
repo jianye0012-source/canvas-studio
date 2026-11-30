@@ -51,6 +51,8 @@ jobs:
             release/*.AppImage
             release/*.deb
             release/*.sha256
+            release/latest.yml
+            release/latest-linux.yml
           if-no-files-found: error
 
   publish:

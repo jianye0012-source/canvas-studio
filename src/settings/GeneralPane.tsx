@@ -1,21 +1,32 @@
 import { useEffect, useState } from 'react'
 
 import { must, send } from '../platform/gateway/api'
-import { desktop, systemInfo } from './api'
+import { desktop, systemInfo, type UpdateStatus } from './api'
 
 interface Gallery { dir: string; source: string; mirrors: string[]; cacheBytes: number; cacheDir: string }
+
+const UPDATE_LABEL: Record<UpdateStatus['state'], (s: UpdateStatus) => string> = {
+  checking: () => '检查中…',
+  available: (s) => `发现新版本 ${s.version ?? ''}`,
+  'not-available': () => '已是最新版本',
+  downloading: (s) => `下载中… ${s.percent ?? 0}%`,
+  downloaded: (s) => `新版本 ${s.version ?? ''} 已下载，重启后安装`,
+  error: (s) => `检查更新失败：${s.message ?? ''}`,
+}
 
 /** 通用: where the data lives, versions and the open-source notices. */
 export function GeneralPane() {
   const [info, setInfo] = useState<Awaited<ReturnType<typeof systemInfo>> | null>(null)
   const [note, setNote] = useState('')
   const [gallery, setGallery] = useState<Gallery | null>(null)
+  const [update, setUpdate] = useState<UpdateStatus | null>(null)
   useEffect(() => { void systemInfo().then(setInfo); void must<Gallery>('/api/gallery').then(setGallery) }, [])
   const saveGallery = async (patch: Partial<Gallery>) => {
     const next = await must<Gallery>('/api/gallery', send('PUT', patch))
     setGallery((g) => (g ? { ...g, ...next } : g))
   }
   const bridge = desktop()
+  useEffect(() => (bridge?.canUpdate ? bridge.onUpdateStatus(setUpdate) : undefined), [bridge])
   const move = async () => {
     const dir = await bridge?.chooseDataDir()
     if (dir) setNote(`数据目录将改为 ${dir}，重启后生效。`)
@@ -36,6 +47,16 @@ export function GeneralPane() {
           <button className="cs-btn" onClick={() => void bridge.openPath(info.dataDir)}>打开数据目录</button>
           <button className="cs-btn" onClick={() => void move()}>更换数据目录…</button>
           <button className="cs-btn" onClick={() => void bridge.restart()}>重启应用</button>
+        </div>
+      )}
+      {bridge?.canUpdate && (
+        <div className="cs-row">
+          {update?.state === 'available'
+            ? <button className="cs-btn" onClick={() => void bridge.downloadUpdate()}>下载更新</button>
+            : update?.state === 'downloaded'
+              ? <button className="cs-btn" onClick={() => void bridge.installUpdate()}>立即重启安装</button>
+              : <button className="cs-btn" onClick={() => void bridge.checkForUpdate()}>检查更新</button>}
+          {update && <span className="cs-hint">{UPDATE_LABEL[update.state](update)}</span>}
         </div>
       )}
       {note && <div className="cs-note is-ok">{note}</div>}

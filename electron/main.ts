@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron'
+import { autoUpdater } from 'electron-updater'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -125,6 +126,26 @@ ipcMain.handle('desktop:restart', () => {
   app.relaunch()
   app.exit(0)
 })
+
+type UpdateStatus = { state: 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error'; version?: string; percent?: number; message?: string }
+
+function sendUpdateStatus(status: UpdateStatus) {
+  main?.webContents.send('update:status', status)
+}
+
+if (app.isPackaged) {
+  autoUpdater.autoDownload = false
+  autoUpdater.on('checking-for-update', () => sendUpdateStatus({ state: 'checking' }))
+  autoUpdater.on('update-available', (info) => sendUpdateStatus({ state: 'available', version: info.version }))
+  autoUpdater.on('update-not-available', () => sendUpdateStatus({ state: 'not-available' }))
+  autoUpdater.on('download-progress', (p) => sendUpdateStatus({ state: 'downloading', percent: Math.round(p.percent) }))
+  autoUpdater.on('update-downloaded', (info) => sendUpdateStatus({ state: 'downloaded', version: info.version }))
+  autoUpdater.on('error', (e) => sendUpdateStatus({ state: 'error', message: e.message }))
+}
+
+ipcMain.handle('desktop:checkForUpdate', () => (app.isPackaged ? autoUpdater.checkForUpdates() : undefined))
+ipcMain.handle('desktop:downloadUpdate', () => (app.isPackaged ? autoUpdater.downloadUpdate() : undefined))
+ipcMain.handle('desktop:installUpdate', () => (app.isPackaged ? autoUpdater.quitAndInstall() : undefined))
 
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
