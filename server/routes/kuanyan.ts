@@ -2,7 +2,7 @@ import type { Hono } from 'hono'
 
 import type { Ctx } from '../context'
 import { kvGet, kvSet } from '../db'
-import { errorText, jsonBody } from '../http'
+import { badRequest, errorText, jsonBody } from '../http'
 
 /** 款研（趋势选款工具）: a separate local app (github.com/jianyechina001-droid/-) that runs its own server, by
  * default on 127.0.0.1:4175. Its API is same-origin-locked so a browser can't read it cross-port; this server talks
@@ -22,6 +22,11 @@ interface KuanyanRecord {
   url?: string
 }
 
+interface KuanyanBrand { id: string; name: string; enabled: boolean; groups: string[] }
+
+interface KuanyanJobSource { brandId: string; name: string; status: string }
+interface KuanyanJob { id: string; status: string; sources: KuanyanJobSource[] }
+
 export function kuanyanRoutes(app: Hono, ctx: Ctx) {
   const settings = (): KuanyanSettings => ({ baseUrl: 'http://127.0.0.1:4175', ...kvGet<Partial<KuanyanSettings>>(ctx.db, 'kuanyan', {}) })
 
@@ -37,12 +42,12 @@ export function kuanyanRoutes(app: Hono, ctx: Ctx) {
     const { baseUrl } = settings()
     try {
       const res = await fetch(`${baseUrl}/api/state`, { signal: AbortSignal.timeout(5000) })
-      if (!res.ok) return c.json({ records: [], online: false })
-      const data = (await res.json()) as { records?: KuanyanRecord[] }
+      if (!res.ok) return c.json({ records: [], groups: [], seasons: [], online: false })
+      const data = (await res.json()) as { records?: KuanyanRecord[]; groups?: string[]; seasons?: string[] }
       const records = (data.records ?? []).filter((r) => r.kind === 'product')
-      return c.json({ records, online: true })
+      return c.json({ records, groups: data.groups ?? [], seasons: data.seasons ?? [], online: true })
     } catch {
-      return c.json({ records: [], online: false })
+      return c.json({ records: [], groups: [], seasons: [], online: false })
     }
   })
 
@@ -55,6 +60,42 @@ export function kuanyanRoutes(app: Hono, ctx: Ctx) {
       if (!res.ok) return c.json({ error: `款研返回 ${res.status}` }, 502)
       const body = await res.arrayBuffer()
       return new Response(body, { headers: { 'Content-Type': res.headers.get('Content-Type') ?? 'application/octet-stream', 'Cache-Control': 'max-age=86400' } })
+    } catch (e) {
+      return c.json({ error: `连接款研失败：${errorText(e)}` }, 502)
+    }
+  })
+
+  /** Kicks off a real 款研 search (its own job: pick matching brands for the 人群, search each for the query,
+   * pull in product shots) instead of only browsing what's already been collected before. */
+  app.post('/api/kuanyan/search', async (c) => {
+    const body = await jsonBody(c)
+    const { query, group, season } = body
+    if (typeof query !== 'string' || !query.trim() || typeof group !== 'string' || typeof season !== 'string') throw badRequest('缺少搜索需求、人群或季节')
+    const { baseUrl } = settings()
+    try {
+      const stateRes = await fetch(`${baseUrl}/api/state`, { signal: AbortSignal.timeout(5000) })
+      if (!stateRes.ok) return c.json({ error: '款研没有响应，请稍等它启动完成' }, 502)
+      const { brands = [] } = (await stateRes.json()) as { brands?: KuanyanBrand[] }
+      const brandIds = brands.filter((b) => b.enabled && b.groups.includes(group)).map((b) => b.id)
+      if (!brandIds.length) return c.json({ error: `没有适用于「${group}」的已启用品牌` }, 400)
+      const res = await fetch(`${baseUrl}/api/search`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: baseUrl }, body: JSON.stringify({ query: query.trim(), group, season, brandIds }), signal: AbortSignal.timeout(10000) })
+      const data = (await res.json()) as { job?: KuanyanJob; error?: string }
+      if (!res.ok) return c.json({ error: data.error ?? `款研返回 ${res.status}` }, 502)
+      return c.json({ job: data.job })
+    } catch (e) {
+      return c.json({ error: `连接款研失败：${errorText(e)}` }, 502)
+    }
+  })
+
+  /** Advances a search job by one brand; the caller keeps calling this until the job's status is "completed". */
+  app.post('/api/kuanyan/jobs/:id/step', async (c) => {
+    const id = c.req.param('id')
+    const { baseUrl } = settings()
+    try {
+      const res = await fetch(`${baseUrl}/api/jobs/step`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: baseUrl }, body: JSON.stringify({ id }), signal: AbortSignal.timeout(30000) })
+      const data = await res.json()
+      if (!res.ok) return c.json({ error: (data as { error?: string }).error ?? `款研返回 ${res.status}` }, 502)
+      return c.json(data)
     } catch (e) {
       return c.json({ error: `连接款研失败：${errorText(e)}` }, 502)
     }

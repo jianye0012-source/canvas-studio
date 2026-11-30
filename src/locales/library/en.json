@@ -213,6 +213,14 @@
   "kuanyan.loading": "Loading…",
   "kuanyan.starting": "Kuanyan is starting, please wait…",
   "kuanyan.failed": "Kuanyan failed to start — check the logs",
+  "kuanyan.empty": "No items collected yet — try a search above",
+  "kuanyan.noMatch": "No matching items",
+  "kuanyan.queryPlaceholder": "What are you looking for? e.g. dress",
+  "kuanyan.startSearch": "Start search",
+  "kuanyan.searchSaving": "Saving search…",
+  "kuanyan.searchProgress": "Processed {0}/{1} brands, found {2} items",
+  "kuanyan.searchDone": "Search done — found {0} items",
+  "kuanyan.searchFailed": "Kuanyan search failed",
   "kuanyan.import": "Import to subjects",
   "kuanyan.imported": "Imported {0} item(s) to subjects"
 }

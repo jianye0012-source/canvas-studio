@@ -213,6 +213,14 @@
   "kuanyan.loading": "加载中…",
   "kuanyan.starting": "款研正在启动，请稍候…",
   "kuanyan.failed": "款研启动失败，请检查日志",
+  "kuanyan.empty": "还没有收藏到任何款式，上面输入需求试试搜索",
+  "kuanyan.noMatch": "没有匹配的款式",
+  "kuanyan.queryPlaceholder": "想找什么款？例如：连衣裙",
+  "kuanyan.startSearch": "开始搜索",
+  "kuanyan.searchSaving": "正在保存需求…",
+  "kuanyan.searchProgress": "已处理 {0}/{1} 个品牌，已找到 {2} 款",
+  "kuanyan.searchDone": "搜索完成，共找到 {0} 款",
+  "kuanyan.searchFailed": "款研搜索失败",
   "kuanyan.import": "导入到主体库",
   "kuanyan.imported": "已导入 {0} 条到主体库"
 }

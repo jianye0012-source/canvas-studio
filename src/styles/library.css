@@ -138,6 +138,13 @@
 .cr-ref-card { height: 200px; }
 .cr-ref-more { margin: 12px auto 20px; }
 
+.cr-ref-search-bar { gap: var(--space-sm); }
+.cr-kuanyan-query { flex: 1; min-width: 0; height: 32px; border-radius: var(--radius-pill); padding: 0 14px; }
+.cr-ref-search-bar select { height: 32px; border-radius: var(--radius-pill); background: var(--chip); color: var(--fg-2); padding: 0 10px; }
+.cr-note { margin: 0 20px 8px; padding: 8px 14px; border-radius: var(--radius-lg); background: var(--white-06); color: var(--fg-2); font-size: 13px; }
+.cr-kuanyan-material { color: var(--muted); font-size: 11px; white-space: normal; text-align: center; }
+
+
 .cr-chars-row { display: flex; align-items: center; gap: var(--space-xl); padding: var(--space-sm); border-radius: var(--radius-xl); text-align: left; border: 1px solid transparent; }
 .cr-chars-row:hover { background: var(--white-05); }
 .cr-chars-row.is-active { border-color: var(--white); }
