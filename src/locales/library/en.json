@@ -211,7 +211,8 @@
   "kuanyan.title": "Kuanyan picks",
   "kuanyan.search": "Search style, brand, category",
   "kuanyan.loading": "Loading…",
-  "kuanyan.offline": "Kuanyan isn't running — start it first (http://127.0.0.1:4175)",
+  "kuanyan.starting": "Kuanyan is starting, please wait…",
+  "kuanyan.failed": "Kuanyan failed to start — check the logs",
   "kuanyan.import": "Import to subjects",
   "kuanyan.imported": "Imported {0} item(s) to subjects"
 }

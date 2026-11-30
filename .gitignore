@@ -14,3 +14,10 @@ character/node_modules/
 # bundled models are downloaded by scripts/fetch-models.mjs
 models/*.onnx
 .claude/
+kuanyan/dist/
+kuanyan/.local-data/
+kuanyan/.ai-runtime/
+kuanyan/outputs/
+kuanyan/款研.html
+kuanyan/启动HTML版.cmd
+kuanyan/浏览器助手/

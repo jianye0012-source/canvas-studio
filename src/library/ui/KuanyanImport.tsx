@@ -18,10 +18,13 @@ interface KuanyanRecord {
 }
 
 const TAG = '款研'
+const RETRY_MS = 2000
+const MAX_RETRIES = 10
 
 export function KuanyanImport({ onClose }: { onClose: () => void }) {
   const [records, setRecords] = useState<KuanyanRecord[] | null>(null)
   const [online, setOnline] = useState(true)
+  const [tries, setTries] = useState(0)
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [importing, setImporting] = useState(false)
@@ -30,10 +33,15 @@ export function KuanyanImport({ onClose }: { onClose: () => void }) {
   const load = () => {
     fetch('/api/kuanyan/records')
       .then((r) => r.json())
-      .then((d: { records: KuanyanRecord[]; online: boolean }) => { setRecords(d.records); setOnline(d.online) })
+      .then((d: { records: KuanyanRecord[]; online: boolean }) => { setRecords(d.records); setOnline(d.online); if (d.online) setTries(0) })
       .catch(() => { setRecords([]); setOnline(false) })
   }
   useEffect(load, [])
+  useEffect(() => {
+    if (online || tries >= MAX_RETRIES) return
+    const id = setTimeout(() => { setTries((n) => n + 1); load() }, RETRY_MS)
+    return () => clearTimeout(id)
+  }, [online, tries])
 
   const q = query.trim().toLowerCase()
   const filtered = (records ?? []).filter((r) => !q || [r.title, r.brand, r.group, r.material].some((v) => v?.toLowerCase().includes(q)))
@@ -77,7 +85,7 @@ export function KuanyanImport({ onClose }: { onClose: () => void }) {
         </div>
         <div className="cr-chars-body">
           {records === null && <div className="cr-side-empty">{t('kuanyan.loading')}</div>}
-          {records !== null && !online && <div className="cr-side-empty">{t('kuanyan.offline')}</div>}
+          {records !== null && !online && <div className="cr-side-empty">{t(tries >= MAX_RETRIES ? 'kuanyan.failed' : 'kuanyan.starting')}</div>}
           {records !== null && online && !filtered.length && <div className="cr-side-empty">{t('chars.empty')}</div>}
           <div className="cr-chars-grid cr-ref-grid">
             {filtered.map((r) => (

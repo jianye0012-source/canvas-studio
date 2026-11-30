@@ -211,7 +211,8 @@
   "kuanyan.title": "款研选款",
   "kuanyan.search": "搜索款式、品牌、分类",
   "kuanyan.loading": "加载中…",
-  "kuanyan.offline": "款研未运行，请先启动选款工具（http://127.0.0.1:4175）",
+  "kuanyan.starting": "款研正在启动，请稍候…",
+  "kuanyan.failed": "款研启动失败，请检查日志",
   "kuanyan.import": "导入到主体库",
   "kuanyan.imported": "已导入 {0} 条到主体库"
 }

@@ -1,0 +1,407 @@
+[
+  {
+    "id": "f1f4876e-eebf-40b3-85fe-275ab0d909d8",
+    "name": "Alo Yoga",
+    "url": "https://www.aloyoga.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.556Z"
+  },
+  {
+    "id": "9ed4c6f6-b56d-4c09-90c3-6c7d6b1ada0a",
+    "name": "Aritzia",
+    "url": "https://www.aritzia.com/intl/en",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "0fe38027-0a45-4504-9d71-013ec3e2a0f5",
+    "name": "Bershka",
+    "url": "https://www.bershka.com/es/h-woman.html",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "48110fc1-3880-40f8-b562-3c413916d453",
+    "name": "christopheresber",
+    "url": "https://christopheresber.com.au/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "f8a9cc40-aebb-4942-a23e-b1c7a9e5acca",
+    "name": "Dairy Boy",
+    "url": "https://dairyboy.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "54c6735b-0542-4686-a9b8-7eff2a4118a3",
+    "name": "Edikted",
+    "url": "https://edikted.co.uk/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "8b5d949a-20b7-4cd1-a04d-504f54c8b3b3",
+    "name": "Free People",
+    "url": "https://www.freepeople.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "4b5faa5a-6562-4032-aed4-f62861c11815",
+    "name": "Garage",
+    "url": "https://www.garageclothing.com/us/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "d3e33fd7-3e95-40de-a1d3-7b743af7460a",
+    "name": "Gina Tricot",
+    "url": "https://www.ginatricot.com/eu",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "e3c2a0b4-efce-4949-af12-9435723d279b",
+    "name": "Glassons",
+    "url": "https://www.glassons.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "e45c418a-a71d-4b3e-9183-9e4d608515c1",
+    "name": "H&M",
+    "url": "https://www.hm.com.cn/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "683feacd-f4d0-43bb-843d-21b9558ee83a",
+    "name": "Hollister",
+    "url": "https://www.hollisterco.com/shop/wd",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "8fa539ae-3a7d-4a91-9d09-c51e8ac04076",
+    "name": "Kith",
+    "url": "https://kith.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "04f30aec-bcc8-4d9d-9901-92ba505df043",
+    "name": "Kookai",
+    "url": "https://www.kookai.us/?country=JP",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "98ce1e2c-2038-4fbd-883f-520497935fe7",
+    "name": "lionessfashion",
+    "url": "https://lionessfashion.com/collections/hotel-de-lioness",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "95ef40c1-4dfa-43eb-9d7c-d5e9aacefc74",
+    "name": "MANGO",
+    "url": "https://shop.mango.com/hk/en/h/women",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "1b523e57-3098-44c9-bc6b-a3d6366c809c",
+    "name": "massimodutti",
+    "url": "https://www.massimodutti.com/sg/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "358ffc55-7931-44ce-a1c2-cca1d4a43fde",
+    "name": "New Look",
+    "url": "https://www.newlook.com/uk/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "3923910f-36de-4405-86fb-ca495122efab",
+    "name": "Pacsun",
+    "url": "https://www.pacsun.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "cb583b9e-4d4d-4b57-87d3-a3be7e3401e8",
+    "name": "Princess Polly",
+    "url": "https://us.princesspolly.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "60f243f1-631a-42d8-a147-2b1067546b4e",
+    "name": "Pull&Bear",
+    "url": "https://www.pullandbear.com/gb/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "8a565f35-c75c-4891-ae63-a774a557594b",
+    "name": "Reformation",
+    "url": "https://www.thereformation.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "46f68e06-cd1d-4130-ab2b-8291ca0aa754",
+    "name": "SKIMS",
+    "url": "https://skims.com/en-cn",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "05fa5b2c-2d3f-4247-b5e1-6682f14620c9",
+    "name": "Stradivarius",
+    "url": "https://www.stradivarius.com/us/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "0698961b-31d7-4c36-8c94-ba029cb2ad48",
+    "name": "Urban Outfitters",
+    "url": "https://www.urbanoutfitters.com/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "e0197615-54da-4113-8fe9-58149fc83121",
+    "name": "Weekday",
+    "url": "https://www.weekday.com/en-ww/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  },
+  {
+    "id": "4bbfe541-fd4f-48d2-a615-091fbfe9c0da",
+    "name": "ZARA",
+    "url": "https://www.zara.cn/cn/",
+    "groups": [
+      "女装",
+      "男装",
+      "大童"
+    ],
+    "adapter": "auto",
+    "searchTemplate": "",
+    "groupUrls": {},
+    "enabled": true,
+    "updatedAt": "2026-11-20T11:00:46.557Z"
+  }
+]

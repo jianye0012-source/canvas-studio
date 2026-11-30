@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fork, type ChildProcess } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { startServer, type RunningServer } from '../server/index'
@@ -50,6 +51,36 @@ function ffmpegBinary(): string {
 
 let server: RunningServer | null = null
 let main: BrowserWindow | null = null
+let kuanyanProcess: ChildProcess | null = null
+
+const KUANYAN_PORT = 4175
+
+/** 款研 (a separate zero-dependency tool, vendored into dist/kuanyan) runs as its own HTTP server; this just makes
+ * sure it's running alongside the canvas, same as the main server, instead of the user starting it by hand.
+ * Best-effort only: failures here must never stop the canvas itself from starting. */
+async function startKuanyan(data: string) {
+  try {
+    const src = existsSync(join(appDir, 'dist', 'kuanyan', 'tool', 'local.mjs')) ? join(appDir, 'dist', 'kuanyan') : join(appDir, 'kuanyan')
+    if (!existsSync(join(src, 'tool', 'local.mjs'))) return
+    const already = await fetch(`http://127.0.0.1:${KUANYAN_PORT}/api/state`, { signal: AbortSignal.timeout(1500) }).then((r) => r.ok).catch(() => false)
+    if (already) return
+    const runDir = join(data, 'kuanyan')
+    mkdirSync(runDir, { recursive: true })
+    for (const entry of ['tool', 'brands-seed.json', '.openai', 'package.json', '启动选款工具.cmd']) {
+      const from = join(src, entry)
+      if (existsSync(from)) cpSync(from, join(runDir, entry), { recursive: true })
+    }
+    kuanyanProcess = fork(join(runDir, 'tool', 'local.mjs'), [], {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', KUANYAN_PORT: String(KUANYAN_PORT) },
+      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    })
+    kuanyanProcess.stdout?.on('data', (d) => console.log('[kuanyan]', String(d).trim()))
+    kuanyanProcess.stderr?.on('data', (d) => console.error('[kuanyan]', String(d).trim()))
+    kuanyanProcess.on('exit', (code) => { if (code) console.error('[kuanyan] exited', code); kuanyanProcess = null })
+  } catch (e) {
+    console.error('[kuanyan] failed to start', e)
+  }
+}
 
 async function boot() {
   const data = dataDir()
@@ -71,6 +102,7 @@ async function boot() {
     // another program holds the port: take any free one
     server = await startServer({ ...options, port: 0 }, secrets)
   }
+  void startKuanyan(data)
 }
 
 function openWindow(url: string, main = false): BrowserWindow {
@@ -170,5 +202,5 @@ else {
     })
   })
   app.on('window-all-closed', () => app.quit())
-  app.on('before-quit', () => { void server?.close() })
+  app.on('before-quit', () => { void server?.close(); kuanyanProcess?.kill() })
 }

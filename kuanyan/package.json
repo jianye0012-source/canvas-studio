@@ -1,0 +1,11 @@
+{
+  "name": "kuanyan-portable",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tool/build.mjs",
+    "test": "node tool/build.mjs && node --test tool/*.test.mjs",
+    "start": "node tool/local.mjs"
+  }
+}
