@@ -1,7 +1,8 @@
 """Local, CPU-only fashion image encoder. JSONL stdin/stdout; no network API port."""
 import base64, io, json, os, pathlib, sys, traceback
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CACHE = ROOT / '.ai-runtime' / 'models' / 'huggingface'
+RUNTIME = pathlib.Path(os.environ.get('KUANYAN_AI_RUNTIME_DIR') or ROOT / '.ai-runtime')
+CACHE = RUNTIME / 'models' / 'huggingface'
 IMAGES = (ROOT / '.ai-runtime' / 'images').resolve()
 os.environ['HF_HOME'] = str(CACHE)
 os.environ['HF_HUB_DISABLE_TELEMETRY'] = '1'

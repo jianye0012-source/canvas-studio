@@ -30,7 +30,9 @@ export class EdgeSession {
   if(!/^\d{1,5}$/.test(lines[0])||!/^\/devtools\/browser\/[\w-]+$/.test(lines[1]))throw Error('无效的 Edge 控制信息');
   const control=await connectCDP('ws://127.0.0.1:'+lines[0]+lines[1]);
   try{await control.call('Browser.getVersion',{},2500)}catch(e){control.close();throw e}
-  this.port=lines[0];this.control=control;return control;
+  this.port=lines[0];this.control=control;
+  try{const {processInfo}=await control.call('SystemInfo.getProcessInfo',{},2500);this.browserPid=processInfo.find(p=>p.type==='browser')?.id}catch{}
+  return control;
  }
  async ensure(){
   if(this.control?.socket.readyState===1)return this.control;
@@ -76,7 +78,13 @@ export class EdgeSession {
  }
  note(url,message){this.attention.set(new URL(url).hostname,message)}
  async status(){await this.settings();return {persistent:true,running:this.control?.socket.readyState===1,paused:this.manual,country:this.policy.country,popupActions:this.actions,needsAttention:[...this.attention].map(([host,message])=>({host,message}))}}
- async close(){const control=this.control;this.control=null;this.manual=false;if(control){await control.call('Browser.close').catch(()=>{});control.close()}await wait(800)}
+ async close(){
+  const control=this.control,pid=this.browserPid;this.control=null;this.manual=false;
+  if(control){await control.call('Browser.close').catch(()=>{});control.close()}
+  // Wait for the owned browser to finish saving its profile before reusing it.
+  if(pid){const deadline=Date.now()+6000;while(Date.now()<deadline){try{process.kill(pid,0)}catch{break}await wait(100)}}
+  await wait(800);
+ }
  disconnect(){this.control?.close();this.control=null}
 }
 export const edgeSession=new EdgeSession();

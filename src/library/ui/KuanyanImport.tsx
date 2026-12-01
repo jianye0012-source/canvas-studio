@@ -139,6 +139,9 @@ export function KuanyanImport({ onClose }: { onClose: () => void }) {
         <header className="cr-chars-head">
           <b>{t('kuanyan.title')}</b>
           <span className="cr-gen-fill" />
+          {records !== null && online && ['127.0.0.1', 'localhost'].includes(location.hostname) && (
+            <a className="cr-chars-ghost" href="http://127.0.0.1:4175/" target="_blank" rel="noopener noreferrer">{t('kuanyan.openWorkbench')}</a>
+          )}
           <button className="cr-chars-icon" title={t('chars.close')} onClick={onClose}><IconClose size={16} /></button>
         </header>
         {online && (

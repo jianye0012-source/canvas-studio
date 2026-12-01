@@ -83,6 +83,45 @@ export const FABRIC_FEATURES=[
  {id:'waterproof',group:'性能与手感',label:'防水',match:/防水|waterproof/i,terms:['waterproof'],sourceOnly:true,technical:true},
  {id:'breathable',group:'性能与手感',label:'透气',match:/透气|breathable/i,terms:['breathable'],sourceOnly:true,technical:true}
 ];
+export const STYLE_FEATURES=[
+ {id:'layered',group:'穿搭与层次',label:'叠穿',match:/(?<!假)叠穿|多层穿搭|(?<!faux )(?<!mock )\blayer(?:ed|ing)\b(?![ -]look)/i,terms:['layered','layering'],hint:'需看到不同衣物互相覆盖及领口、袖口或下摆的层次；普通上下装组合、单件撞色拼接、蕾丝边或适合打底不等于叠穿'},
+ {id:'faux_layered',group:'穿搭与层次',label:'假两件',match:/假两件|假叠穿|twofer|faux[ -]layered|mock[ -]layer/i,terms:['twofer','faux layered'],hint:'一件衣服做出两层外观，与真实多件叠穿分别判断'},
+ {id:'tonal_outfit',group:'穿搭与层次',label:'同色系穿搭',match:/同色系穿搭|同色搭配|tonal (?:outfit|dressing)|monochrome outfit/i,terms:['tonal outfit','monochrome outfit'],hint:'需要整套搭配同色系的证据，不能仅凭单件纯色确认'},
+ {id:'matching_set',group:'穿搭与层次',label:'套装搭配',match:/套装搭配|成套穿搭|matching set|co[ -]?ord(?:inated)? set/i,terms:['matching set','co ord set'],hint:'至少两件成套单品；图片搭配不表示两件一起售卖'},
+ {id:'oversized',group:'版型与比例',label:'廓形',match:/(?<!方)廓形|超大版|\boversized\b|\boversize\b/i,terms:['oversized'],hint:'明显扩大肩宽、衣身或袖量，不等于选大一码'},
+ {id:'relaxed_fit',group:'版型与比例',label:'宽松',match:/宽松|\brelaxed fit\b|\bloose fit\b/i,terms:['relaxed fit','loose fit']},
+ {id:'fitted',group:'版型与比例',label:'修身',match:/修身|贴身版型|\bfitted\b|\bslim fit\b/i,terms:['fitted','slim fit']},
+ {id:'cropped',group:'版型与比例',label:'短款',match:/短款|截短|\bcropped\b/i,terms:['cropped'],hint:'判断主售衣服自身长度，不把搭配的高腰下装当作衣服变短'},
+ {id:'longline',group:'版型与比例',label:'长款',match:/长款|加长版|\blongline\b/i,terms:['longline']},
+ {id:'drop_shoulder',group:'版型与比例',label:'落肩',match:/落肩|drop(?:ped)?[ -]shoulder/i,terms:['drop shoulder','dropped shoulder']},
+ {id:'boxy',group:'版型与比例',label:'方廓形',match:/方廓形|箱型|\bboxy\b/i,terms:['boxy']},
+ {id:'waist_defined',group:'版型与比例',label:'收腰',match:/收腰|束腰版型|cinched waist|waist[ -]defined/i,terms:['cinched waist','waist defined']},
+ {id:'asymmetric',group:'设计与结构',label:'不对称',match:/不对称|斜裁领|asymmetr/i,terms:['asymmetric','asymmetrical']},
+ {id:'deconstructed',group:'设计与结构',label:'解构',match:/解构|deconstruct/i,terms:['deconstructed'],hint:'需要错位、重组或非传统结构的可见依据，不从品牌名推断'},
+ {id:'wrap_design',group:'设计与结构',label:'裹身',match:/裹身|裹式|wrap[ -](?:front|top|dress|design)/i,terms:['wrap front','wrap design']},
+ {id:'cutout_design',group:'设计与结构',label:'挖剪',match:/挖剪|挖空剪裁|局部挖洞|cut[ -]?out/i,terms:['cutout','cut out'],hint:'局部剪裁露肤，与镂空针织、钩编透孔不同'},
+ {id:'patchwork',group:'设计与结构',label:'拼接',match:/拼接|patchwork|panelled design/i,terms:['patchwork','panelled']},
+ {id:'colorblock',group:'设计与结构',label:'撞色拼块',match:/撞色拼块|色块拼接|colou?r[ -]?block/i,terms:['color block','colour block']},
+ {id:'twist_detail',group:'设计与结构',label:'扭结',match:/扭结|扭转设计|twist[ -](?:front|detail|knot)/i,terms:['twist front','twist detail']},
+ {id:'tie_detail',group:'设计与结构',label:'系带',match:/系带|绑带设计|tie[ -](?:front|detail|waist)/i,terms:['tie front','tie detail']},
+ {id:'ruffle',group:'设计与结构',label:'荷叶边',match:/荷叶边|木耳边|\bruffl(?:e|ed|es)\b/i,terms:['ruffle','ruffled']},
+ {id:'minimal',group:'风格与场景',label:'极简',match:/极简|\bminimalist\b|\bminimal style\b/i,terms:['minimalist'],hint:'结合廓形、装饰和整体搭配判断，不等于单一颜色'},
+ {id:'commute',group:'风格与场景',label:'通勤',match:/通勤|职场风|office wear|office outfit/i,terms:['office wear','tailored'],hint:'需要职场搭配或款式依据，不能凭长袖确认'},
+ {id:'casual',group:'风格与场景',label:'休闲',match:/休闲|\bcasual\b/i,terms:['casual']},
+ {id:'athleisure',group:'风格与场景',label:'运动休闲',match:/运动休闲|athleisure/i,terms:['athleisure']},
+ {id:'utility',group:'风格与场景',label:'工装',match:/工装|\butility\b|cargo style/i,terms:['utility','cargo style'],hint:'看口袋、结构和机能细节，不能把普通职场服装当作工装'},
+ {id:'preppy',group:'风格与场景',label:'学院',match:/学院|preppy|collegiate/i,terms:['preppy','collegiate']},
+ {id:'vintage',group:'风格与场景',label:'复古',match:/复古|\bvintage\b|\bretro\b/i,terms:['vintage inspired','retro'],hint:'仅判断复古外观，不认定为真实古着或特定生产年代'},
+ {id:'y2k',group:'风格与场景',label:'千禧',match:/千禧|y2k/i,terms:['y2k']},
+ {id:'boho',group:'风格与场景',label:'波西米亚',match:/波西米亚|\bboho\b|bohemian/i,terms:['boho','bohemian']},
+ {id:'resort',group:'风格与场景',label:'度假',match:/度假|\bresort\b|vacation style/i,terms:['resort','vacation']},
+ {id:'streetwear',group:'风格与场景',label:'街头',match:/街头|streetwear/i,terms:['streetwear']},
+ {id:'balletcore',group:'风格与场景',label:'芭蕾',match:/芭蕾|balletcore|ballet[ -]inspired/i,terms:['balletcore','ballet inspired']},
+ {id:'quiet_luxury',group:'风格与场景',label:'静奢',match:/静奢|quiet luxury|understated luxury/i,terms:['quiet luxury','understated'],hint:'只判断克制的设计外观，不认定价格、品质或品牌档次'},
+ {id:'romantic',group:'风格与场景',label:'浪漫',match:/浪漫|\bromantic\b/i,terms:['romantic']},
+ {id:'gorpcore',group:'风格与场景',label:'户外机能',match:/户外机能|gorpcore|outdoor utility/i,terms:['gorpcore','outdoor utility'],hint:'不凭外观认定防水、透气等真实性能'}
+].map(f=>({...f,kind:'style'}));
+export const SEARCH_FEATURES=[...FABRIC_FEATURES,...STYLE_FEATURES];
 export function parseSearchIntent(value,group='女装'){
  const query=String(value||'').trim();const positive=query.replace(/(?:不要|排除|不含|别找|不需要|exclude|without)\s*[^，,。；;\n]+/gi,' ').toLowerCase();
  let category='any',label='未限定品类',terms=[];
@@ -105,17 +144,17 @@ export function parseSearchIntent(value,group='女装'){
  else if(/背心|\btank\b|\bsinglet\b/.test(positive))set('tank','背心',['tank top']);
  else if(/上衣|\btop\b/.test(positive))set('top','上衣',['top']);
  else if(/卫衣|\bhoodie\b|\bsweatshirt\b/.test(positive))set('hoodie','卫衣',['hoodie']);
- const features=FABRIC_FEATURES.filter(f=>f.match.test(positive)).map(f=>f.id);
+ const features=SEARCH_FEATURES.filter(f=>f.match.test(positive)).map(f=>f.id);
  const material=features.find(id=>['linen','wool','cashmere','silk','cotton'].includes(id))||'';
  if(!terms.length){terms=(positive.match(/[a-z]{3,}/g)||[]).filter(t=>!['women','men','kids','find','some','please'].includes(t)).slice(0,4);if(material&&!terms.includes(material))terms.unshift(material)}
  const negative=[...query.matchAll(/(?:不要|排除|不含|别找|不需要|exclude|without)\s*([^，,。；;\n]+)/gi)].map(m=>m[1]).join(' ');
- const excludedFeatures=FABRIC_FEATURES.filter(f=>f.match.test(negative)).map(f=>f.id);
- if(new Set([...features,...excludedFeatures]).size>6)throw Error('一次最多组合6个面料条件，请分批检索，以便逐项准确核对');
+ const excludedFeatures=SEARCH_FEATURES.filter(f=>f.match.test(negative)).map(f=>f.id);
+ if(new Set([...features,...excludedFeatures]).size>6)throw Error('一次最多组合6个面料或风格条件，请分批检索，以便逐项准确核对');
  if(!terms.length&&!features.length)throw Error('请写明品类或面料特征，例如“钩编吊带”“提花”“镂空针织”');
  const base=(features.length&&category==='any'?[]:terms).map(t=>material&&!t.includes(material)?t+' '+material:t);
- const defs=features.filter(id=>category==='any'||id!==material).map(id=>FABRIC_FEATURES.find(f=>f.id===id));
+ const defs=features.filter(id=>category==='any'||id!==material).map(id=>SEARCH_FEATURES.find(f=>f.id===id));
  const searches=defs.length?[...new Set([defs.map(f=>f.terms[0]).join(' ')+' '+(base[0]||''),...defs.map(f=>f.terms[0]+' '+(base[0]||'')),...defs.flatMap(f=>f.terms.slice(1).map(t=>t+' '+(base[0]||'')))].map(t=>t.trim()))].slice(0,4):base;
- return {query,category,label,material,features,excludedFeatures,searches,primary:searches[0]};
+ return {query,category,label,material,features,excludedFeatures,styleFeatures:features.filter(id=>STYLE_FEATURES.some(f=>f.id===id)),searches,primary:searches[0]};
 }
 export function categoryGate(product,intent){
  const title=String(product.title||'').toLowerCase();const type=String(product.productType||product.type||'').toLowerCase();let path='';try{path=decodeURIComponent(new URL(product.url).pathname).replaceAll('-',' ')}catch{}
