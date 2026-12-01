@@ -222,6 +222,8 @@
   "kuanyan.searchProgress": "Processed {0}/{1} brands, found {2} items",
   "kuanyan.searchDone": "Search done — found {0} items",
   "kuanyan.searchFailed": "Kuanyan search failed",
+  "kuanyan.toCanvas": "Insert to canvas",
+  "kuanyan.inserted": "Inserted {0} item(s) to canvas",
   "kuanyan.import": "Import to subjects",
   "kuanyan.imported": "Imported {0} item(s) to subjects"
 }

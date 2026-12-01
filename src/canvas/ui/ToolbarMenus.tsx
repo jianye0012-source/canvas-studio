@@ -9,14 +9,38 @@ import { IconEffectLib, IconMaterials, IconStyleLib } from '../../ui/assetIcons'
 import { useEscape } from '../../ui/escape'
 import { applyMaterial, MaterialLibrary } from '../../generation/ui/MaterialLibrary'
 import { IconPreset } from './groupIcons'
-import { IconClose, IconHand, IconHelp, IconPointer } from '../../ui/icons'
+import { IconClose, IconHand, IconHelp, IconPointer, stroke } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { PresetPanel } from '../../generation/ui/PresetPanel'
+import { useReel } from '../store'
+import { KuanyanImport } from '../../library/ui/KuanyanImport'
+import { ReferenceGallery } from '../../library/ui/ReferenceGallery'
 import '../../styles/library.css'
 
 export const useMaterialModal = create<{ kind: MaterialKind | null }>(() => ({ kind: null }))
 
 const setLib = (kind: MaterialKind | null) => useMaterialModal.setState({ kind })
+
+const IconKuanyan = () => stroke(16, <><path d="M4 7l6-3 6 3-6 3-6-3z" /><path d="M4 7v6l6 3 6-3V7" /><path d="M10 10v6" /></>)
+const IconRefLib = () => stroke(16, <><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="11" y="3" width="6" height="6" rx="1" /><rect x="3" y="11" width="6" height="6" rx="1" /><rect x="11" y="11" width="6" height="6" rx="1" /></>)
+
+export function RefLibButtons() {
+  const rf = useReactFlow()
+  const [kuanyan, setKuanyan] = useState(false)
+  const [refLib, setRefLib] = useState(false)
+  const insertKuanyan = (item: { image: string; name: string }) => {
+    const { addNode } = useReel.getState()
+    addNode('image', rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }), { outputs: [item.image], name: item.name })
+  }
+  return (
+    <>
+      <button className={`cr-tool${kuanyan ? ' is-active' : ''}`} title={t('kuanyan.title')} onClick={() => setKuanyan(true)}><IconKuanyan /></button>
+      <button className={`cr-tool${refLib ? ' is-active' : ''}`} title={t('gallery.title')} onClick={() => setRefLib(true)}><IconRefLib /></button>
+      {kuanyan && <KuanyanImport onClose={() => setKuanyan(false)} onInsertCanvas={insertKuanyan} />}
+      {refLib && <ReferenceGallery onClose={() => setRefLib(false)} />}
+    </>
+  )
+}
 
 export function MaterialsButton() {
   const rf = useReactFlow()

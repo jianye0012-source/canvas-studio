@@ -10,7 +10,7 @@ import { IconAgent, IconClose, IconHistory, IconKeyboard, IconLinks, IconMagnet,
 import { OutlierNotice } from './OutlierNotice'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
-import { HelpButton, MaterialsButton, ModeButton } from './ToolbarMenus'
+import { HelpButton, MaterialsButton, ModeButton, RefLibButtons } from './ToolbarMenus'
 import { Tooltips } from '../../ui/Tooltips'
 import { useUi } from './uiState'
 
@@ -41,6 +41,7 @@ export function Toolbar({ hand, setHand, onAdd, onCloseMenu, menuOpen }: Props) 
       </button>
       <ModeButton hand={hand} setHand={setHand} />
       <MaterialsButton />
+      <RefLibButtons />
       <button className={`cr-tool${panel === 'library' ? ' is-active' : ''}`} title={t('studio.title')} onClick={() => setPanel('library')}><IconCharacter /></button>
       <button className={`cr-tool${panel === 'history' ? ' is-active' : ''}`} title={t('toolbar.history')} onClick={() => setPanel('history')}><IconHistory /></button>
       <span className="cr-tool-sep" />

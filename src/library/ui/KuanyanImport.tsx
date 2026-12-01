@@ -26,7 +26,7 @@ const MAX_RETRIES = 10
 const STEP_BUSY_MS = 2500
 const STEP_FAIL_MS = 1500
 
-export function KuanyanImport({ onClose }: { onClose: () => void }) {
+export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void; onInsertCanvas?: (item: { image: string; name: string }) => void }) {
   const [records, setRecords] = useState<KuanyanRecord[] | null>(null)
   const [online, setOnline] = useState(true)
   const [tries, setTries] = useState(0)
@@ -133,6 +133,14 @@ export function KuanyanImport({ onClose }: { onClose: () => void }) {
     }
   }
 
+  const insertPicked = () => {
+    const chosen = (records ?? []).filter((r) => picked.includes(r.id))
+    if (!chosen.length || !onInsertCanvas) return
+    for (const r of chosen) onInsertCanvas({ image: `/api/kuanyan/image?id=${encodeURIComponent(r.id)}`, name: r.title || r.id })
+    toast(t('kuanyan.inserted', chosen.length))
+    setPicked([])
+  }
+
   return (
     <div className="cr-dialog-mask" onClick={onClose}>
       <div className="cr-chars cr-ref-gallery" onClick={(e) => e.stopPropagation()}>
@@ -180,6 +188,7 @@ export function KuanyanImport({ onClose }: { onClose: () => void }) {
         <footer className="cr-chars-foot">
           <span className="cr-chars-count">{t('home.picked', picked.length)}</span>
           <span className="cr-gen-fill" />
+          {onInsertCanvas && <button className="cr-chars-ghost" disabled={!picked.length} onClick={insertPicked}>{t('kuanyan.toCanvas')}</button>}
           <button className="cr-chars-primary" disabled={!picked.length || importing} onClick={() => void importPicked()}>{t('kuanyan.import')}</button>
         </footer>
       </div>
