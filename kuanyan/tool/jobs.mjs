@@ -4,12 +4,13 @@ import {searchBrand} from './engine.mjs';
 import {qualityCheck} from './quality.mjs';
 import {parseSearchIntent} from './intent.mjs';
 import {enqueueAI} from './ai-queue.mjs';
+export const MAX_BRANDS_PER_JOB=200;
 export async function productRecordId(p){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode([p.url,p.group,p.season].join('|')));return 'product-'+[...new Uint8Array(bytes)].slice(0,16).map(v=>v.toString(16).padStart(2,'0')).join('')}
 export async function putRecord(bucket,raw){let v=validateRecord(raw);if(!v.id&&v.kind==='product'){const old=(await readObjects(bucket,'records/')).find(r=>r.kind==='product'&&r.url===v.url&&r.group===v.group&&r.season===v.season);v={...old,...v,id:old?.id||await productRecordId(v)}}v.id=v.id||crypto.randomUUID();if(!/^[a-zA-Z0-9-]{1,80}$/.test(v.id))throw Error('记录编号无效');v.updatedAt=new Date().toISOString();await bucket.put('records/'+v.id+'.json',JSON.stringify(v));return v}
 export async function createJob(bucket,body){
  if(!GROUPS.includes(body.group)||!SEASONS.includes(body.season)||!body.query?.trim())throw Error('请填写需求、人群和开发季节');
  const brands=(await readBrands(bucket)).filter(b=>b.enabled&&b.groups.includes(body.group)&&(body.brandIds?.includes(b.id)||body.brands?.includes(b.name)));
- if(!brands.length)throw Error('请至少选择一个已启用且适用当前人群的品牌');if(brands.length>60)throw Error('每个任务最多60个品牌');
+ if(!brands.length)throw Error('请至少选择一个已启用且适用当前人群的品牌');if(brands.length>MAX_BRANDS_PER_JOB)throw Error('每个任务最多'+MAX_BRANDS_PER_JOB+'个品牌');
  return putRecord(bucket,{kind:'task',title:body.query,intent:parseSearchIntent(body.query,body.group),group:body.group,season:body.season,market:'欧美',brandIds:brands.map(b=>b.id),brands:brands.map(b=>b.name),status:'pending',resultIds:[],sources:brands.map(b=>({brandId:b.id,name:b.name,status:'pending',attempts:0,resultIds:[]})),failures:[],tags:[],createdAt:new Date().toISOString()});
 }
 export async function stepJob(bucket,id,env,runner=searchBrand){
