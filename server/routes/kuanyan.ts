@@ -24,10 +24,12 @@ interface KuanyanRecord {
 
 interface KuanyanBrand { id: string; name: string; enabled: boolean; groups: string[] }
 
+const supportsGroup = (brand: KuanyanBrand, group: string) => brand.enabled && brand.groups.includes(group)
+
 interface KuanyanJobSource { brandId: string; name: string; status: string }
 interface KuanyanJob { id: string; status: string; sources: KuanyanJobSource[] }
 
-export function kuanyanRoutes(app: Hono, ctx: Ctx) {
+export function kuanyanRoutes(app: Hono, ctx: Pick<Ctx, 'db'>) {
   const settings = (): KuanyanSettings => ({ baseUrl: 'http://127.0.0.1:4175', ...kvGet<Partial<KuanyanSettings>>(ctx.db, 'kuanyan', {}) })
 
   app.get('/api/kuanyan', (c) => c.json(settings()))
@@ -43,9 +45,10 @@ export function kuanyanRoutes(app: Hono, ctx: Ctx) {
     try {
       const res = await fetch(`${baseUrl}/api/state`, { signal: AbortSignal.timeout(5000) })
       if (!res.ok) return c.json({ records: [], groups: [], seasons: [], online: false })
-      const data = (await res.json()) as { records?: KuanyanRecord[]; groups?: string[]; seasons?: string[] }
+      const data = (await res.json()) as { records?: KuanyanRecord[]; groups?: string[]; seasons?: string[]; brands?: KuanyanBrand[] }
       const records = (data.records ?? []).filter((r) => r.kind === 'product')
-      return c.json({ records, groups: data.groups ?? [], seasons: data.seasons ?? [], online: true })
+      const groups = (data.groups ?? []).filter((group) => data.brands?.some((brand) => supportsGroup(brand, group)))
+      return c.json({ records, groups, seasons: data.seasons ?? [], online: true })
     } catch {
       return c.json({ records: [], groups: [], seasons: [], online: false })
     }
@@ -76,7 +79,7 @@ export function kuanyanRoutes(app: Hono, ctx: Ctx) {
       const stateRes = await fetch(`${baseUrl}/api/state`, { signal: AbortSignal.timeout(5000) })
       if (!stateRes.ok) return c.json({ error: '款研没有响应，请稍等它启动完成' }, 502)
       const { brands = [] } = (await stateRes.json()) as { brands?: KuanyanBrand[] }
-      const brandIds = brands.filter((b) => b.enabled && b.groups.includes(group)).map((b) => b.id)
+      const brandIds = brands.filter((b) => supportsGroup(b, group)).map((b) => b.id)
       if (!brandIds.length) return c.json({ error: `没有适用于「${group}」的已启用品牌` }, 400)
       const res = await fetch(`${baseUrl}/api/search`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: baseUrl }, body: JSON.stringify({ query: query.trim(), group, season, brandIds }), signal: AbortSignal.timeout(10000) })
       const data = (await res.json()) as { job?: KuanyanJob; error?: string }

@@ -214,6 +214,8 @@
   "kuanyan.starting": "Kuanyan is starting, please wait…",
   "kuanyan.failed": "Kuanyan failed to start — check the logs",
   "kuanyan.empty": "No items collected yet — try a search above",
+  "kuanyan.noSearchGroups": "Enable a brand in Kuanyan, then reopen this panel to search.",
+  "kuanyan.emptyRecords": "There are no styles to import yet.",
   "kuanyan.noMatch": "No matching items",
   "kuanyan.queryPlaceholder": "What are you looking for? e.g. dress",
   "kuanyan.startSearch": "Start search",

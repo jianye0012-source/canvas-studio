@@ -214,6 +214,8 @@
   "kuanyan.starting": "款研正在启动，请稍候…",
   "kuanyan.failed": "款研启动失败，请检查日志",
   "kuanyan.empty": "还没有收藏到任何款式，上面输入需求试试搜索",
+  "kuanyan.noSearchGroups": "没有已启用的品牌，请在款研中启用品牌后重新打开选款面板。",
+  "kuanyan.emptyRecords": "暂时没有可导入的款式。",
   "kuanyan.noMatch": "没有匹配的款式",
   "kuanyan.queryPlaceholder": "想找什么款？例如：连衣裙",
   "kuanyan.startSearch": "开始搜索",
