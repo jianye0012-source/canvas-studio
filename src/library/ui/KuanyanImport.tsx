@@ -54,7 +54,7 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
           setTries(0)
           setGroups(d.groups)
           setSeasons(d.seasons)
-          setGroup((g) => g || d.groups[0] || '')
+          setGroup((g) => d.groups.includes(g) ? g : (d.groups[0] ?? ''))
           setSeason((s) => s || d.seasons[0] || '')
         }
       })
@@ -160,7 +160,7 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
           )}
           <button className="cr-chars-icon" title={t('chars.close')} onClick={onClose}><IconClose size={16} /></button>
         </header>
-        {online && (
+        {online && records !== null && groups.length > 0 && (
           <div className="cr-chars-bar cr-ref-search-bar">
             <input className="cr-drawer-search cr-kuanyan-query" placeholder={t('kuanyan.queryPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)} disabled={searching} />
             <select value={group} onChange={(e) => setGroup(e.target.value)} disabled={searching}>
@@ -169,9 +169,10 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
             <select value={season} onChange={(e) => setSeason(e.target.value)} disabled={searching}>
               {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <button className="cr-chars-primary" disabled={searching || !query.trim()} onClick={() => void runSearch()}>{t('kuanyan.startSearch')}</button>
+            <button className="cr-chars-primary" disabled={searching || !query.trim() || !group || !season} onClick={() => void runSearch()}>{t('kuanyan.startSearch')}</button>
           </div>
         )}
+        {online && records !== null && !groups.length && <div className="cr-note">{t('kuanyan.noSearchGroups')}</div>}
         {progress && <div className="cr-note">{progress}</div>}
         <div className="cr-chars-bar">
           <label className="cr-drawer-search cr-chars-search">
@@ -182,7 +183,7 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
         <div className="cr-chars-body">
           {records === null && <div className="cr-side-empty">{t('kuanyan.loading')}</div>}
           {records !== null && !online && <div className="cr-side-empty">{t(tries >= MAX_RETRIES ? 'kuanyan.failed' : 'kuanyan.starting')}</div>}
-          {records !== null && online && !filtered.length && <div className="cr-side-empty">{t(records.length ? 'kuanyan.noMatch' : 'kuanyan.empty')}</div>}
+          {records !== null && online && !filtered.length && <div className="cr-side-empty">{t(records.length ? 'kuanyan.noMatch' : groups.length ? 'kuanyan.empty' : 'kuanyan.emptyRecords')}</div>}
           <div className="cr-chars-grid cr-ref-grid">
             {filtered.map((r) => (
               <button key={r.id} className={`cr-chars-card cr-ref-card${picked.includes(r.id) ? ' is-active' : ''}`} title={[r.title, r.material].filter(Boolean).join(' · ')} onClick={() => toggle(r.id)} onDoubleClick={() => insertOne(r)}>
