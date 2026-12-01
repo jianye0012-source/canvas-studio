@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { addSubjects } from '../library'
 import { addTag } from '../assetFolders'
@@ -141,7 +142,14 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
     setPicked([])
   }
 
-  return (
+  const insertOne = (r: KuanyanRecord) => {
+    if (!onInsertCanvas) return
+    onInsertCanvas({ image: `/api/kuanyan/image?id=${encodeURIComponent(r.id)}`, name: r.title || r.id })
+    toast(t('kuanyan.inserted', 1))
+    setPicked((p) => p.filter((x) => x !== r.id))
+  }
+
+  return createPortal(
     <div className="cr-dialog-mask" onClick={onClose}>
       <div className="cr-chars cr-ref-gallery" onClick={(e) => e.stopPropagation()}>
         <header className="cr-chars-head">
@@ -177,7 +185,7 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
           {records !== null && online && !filtered.length && <div className="cr-side-empty">{t(records.length ? 'kuanyan.noMatch' : 'kuanyan.empty')}</div>}
           <div className="cr-chars-grid cr-ref-grid">
             {filtered.map((r) => (
-              <button key={r.id} className={`cr-chars-card cr-ref-card${picked.includes(r.id) ? ' is-active' : ''}`} title={[r.title, r.material].filter(Boolean).join(' · ')} onClick={() => toggle(r.id)}>
+              <button key={r.id} className={`cr-chars-card cr-ref-card${picked.includes(r.id) ? ' is-active' : ''}`} title={[r.title, r.material].filter(Boolean).join(' · ')} onClick={() => toggle(r.id)} onDoubleClick={() => insertOne(r)}>
                 <img src={`/api/kuanyan/image?id=${encodeURIComponent(r.id)}`} loading="lazy" />
                 <span>{r.title || r.id}</span>
                 {r.material && <small className="cr-kuanyan-material">{r.material}</small>}
@@ -192,6 +200,7 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
           <button className="cr-chars-primary" disabled={!picked.length || importing} onClick={() => void importPicked()}>{t('kuanyan.import')}</button>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

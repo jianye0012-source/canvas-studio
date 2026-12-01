@@ -1,5 +1,6 @@
 import { useReactFlow } from '@xyflow/react'
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useReel } from '../../canvas/store'
 import { addPropHere } from '../../director3d/edit'
@@ -55,7 +56,7 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
     setPicked(null)
   }
 
-  return (
+  return createPortal(
     <div className="cr-dialog-mask" onClick={onClose}>
       <div className="cr-chars cr-ref-gallery" onClick={(e) => e.stopPropagation()}>
         <header className="cr-chars-head">
@@ -89,7 +90,7 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
           {items && !filtered.length && <div className="cr-side-empty">{t('chars.empty')}</div>}
           <div className="cr-chars-grid cr-ref-grid">
             {filtered.slice(0, shown).map((i) => (
-              <button key={i.id} className={`cr-chars-card cr-ref-card${picked?.id === i.id ? ' is-active' : ''}`} title={i.name} onClick={() => setPicked(i)}>
+              <button key={i.id} className={`cr-chars-card cr-ref-card${picked?.id === i.id ? ' is-active' : ''}`} title={i.name} onClick={() => setPicked(i)} onDoubleClick={() => insertToCanvas(i)}>
                 <img src={i.thumb} loading="lazy" />
                 <span>{i.name}</span>
               </button>
@@ -106,6 +107,7 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
           </footer>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
