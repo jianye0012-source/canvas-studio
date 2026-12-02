@@ -2,7 +2,7 @@
   "name": "canvas-studio",
   "productName": "Canvas Studio",
   "description": "画布工作台：本地 AI 无限画布与影视创作桌面应用，自定义模型渠道、Skill 与 MCP",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "private": true,
   "type": "module",
   "license": "MIT",
