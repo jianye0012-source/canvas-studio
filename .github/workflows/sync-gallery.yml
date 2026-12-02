@@ -1,7 +1,8 @@
 name: Sync reference gallery
 
-# Checks anhao/ai-pose-gallery-zh once a day; when its data or thumbnails changed, opens (or updates) a pull request
-# with the new gallery/ folder. Nothing is merged or released automatically.
+# Checks anhao/ai-pose-gallery-zh once a day. When its data or thumbnails changed, re-syncs gallery/, bumps the patch
+# version, commits straight to main, tags it and starts the Release workflow (a tag pushed with GITHUB_TOKEN does not
+# start other workflows on its own, so the release is dispatched explicitly).
 on:
   schedule:
     - cron: '23 1 * * *'
@@ -9,13 +10,19 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
+  actions: write
+
+concurrency:
+  group: sync-gallery
+  cancel-in-progress: false
 
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -23,23 +30,48 @@ jobs:
         run: |
           echo "sha=$(git ls-remote https://github.com/anhao/ai-pose-gallery-zh.git HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
           echo "have=$(cat gallery/.upstream-sha 2>/dev/null)" >> "$GITHUB_OUTPUT"
-      - if: steps.upstream.outputs.sha != steps.upstream.outputs.have
+      - id: sync
+        if: steps.upstream.outputs.sha != steps.upstream.outputs.have
         run: |
           node scripts/sync-gallery.mjs
-          # upstream commits that only touch its own code or docs leave the gallery as it is: no pull request for those
-          if [ -z "$(git status --porcelain -- gallery ':!gallery/.upstream-sha')" ]; then git checkout -- gallery/.upstream-sha; fi
-      - if: steps.upstream.outputs.sha != steps.upstream.outputs.have
-        uses: peter-evans/create-pull-request@v7
-        with:
-          branch: sync/gallery
-          delete-branch: true
-          add-paths: gallery
-          commit-message: 'chore: sync reference gallery to anhao/ai-pose-gallery-zh@${{ steps.upstream.outputs.sha }}'
-          title: '同步参考图库上游更新 (ai-pose-gallery-zh)'
-          body: |
-            上游 [anhao/ai-pose-gallery-zh](https://github.com/anhao/ai-pose-gallery-zh/commit/${{ steps.upstream.outputs.sha }}) 有更新，已用 `scripts/sync-gallery.mjs` 重新同步 `gallery/`（数据文件 + 缩略图）。
-
-            - 上一次同步：`${{ steps.upstream.outputs.have }}`
-            - 本次上游：`${{ steps.upstream.outputs.sha }}`
-
-            自动创建，不会自动合并或发版。
+          # upstream commits that only touch its own code or docs leave the gallery as it is: nothing to release for those
+          if [ -z "$(git status --porcelain -- gallery ':!gallery/.upstream-sha')" ]; then
+            git checkout -- gallery/.upstream-sha
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - id: release
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          SHA: ${{ steps.upstream.outputs.sha }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add gallery
+          git commit -q -m "chore: sync reference gallery to anhao/ai-pose-gallery-zh@${SHA:0:12}"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main
+            npm version patch --no-git-tag-version > /dev/null
+            version=$(node -p "require('./package.json').version")
+            node -e "
+              const fs = require('fs')
+              const log = fs.readFileSync('CHANGELOG.md', 'utf8')
+              const entry = '## $version\n\n- 参考图库同步上游 anhao/ai-pose-gallery-zh（${SHA:0:12}）的最新姿势、服装、人像数据和缩略图。\n\n'
+              fs.writeFileSync('CHANGELOG.md', log.replace(/^(# [^\n]*\n\n)/, (head) => head + entry))
+            "
+            git add package.json package-lock.json CHANGELOG.md
+            git commit -q -m "chore: bump to $version"
+            git tag "v$version"
+            if git push -q --atomic origin HEAD:main "v$version"; then
+              echo "version=$version" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # someone else pushed to main meanwhile: drop the bump, take theirs, try again
+            git tag -d "v$version"
+            git reset -q --hard HEAD~1
+          done
+          exit 1
+      - if: steps.release.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --ref "v${{ steps.release.outputs.version }}"
