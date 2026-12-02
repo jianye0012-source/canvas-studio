@@ -70,10 +70,6 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="cr-chars-bar">
-          <div className="cr-chars-filters cr-ref-cats">
-            <button className={`cr-chars-reset${category ? '' : ' is-active'}`} onClick={() => setCategory('')}>{t('gallery.allCategories')}</button>
-            {categories.map((c) => <button key={c} className={`cr-chars-reset${category === c ? ' is-active' : ''}`} onClick={() => setCategory(c)}>{c}</button>)}
-          </div>
           <label className="cr-drawer-search cr-chars-search">
             <IconSearch />
             <input placeholder={t('gallery.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -84,13 +80,19 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
               <span>{t('gallery.showSensitive')}</span>
             </label>
           )}
+          <span className="cr-gen-fill" />
+          <span className="cr-ky-hint">{t('kuanyan.dblclickHint')}</span>
+        </div>
+        <div className="cr-gal-cats">
+          <button className={`cr-gal-cat${category ? '' : ' is-active'}`} onClick={() => setCategory('')}>{t('gallery.allCategories')}</button>
+          {categories.map((c) => <button key={c} className={`cr-gal-cat${category === c ? ' is-active' : ''}`} onClick={() => setCategory(c)}>{c}</button>)}
         </div>
         <div className="cr-chars-body">
           {!items && <div className="cr-side-empty">{t('gallery.loading')}</div>}
-          {items && !filtered.length && <div className="cr-side-empty">{t('chars.empty')}</div>}
-          <div className="cr-chars-grid cr-ref-grid">
+          {items && !filtered.length && <div className="cr-side-empty">{t('gallery.noMatch')}</div>}
+          <div className="cr-chars-grid cr-gal-grid">
             {filtered.slice(0, shown).map((i) => (
-              <button key={i.id} className={`cr-chars-card cr-ref-card${picked?.id === i.id ? ' is-active' : ''}`} title={i.name} onClick={() => setPicked(i)} onDoubleClick={() => insertToCanvas(i)}>
+              <button key={i.id} className={`cr-chars-card cr-gal-card${picked?.id === i.id ? ' is-active' : ''}`} title={i.name} onClick={() => setPicked(i)} onDoubleClick={() => insertToCanvas(i)}>
                 <img src={i.thumb} loading="lazy" />
                 <span>{i.name}</span>
               </button>

@@ -227,5 +227,14 @@
   "kuanyan.toCanvas": "Insert to canvas",
   "kuanyan.inserted": "Inserted {0} item(s) to canvas",
   "kuanyan.import": "Import to subjects",
-  "kuanyan.imported": "Imported {0} item(s) to subjects"
+  "kuanyan.imported": "Imported {0} item(s) to subjects",
+  "kuanyan.all": "All styles",
+  "kuanyan.history": "Searches (by date)",
+  "kuanyan.noHistory": "No searches yet",
+  "kuanyan.count": "{0} items",
+  "kuanyan.running": "Searching",
+  "kuanyan.searchEmpty": "This search hasn't found any styles yet",
+  "kuanyan.offline": "Kuanyan isn't running. Saved searches below can still be browsed and inserted.",
+  "kuanyan.dblclickHint": "Double-click a picture to insert it into the canvas",
+  "gallery.noMatch": "No matching pictures"
 }

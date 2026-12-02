@@ -103,6 +103,41 @@ async function boot() {
   void startKuanyan(data)
 }
 
+let kuanyanWindow: BrowserWindow | null = null
+
+/** 款研's own full workbench, kept inside the app rather than handed to the system browser. */
+function openKuanyanWindow(url: string) {
+  if (kuanyanWindow && !kuanyanWindow.isDestroyed()) {
+    kuanyanWindow.focus()
+    return
+  }
+  const win = new BrowserWindow({
+    width: 1360,
+    height: 880,
+    minWidth: 960,
+    minHeight: 600,
+    title: '款研',
+    autoHideMenuBar: true,
+    backgroundColor: '#f4f3ee',
+    icon: join(root, process.platform === 'win32' ? 'resources/icon.ico' : 'resources/icon.png'),
+    webPreferences: { contextIsolation: true, sandbox: true, spellcheck: false },
+  })
+  const kuanyanOrigin = `http://127.0.0.1:${KUANYAN_PORT}`
+  win.webContents.setWindowOpenHandler(({ url: target }) => {
+    if (/^https?:/.test(target) && !target.startsWith(kuanyanOrigin)) void shell.openExternal(target)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e, target) => {
+    if (!target.startsWith(kuanyanOrigin)) {
+      e.preventDefault()
+      if (/^https?:/.test(target)) void shell.openExternal(target)
+    }
+  })
+  win.on('closed', () => { kuanyanWindow = null })
+  void win.loadURL(url)
+  kuanyanWindow = win
+}
+
 function openWindow(url: string, main = false): BrowserWindow {
   const saved = prefs()
   const win = new BrowserWindow({
@@ -122,6 +157,10 @@ function openWindow(url: string, main = false): BrowserWindow {
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     if (target.startsWith(origin)) {
       openWindow(target)
+      return { action: 'deny' }
+    }
+    if (target.startsWith(`http://127.0.0.1:${KUANYAN_PORT}/`)) {
+      openKuanyanWindow(target)
       return { action: 'deny' }
     }
     if (/^https?:/.test(target)) void shell.openExternal(target)

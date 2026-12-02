@@ -227,5 +227,14 @@
   "kuanyan.toCanvas": "插入画布",
   "kuanyan.inserted": "已插入 {0} 项到画布",
   "kuanyan.import": "导入到主体库",
-  "kuanyan.imported": "已导入 {0} 条到主体库"
+  "kuanyan.imported": "已导入 {0} 条到主体库",
+  "kuanyan.all": "全部款式",
+  "kuanyan.history": "搜索记录（按日期）",
+  "kuanyan.noHistory": "还没有搜索记录",
+  "kuanyan.count": "{0} 款",
+  "kuanyan.running": "搜索中",
+  "kuanyan.searchEmpty": "这次搜索还没有找到款式",
+  "kuanyan.offline": "款研没有运行，下面是已保存的历史记录，可以继续浏览和插入画布",
+  "kuanyan.dblclickHint": "双击图片直接插入画布",
+  "gallery.noMatch": "没有匹配的图片"
 }
