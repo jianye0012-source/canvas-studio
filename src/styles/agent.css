@@ -182,7 +182,7 @@
 
 .cr-agent {
   position: fixed; z-index: 45; display: flex; flex-direction: column;
-  background: rgba(31, 31, 31, 0.75); backdrop-filter: blur(5px); border: 1px solid var(--gray-52); border-radius: 28px;
+  background: var(--glass); backdrop-filter: blur(5px); border: 1px solid var(--gray-52); border-radius: 28px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 .cr-agent.is-docked { top: 0; right: 0; bottom: 0; background: #212121; backdrop-filter: none; border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; }

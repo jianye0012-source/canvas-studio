@@ -98,5 +98,88 @@
   --shadow-raised: 0 4px 10px var(--black-25), 0 2px 4px var(--black-30);
   --ring-strong: inset 0 0 0 1px var(--border-strong);
   --ring-dark: 0 0 0 1px var(--black-40);
+  --glass: rgba(20, 20, 20, 0.7);
+  --glass-soft: rgba(20, 20, 20, 0.55);
+  --glass-solid: rgba(31, 31, 31, 0.95);
   color-scheme: dark;
+}
+
+/* Light theme: the gray ramp and the white overlays carry nearly every surface and emphasis colour, so flipping those
+   (plus the semantic tokens below) turns the whole app light without touching the individual stylesheets.
+   --white is the app's "strongest foreground" (text, active borders, primary buttons), which on a light background is
+   near-black; --black-* stay dark because they are dialog masks and shadows in both themes. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --white: #18181b;
+  --black: #fff;
+  --gray-11: #fff;
+  --gray-14: #fafafb;
+  --gray-16: #f8f8fa;
+  --gray-17: #f6f6f8;
+  --gray-1c: #fff;
+  --gray-1e: #f1f1f4;
+  --gray-1f: #efeff2;
+  --gray-22: #fff;
+  --gray-23: #fff;
+  --gray-24: #fff;
+  --gray-26: #fff;
+  --gray-2a: #ebebee;
+  --gray-2e: #e7e7ea;
+  --gray-33: #e2e2e6;
+  --gray-3a: #d8d8dd;
+  --gray-44: #cbcbd1;
+  --gray-4a: #bdbdc4;
+  --gray-52: #adadb5;
+  --gray-55: #a4a4ac;
+  --gray-5a: #9b9ba3;
+  --gray-5c: #96969e;
+  --gray-6b: #83838b;
+  --gray-a8: #5c5c64;
+  --gray-e8: #2a2a2e;
+  --gray-f7: #18181b;
+  --white-04: rgba(0, 0, 0, 0.03);
+  --white-05: rgba(0, 0, 0, 0.04);
+  --white-06: rgba(0, 0, 0, 0.05);
+  --white-08: rgba(0, 0, 0, 0.06);
+  --white-10: rgba(0, 0, 0, 0.08);
+  --white-12: rgba(0, 0, 0, 0.09);
+  --white-14: rgba(0, 0, 0, 0.1);
+  --white-15: rgba(0, 0, 0, 0.11);
+  --white-16: rgba(0, 0, 0, 0.12);
+  --white-20: rgba(0, 0, 0, 0.16);
+  --white-25: rgba(0, 0, 0, 0.2);
+  --white-30: rgba(0, 0, 0, 0.26);
+  --white-40: rgba(0, 0, 0, 0.36);
+  --white-45: rgba(0, 0, 0, 0.42);
+  --white-50: rgba(0, 0, 0, 0.48);
+  --white-55: rgba(0, 0, 0, 0.52);
+  --white-60: rgba(0, 0, 0, 0.56);
+  --white-70: rgba(0, 0, 0, 0.64);
+  --white-75: rgba(0, 0, 0, 0.68);
+  --white-80: rgba(0, 0, 0, 0.72);
+  --white-85: rgba(0, 0, 0, 0.78);
+  --bg: #f3f3f5;
+  --surface: #fff;
+  --surface-2: #fafafb;
+  --surface-hover: #ededf1;
+  --border: #e3e3e8;
+  --border-strong: #9b9ba3;
+  --fg: #18181b;
+  --fg-2: #3f3f46;
+  --muted: #74747c;
+  --subtle: #8e8e97;
+  --chip: rgba(0, 0, 0, 0.045);
+  --chip-hover: rgba(0, 0, 0, 0.085);
+  --edge: #8c919a;
+  --edge-selected: #4b5058;
+  --handle-bg: rgba(255, 255, 255, 0.92);
+  --handle-icon: rgba(0, 0, 0, 0.6);
+  --accent: #0b8fbd;
+  --shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  --menu-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  --shadow-raised: 0 4px 10px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --ring-dark: 0 0 0 1px rgba(0, 0, 0, 0.12);
+  --glass: rgba(255, 255, 255, 0.82);
+  --glass-soft: rgba(255, 255, 255, 0.66);
+  --glass-solid: rgba(255, 255, 255, 0.97);
 }

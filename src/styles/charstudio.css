@@ -72,7 +72,7 @@
 .cr-p3s-tile.is-fullBody img { object-fit: contain; }
 .cr-p3s-tile-make { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-lg); font-size: 13px; text-align: center; padding: var(--space-md); }
 .cr-p3s-tile-make small { color: var(--danger); font-size: 12px; }
-.cr-p3s-tile button { display: flex; align-items: center; gap: var(--space-sm); height: 34px; padding: 0 12px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: rgba(20, 20, 20, 0.7); font-size: 13px; backdrop-filter: blur(12px); }
+.cr-p3s-tile button { display: flex; align-items: center; gap: var(--space-sm); height: 34px; padding: 0 12px; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--glass); font-size: 13px; backdrop-filter: blur(12px); }
 .cr-p3s-tile button:disabled { opacity: 0.6; }
 .cr-p3s-tile-again { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0; transition: opacity 0.15s; }
 .cr-p3s-tile:hover .cr-p3s-tile-again, .cr-p3s-tile-again:focus-visible { opacity: 1; }
@@ -107,7 +107,7 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px); background-size: 14px 14px; }
 .cr-cs-stage.is-half { align-items: flex-start; }
 .cr-cs-badge { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: var(--radius-pill); background: var(--black-60); font-size: 12px; }
-.cr-cs-busy { position: absolute; inset: 0 0 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-lg); background: rgba(20, 20, 20, 0.55); font-size: 13px; }
+.cr-cs-busy { position: absolute; inset: 0 0 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-lg); background: var(--glass-soft); font-size: 13px; }
 .cr-cs-busy button { padding: 4px 12px; border-radius: var(--radius-pill); background: var(--white-12); font-size: 12px; }
 .cr-cs-error { position: absolute; top: 12px; left: 16px; right: 16px; padding: 6px 10px; border-radius: var(--radius-md); background: rgba(247, 101, 96, 0.15); color: var(--danger); font-size: 12px; }
 .cr-cs-view { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; padding: 2px 6px; border-radius: var(--radius-xl); background: var(--gray-24); }

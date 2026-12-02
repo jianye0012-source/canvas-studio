@@ -92,3 +92,4 @@
 .cs-banner div { display: flex; flex-direction: column; gap: 4px; }
 .cs-banner span { color: var(--muted); }
 a.cr-home-nav { text-decoration: none; color: inherit; }
+.cs-theme .cs-btn.is-active { border-color: var(--white); color: var(--fg); }

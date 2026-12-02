@@ -169,19 +169,26 @@ function fileFromUrl(url: string): GenFile {
 const viaChat = (model: string, c: Conn) => c.options.imageVia === 'chat' || (c.options.imageVia !== 'images' && /gemini|nano-?banana|image-preview|gpt-4o-image|grok-.*image/.test(model.toLowerCase()))
 
 export async function openaiImage(c: Conn, model: string, req: ImageRequest, signal: AbortSignal): Promise<GenOutput> {
-  const base = trimBase(c.baseUrl)
-  const headers = authHeaders(c)
   if (viaChat(model, c)) {
+    const base = trimBase(c.baseUrl)
     const parts: any[] = [{ type: 'text', text: `${req.prompt}\n\n(输出一张图片，画面比例约 ${req.width}:${req.height})` }]
     for (const im of req.images) parts.push({ type: 'image_url', image_url: { url: await im.dataUrl() } })
     const files: GenFile[] = []
     for (let i = 0; i < Math.max(1, req.count); i++) {
-      const data = await requestJson(`${base}/chat/completions`, { ...jsonInit('POST', { model, messages: [{ role: 'user', content: parts }], modalities: ['image', 'text'] }, headers, signal), timeout: 600_000 })
+      const data = await requestJson(`${base}/chat/completions`, { ...jsonInit('POST', { model, messages: [{ role: 'user', content: parts }], modalities: ['image', 'text'] }, authHeaders(c), signal), timeout: 600_000 })
       files.push(...imagesInChat(data?.choices?.[0]?.message))
     }
-    if (!files.length) throw new ApiError('模型没有返回图片，请确认该模型支持图片输出')
-    return { files }
+    if (files.length) return { files }
+    if (c.options.imageVia === 'chat') throw new ApiError('模型没有返回图片，请确认该模型支持图片输出')
+    // the relay may serve this model through the Images API instead, and its refusal says exactly why
+    return imagesApi(c, model, req, signal)
   }
+  return imagesApi(c, model, req, signal)
+}
+
+async function imagesApi(c: Conn, model: string, req: ImageRequest, signal: AbortSignal): Promise<GenOutput> {
+  const base = trimBase(c.baseUrl)
+  const headers = authHeaders(c)
   const size = sizeFor(model, req.width, req.height, c)
   const gptImage = /gpt-image/.test(model)
   const common: Record<string, string> = { model, prompt: req.prompt, n: String(Math.max(1, req.count)), size }

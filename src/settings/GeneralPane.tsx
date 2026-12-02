@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { must, send } from '../platform/gateway/api'
+import { setTheme, storedTheme } from '../platform/theme'
 import { desktop, systemInfo, type UpdateStatus } from './api'
 
 interface Gallery { dir: string; source: string; mirrors: string[]; cacheBytes: number; cacheDir: string }
@@ -20,6 +21,7 @@ export function GeneralPane() {
   const [note, setNote] = useState('')
   const [gallery, setGallery] = useState<Gallery | null>(null)
   const [update, setUpdate] = useState<UpdateStatus | null>(null)
+  const [pick, setPick] = useState(storedTheme)
   useEffect(() => { void systemInfo().then(setInfo); void must<Gallery>('/api/gallery').then(setGallery) }, [])
   const saveGallery = async (patch: Partial<Gallery>) => {
     const next = await must<Gallery>('/api/gallery', send('PUT', patch))
@@ -34,6 +36,14 @@ export function GeneralPane() {
   return (
     <div className="cs-pane">
       <div className="cs-pane-head"><div><h2>通用</h2><p>项目、生成结果、渠道和对话都保存在本机的数据目录里。</p></div></div>
+      <section className="cs-section">
+        <h3>外观</h3>
+        <div className="cs-row cs-theme">
+          {([['dark', '深色'], ['light', '浅色']] as const).map(([value, label]) => (
+            <button key={value} className={`cs-btn${pick === value ? ' is-active' : ''}`} onClick={() => { setTheme(value); setPick(value) }}>{label}</button>
+          ))}
+        </div>
+      </section>
       {info && (
         <div className="cs-kv">
           <span>版本</span><b>{info.version}</b>
@@ -63,7 +73,7 @@ export function GeneralPane() {
       {gallery && (
         <section className="cs-section">
           <h3>角色造型图库</h3>
-          <p className="cs-hint">姿势、服装、人像图库不随安装包分发，用到时才下载并缓存（已缓存 {(gallery.cacheBytes / 1048576).toFixed(1)} MB）。已经克隆了 ai-pose-gallery-zh 仓库的话，填写它的目录即可离线使用。</p>
+          <p className="cs-hint">姿势、服装、人像的缩略图随安装包附带，离线也能浏览；插入画布时才下载原图并缓存（已缓存 {(gallery.cacheBytes / 1048576).toFixed(1)} MB），下载不到就用缩略图。已经克隆了 ai-pose-gallery-zh 仓库的话，填写它的目录即可全部离线使用。</p>
           <div className="cs-form">
             <label><span>本地图库目录</span><input defaultValue={gallery.dir} placeholder="例如 D:\ai-pose-gallery-zh" onBlur={(e) => void saveGallery({ dir: e.target.value })} /></label>
             <label><span>下载源</span><input defaultValue={gallery.source} placeholder={gallery.mirrors[0]} onBlur={(e) => void saveGallery({ source: e.target.value })} /></label>

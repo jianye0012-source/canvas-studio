@@ -332,7 +332,7 @@
 .cr-ref-notice {
   position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); max-width: 90%;
   padding: 8px 14px; border-radius: var(--radius-lg); font-size: 13px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  background: rgba(23, 23, 23, 0.95); border: 1px solid var(--border); box-shadow: var(--menu-shadow); pointer-events: none;
+  background: var(--glass-solid); border: 1px solid var(--border); box-shadow: var(--menu-shadow); pointer-events: none;
 }
 .cr-gen-pick.cr-gen-pick-warn { color: #f2a63b; }
 .cr-model-menu .cr-model-item:disabled small { display: block; }
@@ -354,7 +354,7 @@
 .cr-chip-code code { font-family: inherit; font-weight: 600; color: var(--fg-2); margin-right: 4px; }
 
 .cr-popover.cr-settings, .cr-popover.cr-model-menu, .cr-popover.cr-mode-menu, .cr-popover.cr-preset-menu, .cr-popover.cr-ref-menu {
-  border-radius: var(--radius-2xl); background: rgba(38, 38, 38, 0.95); backdrop-filter: blur(32px);
+  border-radius: var(--radius-2xl); background: var(--glass-solid); backdrop-filter: blur(32px);
   box-shadow: var(--shadow-raised);
 }
 

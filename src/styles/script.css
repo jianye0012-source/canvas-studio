@@ -54,7 +54,7 @@
 .cr-sc-grid button:disabled { opacity: 0.5; cursor: not-allowed; }
 .cr-p2-current { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--black-50); color: var(--white); font-size: 12px; font-style: normal; }
 .cr-p2-refzone { position: relative; }
-.cr-p2-refmask { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: var(--space-xl); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-xl); background: rgba(20, 20, 20, 0.85); color: var(--muted); font-size: 13px; text-align: center; }
+.cr-p2-refmask { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: var(--space-xl); border: 1.5px dashed var(--border-strong); border-radius: var(--radius-xl); background: var(--glass-solid); color: var(--muted); font-size: 13px; text-align: center; }
 .cr-p2-refmask.is-ok { border-color: var(--accent); color: var(--fg); }
 .cr-p2-refmask.is-bad { border-color: #ef4444; }
 .cr-p2-required { align-self: flex-start; color: var(--danger); font-style: normal; }

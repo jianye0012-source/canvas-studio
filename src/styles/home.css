@@ -2,12 +2,12 @@
 .cr-home-side { width: 240px; flex-shrink: 0; padding: 24px 12px; background: var(--gray-16); display: flex; flex-direction: column; gap: var(--space-xs); }
 .cr-home-brand { display: flex; align-items: center; gap: var(--space-lg); padding: 0 12px 24px; font-size: 20px; font-weight: 700; font-style: italic; }
 .cr-home-nav { display: flex; align-items: center; gap: var(--space-lg); height: 32px; padding: 0 8px; border-radius: var(--radius-sm); font-size: 13px; text-align: left; color: var(--fg); }
-.cr-home-nav:hover, .cr-home-nav.is-active { background: rgba(31, 31, 31, 0.95); }
+.cr-home-nav:hover, .cr-home-nav.is-active { background: var(--glass-solid); }
 .cr-home-back { margin-top: auto; color: var(--muted); }
 .cr-home-agentset, .cr-home-lang { margin-top: auto; color: var(--muted); }
 .cr-home-agentset + .cr-home-lang, .cr-home-lang + .cr-home-back { margin-top: 0; }
 .cr-home-lang-cur { margin-left: auto; font-size: 12px; }
-.cr-home-section { color: var(--white-30); font-size: 12px; font-weight: 500; padding: 8px 8px 4px; margin-top: 12px; }
+.cr-home-section { color: var(--subtle); font-size: 12px; font-weight: 500; padding: 8px 8px 4px; margin-top: 12px; }
 .cr-home { flex: 1; overflow: auto; padding: 32px 36px 64px; }
 .cr-home-quick { display: flex; gap: 20px; margin-top: 24px; flex-wrap: wrap; }
 .cr-home-quick { justify-content: center; }
@@ -85,7 +85,7 @@
 .cr-proj-new .cr-home-meta span { color: var(--gray-a8); font-size: 14px; font-weight: 500; }
 .cr-proj-card .cr-home-meta span { color: var(--muted); }
 .cr-proj-card .cr-home-more { top: auto; bottom: 26px; right: 8px; width: 24px; height: 24px; border-radius: var(--radius-sm); }
-.cr-proj-end { padding: 32px 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--white-40); }
+.cr-proj-end { padding: 32px 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); }
 @media (max-width: 1279px) { .cr-proj-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 767px) { .cr-proj-grid { grid-template-columns: repeat(2, 1fr); } }
 .cr-trash { width: min(1024px, calc(100vw - 48px)); max-height: calc(100vh - 96px); display: flex; flex-direction: column; background: var(--gray-24); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--menu-shadow); }

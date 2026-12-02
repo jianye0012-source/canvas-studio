@@ -97,7 +97,7 @@
 .cr-tl-edge.is-left { left: 0; }
 .cr-tl-edge.is-right { right: 0; }
 .cr-tl-clip:hover .cr-tl-edge, .cr-tl-text:hover .cr-tl-edge { background: var(--white-25); }
-.cr-tl-cut { position: absolute; top: 50%; height: 20px; transform: translate(-50%, -50%); border-radius: var(--radius-sm); background: rgba(18, 19, 22, 0.85); border: 1px solid var(--gray-55); display: flex; align-items: center; justify-content: center; color: var(--fg-2); z-index: 2; opacity: 0; }
+.cr-tl-cut { position: absolute; top: 50%; height: 20px; transform: translate(-50%, -50%); border-radius: var(--radius-sm); background: var(--glass-solid); border: 1px solid var(--gray-55); display: flex; align-items: center; justify-content: center; color: var(--fg-2); z-index: 2; opacity: 0; }
 .cr-tl-row:hover .cr-tl-cut, .cr-tl-cut.has-transition, .cr-tl-cut.is-selected { opacity: 1; }
 .cr-tl-cut.has-transition { background: rgba(71, 174, 255, 0.35); border-color: #47aeff; }
 .cr-tl-cut.is-selected { border-color: var(--white); }

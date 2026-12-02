@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../platform/i18n'
-import { duplicateProject, fitName, NAME_MAX, openProjectTab, projectImages, renameProject, setCover, trashProject, type ProjectEntry } from '../canvas/projects'
+import { duplicateProject, fitName, NAME_MAX, openProject, projectImages, renameProject, setCover, trashProject, type ProjectEntry } from '../canvas/projects'
 import { ask } from '../ui/ask'
 import { useEscape } from '../ui/escape'
 import { pickFiles } from '../ui/files'
@@ -49,7 +49,7 @@ async function duplicate(p: ProjectEntry, onChanged: () => void) {
   toast(t('home2.copying'))
   const copy = await duplicateProject(p.id, (name) => fitName(name, (base) => t('home2.copyName', base)))
   onChanged()
-  if (copy && await ask({ title: t('home2.copiedTitle'), message: t('home2.copiedMessage', copy.name), confirm: t('home2.openNew'), cancel: t('home2.later') })) openProjectTab(copy.id)
+  if (copy && await ask({ title: t('home2.copiedTitle'), message: t('home2.copiedMessage', copy.name), confirm: t('home2.openNew'), cancel: t('home2.later') })) openProject(copy.id)
 }
 
 async function remove(p: ProjectEntry, onChanged: () => void) {
@@ -67,7 +67,7 @@ export function ProjectCard({ p, vertical = false, onChanged }: Props) {
     if (name && name !== p.name) void renameProject(p.id, name).then(onChanged)
   }
   return (
-    <div className={vertical ? 'cr-proj-card' : 'cr-home-card'} role="button" onClick={() => !editing && openProjectTab(p.id)}>
+    <div className={vertical ? 'cr-proj-card' : 'cr-home-card'} role="button" onClick={() => !editing && openProject(p.id)}>
       <div className={vertical ? 'cr-proj-cover' : 'cr-home-cover'}><Cover src={p.cover} /></div>
       <div className="cr-home-meta">
         {editing
@@ -95,7 +95,7 @@ export function ProjectCard({ p, vertical = false, onChanged }: Props) {
       ><IconMore size={16} /></button>
       <Popover anchor={ref.current} open={menu} onClose={() => setMenu(false)} placement="bottom" className="cr-zoom-menu">
         <div onClick={(e) => e.stopPropagation()}>
-          <button onClick={() => { setMenu(false); openProjectTab(p.id) }}>{t('home.open')}</button>
+          <button onClick={() => { setMenu(false); openProject(p.id) }}>{t('home.open')}</button>
           <button onClick={() => { setMenu(false); setEditing(true) }}>{t('home.rename')}</button>
           <button onClick={() => { setMenu(false); setCovering(true) }}>{t('home.changeCover')}</button>
           <button onClick={() => { setMenu(false); void duplicate(p, onChanged) }}>{t('home.duplicate')}</button>

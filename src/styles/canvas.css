@@ -59,7 +59,7 @@
 
 .cr-optimize-btn { position: relative; }
 .cr-optimize-dot { position: absolute; right: 2px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #05a3c5; }
-.cr-optimize { width: 640px; max-width: calc(100vw - 32px); height: 400px; display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-2xl); border-radius: var(--radius-xl); border: 1px solid var(--border); background: rgba(38, 38, 38, 0.95); box-shadow: var(--menu-shadow); }
+.cr-optimize { width: 640px; max-width: calc(100vw - 32px); height: 400px; display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-2xl); border-radius: var(--radius-xl); border: 1px solid var(--border); background: var(--glass-solid); box-shadow: var(--menu-shadow); }
 .cr-optimize header { display: flex; align-items: center; gap: var(--space-xl); height: 24px; }
 .cr-optimize header b { flex: 1; font-size: 14px; font-weight: 500; }
 .cr-optimize header button { width: 24px; height: 24px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--fg); }
@@ -343,7 +343,7 @@
   position: fixed; left: 50%; bottom: 73px; transform: translateX(-50%); z-index: 1000;
   width: min(1152px, calc(100vw - 24px)); max-height: calc(100vh - 140px); overflow: auto;
   display: flex; gap: 24px; padding: 24px;
-  background: rgba(38, 38, 38, 0.95); border: 0.5px solid var(--border); border-radius: var(--radius-2xl);
+  background: var(--glass-solid); border: 0.5px solid var(--border); border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-raised); backdrop-filter: blur(16px);
 }
 .cr-keys-panel section { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-xl); }
