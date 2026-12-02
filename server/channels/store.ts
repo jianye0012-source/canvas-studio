@@ -89,6 +89,7 @@ export class ChannelStore {
       note: input.note ?? '',
     }
     this.save(ch, cleanSecret(input.secret ?? {}))
+    this.autoAssign()
     return this.view(ch.id)
   }
 
@@ -106,6 +107,7 @@ export class ChannelStore {
     // an empty secret field keeps the stored one; only filled fields replace it
     const secret = patch.secret ? { ...cur.secret, ...cleanSecret(patch.secret) } : undefined
     this.save(ch, secret)
+    this.autoAssign()
     return this.view(id)
   }
 
@@ -156,6 +158,34 @@ export class ChannelStore {
 
   defaults(): Partial<Record<DefaultSlot, string>> {
     return kvGet(this.ctx.db, 'model-defaults', {})
+  }
+
+  /** The models a slot can use: its own kind, plus the fallbacks the picker offers (image for editing, music for sfx). */
+  private candidates(slot: DefaultSlot) {
+    const list = this.catalog(SLOT_KINDS[slot])
+    if (list.length) return list
+    if (slot === 'imageEdit') return this.catalog('image')
+    if (slot === 'sfx') return this.catalog('music')
+    return list
+  }
+
+  /**
+   * Fills every slot that has a usable model, and replaces the ones pointing at a model that is gone. Runs after a
+   * channel is saved, so pulling a model list is enough to get a working setup without visiting 默认模型.
+   */
+  autoAssign() {
+    const next = { ...this.defaults() }
+    let changed = false
+    for (const slot of Object.keys(SLOT_KINDS) as DefaultSlot[]) {
+      const list = this.candidates(slot)
+      if (!list.length) continue
+      const current = next[slot]
+      if (current && list.some((m) => m.ref === current)) continue
+      next[slot] = list[0].ref
+      changed = true
+    }
+    if (changed) this.setDefaults(next)
+    return next
   }
 
   setDefaults(next: Partial<Record<DefaultSlot, string>>) {

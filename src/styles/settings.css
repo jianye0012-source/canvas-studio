@@ -29,6 +29,7 @@
 .cs-note { font-size: 13px; }
 .cs-note.is-ok { color: #6fdc8c; }
 .cs-note.is-error { color: var(--danger); }
+.cs-note.is-warn { color: #e0a33a; }
 .cs-hint { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .cs-list { display: flex; flex-direction: column; gap: 8px; }
 .cs-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--gray-22); }
@@ -78,9 +79,16 @@
 .cs-footer { position: sticky; bottom: -28px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--border); }
 .cs-footer .cs-check { margin-right: auto; }
 .cs-defaults { display: flex; flex-direction: column; gap: 8px; max-width: 860px; }
-.cs-default { display: grid; grid-template-columns: 300px 1fr auto; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--gray-22); }
+.cs-default { display: grid; grid-template-columns: 340px 1fr auto; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--gray-22); }
 .cs-default span { display: flex; flex-direction: column; gap: 2px; }
 .cs-default small { color: var(--muted); }
+.cs-default .cs-uses { font-size: 11px; line-height: 1.55; color: var(--subtle); }
+.cs-default b { display: flex; align-items: center; gap: 6px; }
+.cs-need { font-style: normal; font-size: 10px; font-weight: 500; padding: 1px 5px; border-radius: var(--radius-sm); }
+.cs-need.is-core { background: rgba(93, 220, 255, 0.16); color: var(--accent); }
+.cs-need.is-optional { background: var(--chip); color: var(--muted); }
+.cs-need.is-builtin { background: var(--chip); color: var(--subtle); }
+.cs-default select.is-stale { border-color: #e0a33a; }
 .cs-copy { display: flex; align-items: center; gap: 8px; }
 .cs-copy code, .cs-path { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
 .cs-copy code { padding: 6px 10px; background: var(--gray-1c); border-radius: var(--radius-md); }
