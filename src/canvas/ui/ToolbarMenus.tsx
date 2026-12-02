@@ -12,7 +12,7 @@ import { IconPreset } from './groupIcons'
 import { IconClose, IconHand, IconHelp, IconPointer, stroke } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { PresetPanel } from '../../generation/ui/PresetPanel'
-import { useReel } from '../store'
+import { dropImage } from '../placement'
 import { KuanyanImport } from '../../library/ui/KuanyanImport'
 import { ReferenceGallery } from '../../library/ui/ReferenceGallery'
 import '../../styles/library.css'
@@ -29,8 +29,7 @@ export function RefLibButtons() {
   const [kuanyan, setKuanyan] = useState(false)
   const [refLib, setRefLib] = useState(false)
   const insertKuanyan = (item: { image: string; name: string }) => {
-    const { addNode } = useReel.getState()
-    addNode('image', rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }), { outputs: [item.image], name: item.name })
+    dropImage(rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }), item.image, item.name)
   }
   return (
     <>

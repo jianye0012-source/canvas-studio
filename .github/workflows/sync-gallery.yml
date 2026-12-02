@@ -1,0 +1,45 @@
+name: Sync reference gallery
+
+# Checks anhao/ai-pose-gallery-zh once a day; when its data or thumbnails changed, opens (or updates) a pull request
+# with the new gallery/ folder. Nothing is merged or released automatically.
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: upstream
+        run: |
+          echo "sha=$(git ls-remote https://github.com/anhao/ai-pose-gallery-zh.git HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+          echo "have=$(cat gallery/.upstream-sha 2>/dev/null)" >> "$GITHUB_OUTPUT"
+      - if: steps.upstream.outputs.sha != steps.upstream.outputs.have
+        run: |
+          node scripts/sync-gallery.mjs
+          # upstream commits that only touch its own code or docs leave the gallery as it is: no pull request for those
+          if [ -z "$(git status --porcelain -- gallery ':!gallery/.upstream-sha')" ]; then git checkout -- gallery/.upstream-sha; fi
+      - if: steps.upstream.outputs.sha != steps.upstream.outputs.have
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: sync/gallery
+          delete-branch: true
+          add-paths: gallery
+          commit-message: 'chore: sync reference gallery to anhao/ai-pose-gallery-zh@${{ steps.upstream.outputs.sha }}'
+          title: '同步参考图库上游更新 (ai-pose-gallery-zh)'
+          body: |
+            上游 [anhao/ai-pose-gallery-zh](https://github.com/anhao/ai-pose-gallery-zh/commit/${{ steps.upstream.outputs.sha }}) 有更新，已用 `scripts/sync-gallery.mjs` 重新同步 `gallery/`（数据文件 + 缩略图）。
+
+            - 上一次同步：`${{ steps.upstream.outputs.have }}`
+            - 本次上游：`${{ steps.upstream.outputs.sha }}`
+
+            自动创建，不会自动合并或发版。

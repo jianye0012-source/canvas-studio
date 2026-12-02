@@ -2,7 +2,7 @@ import { useReactFlow } from '@xyflow/react'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { useReel } from '../../canvas/store'
+import { dropImage } from '../../canvas/placement'
 import { addPropHere } from '../../director3d/edit'
 import { useDirector } from '../../director3d/store'
 import { t } from '../../platform/i18n'
@@ -14,6 +14,9 @@ import { categoriesOf, hasSensitive, loadGallery, type GalleryItem, type Gallery
 
 const TAGS: GalleryTag[] = ['pose', 'costume', 'portrait']
 const PAGE = 72
+
+/** The full-size original when it can be had (downloaded once by the server, then cached), else the thumbnail shipped with the app. */
+const bestImage = (item: GalleryItem) => fetch(item.image).then((r) => (r.ok ? item.image : item.thumb), () => item.thumb)
 
 export function ReferenceGallery({ onClose }: { onClose: () => void }) {
   const rf = useReactFlow()
@@ -43,15 +46,19 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
 
   const toggleSensitive = (value: boolean) => { setShowSensitive(value); void writePref('gallery.showSensitive', value) }
 
-  const insertToCanvas = (item: GalleryItem) => {
-    const { addNode } = useReel.getState()
-    addNode('image', rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }), { outputs: [item.image], name: item.name })
+  const [inserting, setInserting] = useState(false)
+
+  const insertToCanvas = async (item: GalleryItem) => {
+    if (inserting) return
+    setInserting(true)
+    const at = rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
+    dropImage(at, await bestImage(item), item.name)
     toast(t('gallery.insertedCanvas'))
-    setPicked(null)
+    onClose()
   }
 
-  const insertToDirector = (item: GalleryItem) => {
-    addPropHere('image_board', { imageUrl: item.image, label: item.name })
+  const insertToDirector = async (item: GalleryItem) => {
+    addPropHere('image_board', { imageUrl: await bestImage(item), label: item.name })
     toast(t('gallery.insertedDirector'))
     setPicked(null)
   }
@@ -92,7 +99,7 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
           {items && !filtered.length && <div className="cr-side-empty">{t('gallery.noMatch')}</div>}
           <div className="cr-chars-grid cr-gal-grid">
             {filtered.slice(0, shown).map((i) => (
-              <button key={i.id} className={`cr-chars-card cr-gal-card${picked?.id === i.id ? ' is-active' : ''}`} title={i.name} onClick={() => setPicked(i)} onDoubleClick={() => insertToCanvas(i)}>
+              <button key={i.id} className={`cr-chars-card cr-gal-card${picked?.id === i.id ? ' is-active' : ''}`} title={i.name} onClick={() => setPicked(i)} onDoubleClick={() => void insertToCanvas(i)}>
                 <img src={i.thumb} loading="lazy" />
                 <span>{i.name}</span>
               </button>
@@ -104,8 +111,8 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
           <footer className="cr-chars-foot">
             <span className="cr-chars-count">{picked.name}</span>
             <span className="cr-gen-fill" />
-            {directorOpen && <button className="cr-chars-ghost" onClick={() => insertToDirector(picked)}>{t('gallery.toDirector')}</button>}
-            <button className="cr-chars-primary" onClick={() => insertToCanvas(picked)}>{t('gallery.toCanvas')}</button>
+            {directorOpen && <button className="cr-chars-ghost" onClick={() => void insertToDirector(picked)}>{t('gallery.toDirector')}</button>}
+            <button className="cr-chars-primary" disabled={inserting} onClick={() => void insertToCanvas(picked)}>{t('gallery.toCanvas')}</button>
           </footer>
         )}
       </div>

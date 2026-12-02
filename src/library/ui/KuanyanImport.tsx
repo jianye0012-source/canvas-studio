@@ -182,7 +182,7 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
       const chosen = await persist(ids)
       for (const r of chosen) onInsertCanvas({ image: r.image, name: r.title || r.id })
       toast(t('kuanyan.inserted', chosen.length))
-      setPicked((p) => p.filter((x) => !ids.includes(x)))
+      onClose()
     } catch (e) {
       toastError(e)
     } finally {

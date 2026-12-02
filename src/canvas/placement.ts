@@ -107,6 +107,13 @@ export function besideSource(source: ReelNode, w: number, h: number, skip?: stri
   return tries.find((p) => clear(boxes, p.x, p.y, w, h)) ?? freeNear(tries[0], w, h, skip)
 }
 
+/** Adds an image node for `image` at the free spot nearest `at`, so pictures dropped one after another don't pile up. */
+export function dropImage(at: XYPosition, image: string, name: string): string {
+  const id = useReel.getState().addNode('image', at, { outputs: [image], name })
+  placeNode(id, { at })
+  return id
+}
+
 /** Moves top-level node `id` to a free spot: beside `near`, or nearest `at`; returns where it went. */
 export function placeNode(id: string, how: { near?: ReelNode | null; at?: XYPosition }): XYPosition {
   const { nodes, edges, setGraph } = useReel.getState()

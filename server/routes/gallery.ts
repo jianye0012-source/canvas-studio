@@ -8,11 +8,12 @@ import { inside, serveFile } from '../files'
 import { errorText, jsonBody, notFound } from '../http'
 
 /**
- * The 角色造型 gallery (ai-pose-gallery-zh): its data and pictures are not shipped with the app (about 6.8 GB, and the pictures
- * are the original authors' work for non-commercial use). Each file is taken from a local copy of the repository when the user
- * points to one, else downloaded once from a mirror into the cache.
+ * The 角色造型 gallery (anhao/ai-pose-gallery-zh): its data and thumbnails ship with the app under gallery/ (see
+ * scripts/sync-gallery.mjs); the full-size originals (about 1.1 GB, the original authors' work for non-commercial use) do not.
+ * Each file is taken from a local copy of the repository when the user points to one, else the shipped copy, else downloaded
+ * once from a mirror into the cache.
  */
-const REPO = 'wenpengx/ai-pose-gallery-zh'
+const REPO = 'anhao/ai-pose-gallery-zh'
 export const MIRRORS = [
   // jsdelivr's main edge sometimes 301s to raw.githubusercontent.com for files it hasn't cached yet (a GitHub pull-through
   // cold start), and that host is unreachable for a lot of this app's Chinese users; its other edges are independently
@@ -63,8 +64,10 @@ export function galleryRoutes(app: Hono, ctx: Ctx) {
     const rel = decodeURIComponent(c.req.path.slice(1))
     if (rel.includes('..')) throw notFound()
     const s = settings()
-    const local = s.dir ? inside(s.dir, rel) : null
-    if (local && existsSync(local) && statSync(local).isFile()) return serveFile(local, { 'Cache-Control': 'max-age=86400' }, c.req.raw)
+    for (const root of [s.dir, ctx.paths.gallery]) {
+      const local = root ? inside(root, rel) : null
+      if (local && existsSync(local) && statSync(local).isFile()) return serveFile(local, { 'Cache-Control': 'max-age=86400' }, c.req.raw)
+    }
     const cached = inside(cacheRoot, rel)
     if (!cached) throw notFound()
     if (existsSync(cached)) return serveFile(cached, { 'Cache-Control': 'max-age=86400' }, c.req.raw)

@@ -31,6 +31,8 @@ export interface Paths {
   skills: string
   /** bundled ONNX models (depth estimation) */
   models: string
+  /** ai-pose-gallery-zh thumbnails and data shipped with the app */
+  gallery: string
 }
 
 export function makePaths(cfg: ServerConfig): Paths {
@@ -48,6 +50,7 @@ export function makePaths(cfg: ServerConfig): Paths {
     assets: join(resolve(cfg.resourcesDir), 'assets'),
     skills: join(resolve(cfg.resourcesDir), 'skills'),
     models: join(resolve(cfg.resourcesDir), 'models'),
+    gallery: join(resolve(cfg.resourcesDir), 'gallery'),
   }
   for (const dir of [p.data, p.input, p.output, p.temp, p.thumbs, p.cache, p.fonts, p.logs]) mkdirSync(dir, { recursive: true })
   return p

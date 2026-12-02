@@ -24,7 +24,8 @@
     "test:server": "tsx --test server/**/*.test.ts",
     "dist:win": "npm run fetch:models && npm run build && electron-builder --win --x64",
     "dist:linux": "npm run fetch:models && npm run build && electron-builder --linux --x64",
-    "fetch:models": "node scripts/fetch-models.mjs"
+    "fetch:models": "node scripts/fetch-models.mjs",
+    "sync:gallery": "node scripts/sync-gallery.mjs"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
@@ -96,6 +97,10 @@
       {
         "from": "skills",
         "to": "skills"
+      },
+      {
+        "from": "gallery",
+        "to": "gallery"
       },
       {
         "from": "models",
