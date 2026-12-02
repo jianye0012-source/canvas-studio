@@ -7,6 +7,7 @@ import { Hono } from 'hono'
 
 import type { Ctx } from '../context'
 import { openDb } from '../db'
+import { localPathOf } from '../files'
 import { kuanyanRoutes } from './kuanyan'
 
 const json = async (res: Response | Promise<Response>): Promise<any> => (await res).json()
@@ -77,4 +78,18 @@ test('keeps every search and its pictures after 款研 goes offline', async (t) 
   assert.deepEqual(body.searches.map((s: { query: string }) => s.query), ['连衣裙', '吊带'])
   assert.deepEqual(body.searches[1].itemIds, ['product-1'])
   assert.equal(body.records[0].image, persisted.items[0].image)
+})
+
+test('a canvas node made before the picture was saved still finds it', async (t) => {
+  const { app, input } = setup(t)
+  t.mock.method(globalThis, 'fetch', async (url: string) => (String(url).includes('image-download')
+    ? new Response(PNG)
+    : Response.json({ groups: ['女装'], seasons: ['27SS'], brands: [{ id: 'a', enabled: true, groups: ['女装'] }], records: [{ id: 'product-1', kind: 'product', title: 'Cami' }] })))
+  const ctx = { paths: { input } } as Ctx
+
+  assert.throws(() => localPathOf(ctx, '/api/kuanyan/image?id=product-1'), /not a local media URL/)
+  await app.request('/api/kuanyan/records')
+  await app.request('/api/kuanyan/persist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: ['product-1'] }) })
+  assert.equal(localPathOf(ctx, '/api/kuanyan/image?id=product-1'), join(input, 'kuanyan', 'product-1.png'))
+  assert.throws(() => localPathOf(ctx, '/api/kuanyan/image?id=../secret'), /not a local media URL/)
 })

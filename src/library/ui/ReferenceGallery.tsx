@@ -15,8 +15,14 @@ import { categoriesOf, hasSensitive, loadGallery, type GalleryItem, type Gallery
 const TAGS: GalleryTag[] = ['pose', 'costume', 'portrait']
 const PAGE = 72
 
-/** The full-size original when it can be had (downloaded once by the server, then cached), else the thumbnail shipped with the app. */
-const bestImage = (item: GalleryItem) => fetch(item.image).then((r) => (r.ok ? item.image : item.thumb), () => item.thumb)
+/** The picture copied into this app's own files (the full-size original when it can be had, else the shipped thumbnail), so the
+ * node holding it also works as a generation reference. */
+async function bestImage(item: GalleryItem): Promise<string> {
+  const res = await fetch('/api/gallery/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: item.image, thumb: item.thumb }) })
+  const data = (await res.json()) as { url?: string; error?: string }
+  if (!res.ok || !data.url) throw new Error(data.error ?? `HTTP ${res.status}`)
+  return data.url
+}
 
 export function ReferenceGallery({ onClose }: { onClose: () => void }) {
   const rf = useReactFlow()
@@ -51,14 +57,21 @@ export function ReferenceGallery({ onClose }: { onClose: () => void }) {
   const insertToCanvas = async (item: GalleryItem) => {
     if (inserting) return
     setInserting(true)
-    const at = rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
-    dropImage(at, await bestImage(item), item.name)
-    toast(t('gallery.insertedCanvas'))
-    onClose()
+    try {
+      const at = rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
+      dropImage(at, await bestImage(item), item.name)
+      toast(t('gallery.insertedCanvas'))
+      onClose()
+    } catch (e) {
+      toastError(e)
+      setInserting(false)
+    }
   }
 
   const insertToDirector = async (item: GalleryItem) => {
-    addPropHere('image_board', { imageUrl: await bestImage(item), label: item.name })
+    let imageUrl: string
+    try { imageUrl = await bestImage(item) } catch (e) { toastError(e); return }
+    addPropHere('image_board', { imageUrl, label: item.name })
     toast(t('gallery.insertedDirector'))
     setPicked(null)
   }

@@ -1,83 +1,48 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Hono } from 'hono'
 
 import type { Ctx } from '../context'
-import { kvGet, kvSet, newId } from '../db'
-import { inside, serveFile } from '../files'
-import { errorText, jsonBody, notFound } from '../http'
+import { kvSet } from '../db'
+import { serveFile, viewUrl } from '../files'
+import { galleryCache, galleryFile, galleryRel, gallerySettings, MIRRORS } from '../galleryFiles'
+import { badRequest, errorText, jsonBody, notFound } from '../http'
 
-/**
- * The 角色造型 gallery (anhao/ai-pose-gallery-zh): its data and thumbnails ship with the app under gallery/ (see
- * scripts/sync-gallery.mjs); the full-size originals (about 1.1 GB, the original authors' work for non-commercial use) do not.
- * Each file is taken from a local copy of the repository when the user points to one, else the shipped copy, else downloaded
- * once from a mirror into the cache.
- */
-const REPO = 'anhao/ai-pose-gallery-zh'
-export const MIRRORS = [
-  // jsdelivr's main edge sometimes 301s to raw.githubusercontent.com for files it hasn't cached yet (a GitHub pull-through
-  // cold start), and that host is unreachable for a lot of this app's Chinese users; its other edges are independently
-  // cached and usually serve the same file directly, so try them before falling back to GitHub itself.
-  `https://cdn.jsdelivr.net/gh/${REPO}@main/`,
-  `https://testingcf.jsdelivr.net/gh/${REPO}@main/`,
-  `https://gcore.jsdelivr.net/gh/${REPO}@main/`,
-  `https://raw.githubusercontent.com/${REPO}/main/`,
-]
-
-interface GallerySettings { dir: string; source: string }
-
+/** The 角色造型 gallery (anhao/ai-pose-gallery-zh); see ../galleryFiles for where each file comes from. */
 export function galleryRoutes(app: Hono, ctx: Ctx) {
-  const settings = (): GallerySettings => ({ dir: '', source: '', ...kvGet<Partial<GallerySettings>>(ctx.db, 'gallery', {}) })
-  const cacheRoot = join(ctx.paths.cache, 'gallery')
-  const inflight = new Map<string, Promise<string>>()
-
-  const fetchOnce = (rel: string) => {
-    let p = inflight.get(rel)
-    if (!p) {
-      p = (async () => {
-        const s = settings()
-        const bases = [s.source, ...MIRRORS].filter(Boolean).map((b) => (b.endsWith('/') ? b : `${b}/`))
-        let last = ''
-        for (const base of bases) {
-          try {
-            const res = await fetch(base + rel.split('/').map(encodeURIComponent).join('/'), { signal: AbortSignal.timeout(60_000) })
-            if (!res.ok) { last = `${res.status} ${base}`; continue }
-            const data = Buffer.from(await res.arrayBuffer())
-            const dest = inside(cacheRoot, rel)!
-            mkdirSync(dirname(dest), { recursive: true })
-            const tmp = `${dest}.${newId(4)}.tmp`
-            writeFileSync(tmp, data)
-            renameSync(tmp, dest)
-            return dest
-          } catch (e) {
-            last = errorText(e)
-          }
-        }
-        throw new Error(last || 'no mirror answered')
-      })().finally(() => inflight.delete(rel))
-      inflight.set(rel, p)
-    }
-    return p
-  }
-
   const serve = async (c: any) => {
-    const rel = decodeURIComponent(c.req.path.slice(1))
-    if (rel.includes('..')) throw notFound()
-    const s = settings()
-    for (const root of [s.dir, ctx.paths.gallery]) {
-      const local = root ? inside(root, rel) : null
-      if (local && existsSync(local) && statSync(local).isFile()) return serveFile(local, { 'Cache-Control': 'max-age=86400' }, c.req.raw)
-    }
-    const cached = inside(cacheRoot, rel)
-    if (!cached) throw notFound()
-    if (existsSync(cached)) return serveFile(cached, { 'Cache-Control': 'max-age=86400' }, c.req.raw)
+    const rel = galleryRel(c.req.path)
+    if (!rel) throw notFound()
     try {
-      return serveFile(await fetchOnce(rel), { 'Cache-Control': 'max-age=86400' }, c.req.raw)
+      return serveFile(await galleryFile(ctx, rel), { 'Cache-Control': 'max-age=86400' }, c.req.raw)
     } catch (e) {
       return c.json({ error: `图库文件下载失败：${errorText(e)}` }, 502)
     }
   }
   for (const prefix of ['/data/*', '/img/*', '/thumbs/*']) app.get(prefix, serve)
+
+  /** Copies a gallery picture into this app's own files (the original when it can be had, else the shipped thumbnail) and
+   * returns its /api/view URL, so a canvas node holding it reads like any uploaded image: as a generation reference too,
+   * and without the gallery or a network. */
+  app.post('/api/gallery/import', async (c) => {
+    const body = await jsonBody(c)
+    const tries = [body.image, body.thumb].filter((v): v is string => typeof v === 'string').map(galleryRel).filter((v): v is string => !!v)
+    if (!tries.length) throw badRequest('缺少图库图片地址')
+    let last = ''
+    for (const rel of tries) {
+      try {
+        const from = await galleryFile(ctx, rel)
+        const name = rel.replace(/\//g, '_')
+        const dir = join(ctx.paths.input, 'gallery')
+        mkdirSync(dir, { recursive: true })
+        if (!existsSync(join(dir, name))) copyFileSync(from, join(dir, name))
+        return c.json({ url: viewUrl({ filename: name, subfolder: 'gallery', type: 'input' }), original: rel === galleryRel(String(body.image ?? '')) })
+      } catch (e) {
+        last = errorText(e)
+      }
+    }
+    return c.json({ error: `图库图片读取失败：${last}` }, 502)
+  })
 
   const size = (dir: string): number => {
     if (!existsSync(dir)) return 0
@@ -85,10 +50,10 @@ export function galleryRoutes(app: Hono, ctx: Ctx) {
     for (const f of readdirSync(dir, { withFileTypes: true })) total += f.isDirectory() ? size(join(dir, f.name)) : statSync(join(dir, f.name)).size
     return total
   }
-  app.get('/api/gallery', (c) => c.json({ ...settings(), mirrors: MIRRORS, cacheBytes: size(cacheRoot), cacheDir: cacheRoot }))
+  app.get('/api/gallery', (c) => c.json({ ...gallerySettings(ctx), mirrors: MIRRORS, cacheBytes: size(galleryCache(ctx)), cacheDir: galleryCache(ctx) }))
   app.put('/api/gallery', async (c) => {
     const body = await jsonBody(c)
-    const next = { ...settings(), ...(typeof body.dir === 'string' ? { dir: body.dir.trim() } : {}), ...(typeof body.source === 'string' ? { source: body.source.trim() } : {}) }
+    const next = { ...gallerySettings(ctx), ...(typeof body.dir === 'string' ? { dir: body.dir.trim() } : {}), ...(typeof body.source === 'string' ? { source: body.source.trim() } : {}) }
     kvSet(ctx.db, 'gallery', next)
     return c.json(next)
   })

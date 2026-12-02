@@ -7,6 +7,7 @@ import type { Hono } from 'hono'
 import type { Ctx } from './context'
 import { badRequest, notFound } from './http'
 import { newId } from './db'
+import { galleryFile, galleryLocal, galleryRel } from './galleryFiles'
 
 export interface FileRef { filename: string; subfolder: string; type: string }
 
@@ -58,7 +59,7 @@ export function viewPath(ctx: Ctx, url: string): string {
   return path
 }
 
-/** Reads what a media reference points to: a /api/view URL, a data: URL, an http(s) URL or a builtin asset path. */
+/** Reads what a media reference points to: a /api/view URL, a data: URL, an http(s) URL, a builtin asset or 参考图库 path. */
 export async function readMedia(ctx: Ctx, src: string): Promise<{ data: Buffer; mime: string; name: string }> {
   if (src.startsWith('data:')) {
     const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(src)
@@ -71,7 +72,8 @@ export async function readMedia(ctx: Ctx, src: string): Promise<{ data: Buffer; 
     if (!res.ok) throw new Error(`download failed ${res.status}: ${src}`)
     return { data: Buffer.from(await res.arrayBuffer()), mime: res.headers.get('content-type') || 'application/octet-stream', name: basename(new URL(src).pathname) }
   }
-  const path = localPathOf(ctx, src)
+  const rel = galleryRel(src)
+  const path = rel ? await galleryFile(ctx, rel) : localPathOf(ctx, src)
   return { data: await readFile(path), mime: mimeOf(path), name: basename(path) }
 }
 
@@ -83,11 +85,22 @@ function isLocalUrl(ctx: Ctx, src: string) {
 export function localPathOf(ctx: Ctx, src: string): string {
   const u = new URL(src, 'http://local')
   if (u.pathname.endsWith('/view')) return viewPath(ctx, src)
+  const rel = galleryRel(src)
+  const gallery = rel ? galleryLocal(ctx, rel) : null
+  if (gallery) return gallery
   const builtin = /^\/comfyreel\/(builtin-voices|scene3d)\/(.+)$/.exec(u.pathname)
   if (builtin) {
     const root = join(ctx.paths.assets, builtin[1] === 'scene3d' ? 'scene3d' : 'voices')
     const p = inside(root, decodeURIComponent(builtin[2]))
     if (p && existsSync(p)) return p
+  }
+  // a 款研 picture already saved into the library, as nodes made before it was saved under input/kuanyan still address it
+  const kuanyan = u.pathname === '/api/kuanyan/image' ? u.searchParams.get('id') : null
+  if (kuanyan && /^[a-zA-Z0-9-]{1,80}$/.test(kuanyan)) {
+    for (const ext of ['.jpg', '.png', '.webp', '.gif']) {
+      const p = inside(join(ctx.paths.input, 'kuanyan'), kuanyan + ext)
+      if (p && existsSync(p)) return p
+    }
   }
   throw new Error(`not a local media URL: ${src}`)
 }
