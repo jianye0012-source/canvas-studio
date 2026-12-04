@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { Conn, ImageRequest, MediaIn, RunCtl, VideoRequest } from '../protocol'
-import { kindsOfPath, runninghub } from './runninghub'
+import { fitSize, kindsOfPath, runninghub } from './runninghub'
 
 const conn = (options: Record<string, unknown> = {}): Conn => ({
   baseUrl: 'https://www.runninghub.cn/openapi/v2',
@@ -111,4 +111,37 @@ test('a missing key is refused before any request', async (t) => {
     runninghub.image!({ ...conn(), secret: {} }, 'z-image/turbo', imageReq(), run()),
     /企业级-共享 Key|API Key/,
   )
+})
+
+test('the canvas ratio survives: size is sent, resolution is not', async (t) => {
+  const calls = server(t, {
+    'seedream-v5.5/image-to-image': [{ taskId: 'T5', status: 'SUCCESS', results: [{ url: 'https://cos.example/o.png', outputType: 'png' }] }],
+    '/media/upload/binary': [{ code: 0, data: { download_url: 'https://cos.example/in.png' } }],
+  })
+
+  // 16:9 at a size whose area is below RunningHub's minimum
+  await runninghub.image!(conn(), 'seedream-v5.5/image-to-image',
+    imageReq({ width: 640, height: 360, resolution: '2K', images: [local()] }), run())
+
+  const body = calls.find((c) => c.url.endsWith('image-to-image'))!.body
+  assert.equal(body.resolution, undefined, 'resolution 会覆盖宽高，不能发')
+  assert.ok(Math.abs(body.width / body.height - 16 / 9) < 0.02, '比例要保住')
+  assert.ok(body.width * body.height >= 921600, '面积要够')
+})
+
+test('a transparent background asks for png', async (t) => {
+  const calls = server(t, { 'z-image/turbo': [{ taskId: 'T6', status: 'SUCCESS', results: [{ url: 'https://c/o.png', outputType: 'png' }] }] })
+  await runninghub.image!(conn(), 'z-image/turbo', imageReq({ background: 'transparent' }), run())
+  assert.equal(calls[0].body.background, 'transparent')
+  assert.equal(calls[0].body.outputFormat, 'png')
+})
+
+test('sizes are pulled into the range RunningHub accepts', () => {
+  for (const [w, h] of [[640, 360], [1024, 1024], [8000, 8000], [4096, 256], [100, 100]] as [number, number][]) {
+    const [W, H] = fitSize(w, h)
+    assert.ok(W >= 240 && W <= 11520 && H >= 240 && H <= 11520, `${w}x${h} → ${W}x${H} 边长越界`)
+    assert.ok(W * H >= 921600 && W * H <= 8294400, `${w}x${h} → ${W}x${H} 面积越界`)
+  }
+  const [w16, h16] = fitSize(1920, 1080)
+  assert.ok(Math.abs(w16 / h16 - 16 / 9) < 0.02, '常见比例不该被改掉')
 })

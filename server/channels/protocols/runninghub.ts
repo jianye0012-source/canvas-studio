@@ -41,6 +41,35 @@ export function kindsOfPath(path: string): ModelKind[] {
   return ['image']
 }
 
+
+/** Picture sizes RunningHub accepts: each side 240–11520, the area 0.92–8.29 MP, the ratio within 1/16–16. */
+const SIDE = [240, 11520] as const
+const AREA = [921_600, 8_294_400] as const
+
+export function fitSize(w: number, h: number): [number, number] {
+  let ratio = Math.min(16, Math.max(1 / 16, (w || 1024) / (h || 1024)))
+  let height = Math.sqrt((w * h || AREA[0]) / ratio)
+  let width = height * ratio
+  const area = width * height
+  const scale = area < AREA[0] ? Math.sqrt(AREA[0] / area) : area > AREA[1] ? Math.sqrt(AREA[1] / area) : 1
+  width = Math.round(width * scale)
+  height = Math.round(height * scale)
+  // a very long side can still fall outside the per-side range; pulling it back changes the ratio slightly
+  width = Math.min(SIDE[1], Math.max(SIDE[0], width))
+  height = Math.min(SIDE[1], Math.max(SIDE[0], height))
+  if (width * height > AREA[1]) {
+    const back = Math.sqrt(AREA[1] / (width * height))
+    width = Math.max(SIDE[0], Math.floor(width * back))
+    height = Math.max(SIDE[0], Math.floor(height * back))
+  }
+  if (width * height < AREA[0]) {
+    const up = Math.sqrt(AREA[0] / (width * height))
+    width = Math.min(SIDE[1], Math.ceil(width * up))
+    height = Math.min(SIDE[1], Math.ceil(height * up))
+  }
+  return [width, height]
+}
+
 /** A URL RunningHub can fetch: an http one is passed through, local media is uploaded first. */
 async function mediaUrl(c: Conn, m: MediaIn): Promise<string> {
   const remote = m.remoteUrl()
@@ -110,17 +139,18 @@ export const runninghub: Protocol = {
   },
 
   async image(c, model, req: ImageRequest, run) {
-    const body: Record<string, unknown> = { prompt: req.prompt, width: req.width, height: req.height }
-    if (req.resolution) body.resolution = req.resolution.toLowerCase()
-    if (req.seed !== undefined && req.seed >= 0) body.seed = req.seed
-    if (req.count > 1) body.maxImages = req.count
+    // its picture endpoints ignore width/height as soon as `resolution` is sent, so the canvas ratio is kept by
+    // sending the size only; a model that wants `resolution` instead takes it from 额外参数
+    const [width, height] = fitSize(req.width, req.height)
+    const body: Record<string, unknown> = { prompt: req.prompt, width, height }
+    if (req.background === 'transparent') { body.background = 'transparent'; body.outputFormat = 'png' }
     if (req.images.length) body.imageUrls = await Promise.all(req.images.map((m) => mediaUrl(c, m)))
     return runTask(c, model, body, run, '出图中')
   },
 
   async video(c, model, req: VideoRequest, run) {
     const body: Record<string, unknown> = { prompt: req.prompt, duration: String(Math.round(req.seconds)) }
-    if (req.resolution) body.resolution = req.resolution.toLowerCase()
+    if (req.resolution) body.resolution = req.resolution.toLowerCase() // video endpoints spell these 480p/720p/2k
     if (req.ratio) body.ratio = req.ratio
     if (req.seed !== undefined && req.seed >= 0) body.seed = req.seed
     if (req.sound !== undefined) body.generateAudio = req.sound
