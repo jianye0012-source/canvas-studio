@@ -187,3 +187,41 @@ test('open-weight and LoRA endpoints are left out of the list', async () => {
   assert.ok(ids.includes('seedream-v5.5/image-to-image'))
   assert.ok(!ids.some((i) => /lora|z-image|\bflux|krea/i.test(i)), '开源权重与 LoRA 工作流不进列表')
 })
+
+test('every shipped model gets the required fields its docs list', async () => {
+  // 必填字段分三类：画布会发的、目录里带默认值的、以及由连入素材提供的媒体字段
+  const required: Record<string, string[]> = JSON.parse(
+    await import('node:fs/promises').then((fs) => fs.readFile(new URL('./runninghub-required.json', import.meta.url), 'utf8')),
+  )
+  const SENT = new Set(['prompt', 'width', 'height', 'aspectRatio', 'ratio', 'size', 'duration', 'resolution',
+    'imageUrl', 'imageUrls', 'firstImageUrl', 'lastImageUrl', 'videoUrl', 'videoUrls', 'audioUrl', 'audioUrls',
+    'negativePrompt', 'seed', 'generateAudio', 'sound', 'background', 'outputFormat', 'text', 'voiceId', 'speed'])
+  const media = /(Url|Urls|image|video|audio)$/i
+
+  const gaps: string[] = []
+  for (const [path, reqs] of Object.entries(required)) {
+    const spec = specOf(path)
+    for (const r of reqs) {
+      if (SENT.has(r) || media.test(r)) continue
+      if (spec.fix && r in spec.fix) continue
+      if (spec.alttext === r) continue            // 提示词的另一种拼法
+      if (spec.needs?.includes(r)) continue       // 只有用户知道的值，调用前会提示填
+      gaps.push(`${path} 缺 ${r}`)
+    }
+  }
+  assert.deepEqual(gaps, [], `这些端点的必填字段没人提供：\n${gaps.slice(0, 20).join('\n')}`)
+})
+
+test('a value only the user has is asked for before a call is spent', async (t) => {
+  const calls = server(t, { 'bytedance/doubao-seed-icl-2.0': [{ taskId: 'X', status: 'SUCCESS', results: [{ url: 'https://c/a.mp3' }] }] })
+
+  await assert.rejects(
+    runninghub.speech!(conn(), 'bytedance/doubao-seed-icl-2.0', { text: '你好' } as never, run()),
+    /还需要 speaker/,
+  )
+  assert.equal(calls.length, 0, '不该白跑一次请求')
+
+  // 在「额外参数」里填上就能过
+  await runninghub.speech!(conn({ params: { speaker: 'S_abc' } }), 'bytedance/doubao-seed-icl-2.0', { text: '你好' } as never, run())
+  assert.equal(calls[0].body.speaker, 'S_abc')
+})

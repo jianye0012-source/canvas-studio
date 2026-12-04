@@ -31,7 +31,14 @@ interface Spec {
   neg?: number
   seed?: number
   snd?: 'generateAudio' | 'sound'
-  req?: string[]
+  /** required fields the canvas has no notion of, with the default its docs give (kling's `mode`, hitem3d's `requestType`…) */
+  fix?: Record<string, unknown>
+  /** required media fields spelled some other way (`firstFrameUrl`, `frontImageUrl`…) */
+  altimg?: string[]
+  /** the prompt field under another name (`text_prompt`) */
+  alttext?: string
+  /** required values only the user has, such as the id of a voice they trained; supplied through 额外参数 */
+  needs?: string[]
 }
 
 const SPECS = CATALOG as unknown as Record<string, Spec>
@@ -129,13 +136,19 @@ interface TaskReply { taskId?: string; status?: string; errorCode?: string; erro
 const DONE = new Set(['SUCCESS', 'FAILED', 'CANCELED', 'CANCELLED', 'TIMEOUT', 'ERROR'])
 
 async function runTask(c: Conn, model: string, body: Record<string, unknown>, run: RunCtl, note: string) {
+  const spec = specOf(model)
+  if (spec.alttext && body.prompt !== undefined) body[spec.alttext] = body.prompt
   const base = trimBase(c.baseUrl)
   const path = String(model).replace(/^\/+/, '')
   const extra = (c.options.params ?? c.options.extra) as Record<string, unknown> | undefined
+  const full = { ...body, ...(extra && typeof extra === 'object' ? extra : {}) }
+  // values only the user has (a voice id they trained) can only come from 额外参数; say so before spending a call
+  const missing = (spec.needs ?? []).filter((k) => full[k] === undefined)
+  if (missing.length) throw new ApiError(`这个模型还需要 ${missing.join('、')}，请在模型的「额外参数」里填上`)
   const started = await requestJson<TaskReply>(`${base}/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headersOf(c) },
-    body: JSON.stringify({ ...body, ...(extra && typeof extra === 'object' ? extra : {}) }),
+    body: JSON.stringify(full),
     signal: run.signal,
     timeout: 120_000,
   })
@@ -192,19 +205,19 @@ export const runninghub: Protocol = {
 
   async image(c, model, req: ImageRequest, run) {
     const spec = specOf(model)
-    const body: Record<string, unknown> = { prompt: req.prompt }
+    const body: Record<string, unknown> = { ...spec.fix, prompt: req.prompt }
     // sending `resolution` makes these endpoints ignore width/height, which would throw the canvas ratio away
     putShape(body, spec, req.width, req.height)
     if (spec.neg && req.negative) body.negativePrompt = req.negative
     if (spec.seed && req.seed !== undefined && req.seed >= 0) body.seed = req.seed
     if (req.background === 'transparent') { body.background = 'transparent'; body.outputFormat = 'png' }
-    await putMedia(c, body, spec.img, req.images)
+    await putMedia(c, body, spec.img ?? spec.altimg?.[0], req.images)
     return runTask(c, model, body, run, '出图中')
   },
 
   async video(c, model, req: VideoRequest, run) {
     const spec = specOf(model)
-    const body: Record<string, unknown> = { prompt: req.prompt }
+    const body: Record<string, unknown> = { ...spec.fix, prompt: req.prompt }
     if (spec.dur) body.duration = String(Math.round(req.seconds))
     putShape(body, spec, req.width, req.height)
     if (spec.res?.length && req.resolution) {
@@ -220,7 +233,7 @@ export const runninghub: Protocol = {
       await putMedia(c, body, spec.img, [req.images[0]])
       await putMedia(c, body, spec.last, [req.images[req.images.length - 1]])
     } else {
-      await putMedia(c, body, spec.img, req.images)
+      await putMedia(c, body, spec.img ?? spec.altimg?.[0], req.images)
     }
     await putMedia(c, body, spec.vid, req.videos)
     await putMedia(c, body, spec.aud, req.audios)
@@ -228,7 +241,8 @@ export const runninghub: Protocol = {
   },
 
   async speech(c, model, req: SpeechRequest, run) {
-    const body: Record<string, unknown> = { text: req.text, prompt: req.text }
+    const spec = specOf(model)
+    const body: Record<string, unknown> = { ...spec.fix, text: req.text, prompt: req.text }
     if (req.voice) body.voiceId = req.voice
     if (req.speed !== undefined) body.speed = req.speed
     return runTask(c, model, body, run, '合成中')
