@@ -1,27 +1,64 @@
-import { ApiError, poll, request, requestJson, trimBase, type Conn, type ImageRequest, type MediaIn, type Protocol, type RunCtl, type SpeechRequest, type VideoRequest } from '../protocol'
+import { ApiError, poll, requestJson, trimBase, type Conn, type ImageRequest, type MediaIn, type Protocol, type RunCtl, type SpeechRequest, type VideoRequest } from '../protocol'
+import CATALOG from './runninghub-models.json'
 import type { FetchedModel, ModelKind } from '../types'
 
 /**
  * RunningHub 模型 API: every model is its own endpoint under /openapi/v2, so the model id *is* the path
- * ("seedream-v4.7/text-to-image", "rhart-video/sparkvideo-2.0-fast/multimodal-video"). Calls are asynchronous —
- * post the parameters, get a taskId back, then poll /openapi/v2/query until the task finishes.
+ * ("seedream-v5.5/image-to-image", "kling-video-o1/image-to-video"). Calls are asynchronous — post the
+ * parameters, get a taskId, then poll /openapi/v2/query.
  *
- * Its endpoints only take pictures as URLs, so local media goes through /openapi/v2/media/upload/binary first;
- * those links last about a day, which outlives any single generation.
+ * Its endpoints do not agree on field names: a picture goes in as `imageUrl`, `imageUrls` or `firstImageUrl`,
+ * and the shape as `aspectRatio`, `ratio`, `size` or plain width/height — the spelling differs between models
+ * of the same vendor. runninghub-models.json, generated from their API docs, says which spelling each endpoint
+ * wants; a model that is not in it (a new one, or one added by hand) falls back to the commonest names.
  *
- * The parameters differ per model (width/height here, resolution/duration there). We send the ones the canvas
- * knows and the model's own "额外参数" on top, so a model with unusual fields works without a code change.
+ * Endpoints only take media as URLs, so local files go through /media/upload/binary first; those links last
+ * about a day, which outlives any one generation.
  */
-const PRESETS: FetchedModel[] = [
-  { id: 'seedream-v5-pro/text-to-image', label: 'Seedream v5 Pro 文生图', kinds: ['image'] },
-  { id: 'seedream-v5-pro/image-to-image', label: 'Seedream v5 Pro 图生图', kinds: ['image', 'image-edit'] },
-  { id: 'seedream-v5-flash/text-to-image', label: 'Seedream v5 Flash 文生图', kinds: ['image'] },
-  { id: 'seedream-v5-flash/image-to-image', label: 'Seedream v5 Flash 图生图', kinds: ['image', 'image-edit'] },
-  { id: 'seedream-v4.7/text-to-image', label: 'Seedream v4.7 文生图', kinds: ['image'] },
-  { id: 'seedream-v4.7/image-to-image', label: 'Seedream v4.7 图生图', kinds: ['image', 'image-edit'] },
-  { id: 'z-image/turbo', label: 'Z-Image Turbo 文生图', kinds: ['image'] },
-  { id: 'rhart-video/sparkvideo-2.0-fast/multimodal-video', label: 'Seedance 2.0 Fast 多模态视频', kinds: ['video'] },
-]
+interface Spec {
+  /** display name */
+  n: string
+  k: 'image' | 'video' | 'speech' | 'music' | '3d' | 'other'
+  /** the field a picture goes in */
+  img?: 'imageUrl' | 'imageUrls' | 'firstImageUrl'
+  last?: 'lastImageUrl'
+  vid?: 'videoUrl' | 'videoUrls'
+  aud?: 'audioUrl' | 'audioUrls'
+  /** how the shape is asked for */
+  ar?: 'aspectRatio' | 'ratio' | 'size' | 'wh'
+  dur?: number
+  res?: string[]
+  neg?: number
+  seed?: number
+  snd?: 'generateAudio' | 'sound'
+  req?: string[]
+}
+
+const SPECS = CATALOG as unknown as Record<string, Spec>
+
+const KINDS: Record<Spec['k'], ModelKind[]> = {
+  image: ['image'], video: ['video'], speech: ['speech'], music: ['music'], '3d': ['image'], other: ['image'],
+}
+
+/** What an endpoint does and which fields it wants; guessed from the path when it is not in the catalog. */
+export function specOf(path: string): Spec {
+  const known = SPECS[path.replace(/^\/+/, '')]
+  if (known) return known
+  const p = path.toLowerCase()
+  const video = /to-video|video-edit|video-extend|-video\b|video\//.test(p)
+  const k: Spec['k'] = video ? 'video' : /to-audio|speech|tts|voice/.test(p) ? 'speech' : /music|song/.test(p) ? 'music' : 'image'
+  return { n: path, k, img: 'imageUrls', ...(video ? { ar: 'aspectRatio' as const, dur: 1 } : { ar: 'wh' as const }) }
+}
+
+export function kindsOfPath(path: string): ModelKind[] {
+  const spec = specOf(path)
+  const kinds = [...KINDS[spec.k]]
+  // an endpoint that takes a picture and returns one is also an editor
+  if (spec.k === 'image' && spec.img) kinds.push('image-edit')
+  return kinds
+}
+
+const MODELS: FetchedModel[] = Object.entries(SPECS).map(([id, s]) => ({ id, label: `${s.n}（${id}）`, kinds: kindsOfPath(id) }))
 
 const headersOf = (c: Conn) => {
   const key = c.secret.apiKey
@@ -29,34 +66,18 @@ const headersOf = (c: Conn) => {
   return { Authorization: `Bearer ${key}`, ...c.headers }
 }
 
-/** What a model endpoint does, from its path: "…/text-to-image" makes pictures, "…-video" makes video. */
-export function kindsOfPath(path: string): ModelKind[] {
-  const p = path.toLowerCase()
-  if (/(text|image|video|audio)-to-3d|tripo|hitem3d|miora-3d|hunyuan.*3d/.test(p)) return ['image']
-  if (/to-video|video-edit|multimodal-video|-video\b|video\//.test(p)) return ['video']
-  if (/to-audio|speech|tts|voice-clone|音/.test(p)) return ['speech']
-  if (/music|song|mureka/.test(p)) return ['music']
-  if (/image-to-image|edit|upscale|超清|repaint/.test(p)) return ['image', 'image-edit']
-  if (/to-image|image/.test(p)) return ['image']
-  return ['image']
-}
-
-
 /** Picture sizes RunningHub accepts: each side 240–11520, the area 0.92–8.29 MP, the ratio within 1/16–16. */
 const SIDE = [240, 11520] as const
 const AREA = [921_600, 8_294_400] as const
 
 export function fitSize(w: number, h: number): [number, number] {
-  let ratio = Math.min(16, Math.max(1 / 16, (w || 1024) / (h || 1024)))
+  const ratio = Math.min(16, Math.max(1 / 16, (w || 1024) / (h || 1024)))
   let height = Math.sqrt((w * h || AREA[0]) / ratio)
   let width = height * ratio
   const area = width * height
   const scale = area < AREA[0] ? Math.sqrt(AREA[0] / area) : area > AREA[1] ? Math.sqrt(AREA[1] / area) : 1
-  width = Math.round(width * scale)
-  height = Math.round(height * scale)
-  // a very long side can still fall outside the per-side range; pulling it back changes the ratio slightly
-  width = Math.min(SIDE[1], Math.max(SIDE[0], width))
-  height = Math.min(SIDE[1], Math.max(SIDE[0], height))
+  width = Math.min(SIDE[1], Math.max(SIDE[0], Math.round(width * scale)))
+  height = Math.min(SIDE[1], Math.max(SIDE[0], Math.round(height * scale)))
   if (width * height > AREA[1]) {
     const back = Math.sqrt(AREA[1] / (width * height))
     width = Math.max(SIDE[0], Math.floor(width * back))
@@ -68,6 +89,17 @@ export function fitSize(w: number, h: number): [number, number] {
     height = Math.min(SIDE[1], Math.ceil(height * up))
   }
   return [width, height]
+}
+
+const RATIOS = ['21:9', '16:9', '4:3', '3:2', '1:1', '2:3', '3:4', '9:16'] as const
+
+/** The listed ratio closest to the canvas node's shape. */
+export function nearestRatioOf(w: number, h: number): string {
+  const want = (w || 1) / (h || 1)
+  return RATIOS.reduce((best, r) => {
+    const [a, b] = r.split(':').map(Number)
+    return Math.abs(a / b - want) < Math.abs(Number(best.split(':')[0]) / Number(best.split(':')[1]) - want) ? r : best
+  }, '1:1' as string)
 }
 
 /** A URL RunningHub can fetch: an http one is passed through, local media is uploaded first. */
@@ -85,11 +117,17 @@ async function mediaUrl(c: Conn, m: MediaIn): Promise<string> {
   return out.data.download_url
 }
 
+/** Puts the media into whichever field this endpoint named, one URL or a list as it asks. */
+async function putMedia(c: Conn, body: Record<string, unknown>, field: string | undefined, items: MediaIn[]) {
+  if (!field || !items.length) return
+  const urls = await Promise.all(items.map((m) => mediaUrl(c, m)))
+  body[field] = field.endsWith('Urls') ? urls : urls[0]
+}
+
 interface TaskReply { taskId?: string; status?: string; errorCode?: string; errorMessage?: string; results?: { url?: string; outputType?: string; text?: string }[] | null }
 
 const DONE = new Set(['SUCCESS', 'FAILED', 'CANCELED', 'CANCELLED', 'TIMEOUT', 'ERROR'])
 
-/** Posts the parameters to the model's own endpoint, waits for the task, and returns its files. */
 async function runTask(c: Conn, model: string, body: Record<string, unknown>, run: RunCtl, note: string) {
   const base = trimBase(c.baseUrl)
   const path = String(model).replace(/^\/+/, '')
@@ -125,38 +163,67 @@ async function runTask(c: Conn, model: string, body: Record<string, unknown>, ru
   return { files, ...(text ? { text } : {}) }
 }
 
+/** Writes the shape into the field this endpoint uses for it. */
+function putShape(body: Record<string, unknown>, spec: Spec, w: number, h: number) {
+  if (spec.ar === 'wh') {
+    const [width, height] = fitSize(w, h)
+    body.width = width
+    body.height = height
+  } else if (spec.ar === 'aspectRatio' || spec.ar === 'ratio') {
+    body[spec.ar] = nearestRatioOf(w, h)
+  } else if (spec.ar === 'size') {
+    const [width, height] = fitSize(w, h)
+    body.size = `${width}x${height}`
+  }
+}
+
 export const runninghub: Protocol = {
   id: 'runninghub',
   label: 'RunningHub 模型 API',
   defaultBaseUrl: 'https://www.runninghub.cn/openapi/v2',
   baseHint: '模型 API 填到 /openapi/v2 为止。它的 LLM 接口是另一套，用「OpenAI 兼容」协议加 https://llm.runninghub.cn/v1',
   keyFields: ['apiKey'],
-  presets: PRESETS,
+  presets: MODELS,
 
-  /** It has no model-list endpoint: the model id is the endpoint path, copied from its API docs. */
+  /** It has no model-list endpoint; the list ships with the app, taken from its API docs. */
   async listModels() {
-    return PRESETS
+    return MODELS
   },
 
   async image(c, model, req: ImageRequest, run) {
-    // its picture endpoints ignore width/height as soon as `resolution` is sent, so the canvas ratio is kept by
-    // sending the size only; a model that wants `resolution` instead takes it from 额外参数
-    const [width, height] = fitSize(req.width, req.height)
-    const body: Record<string, unknown> = { prompt: req.prompt, width, height }
+    const spec = specOf(model)
+    const body: Record<string, unknown> = { prompt: req.prompt }
+    // sending `resolution` makes these endpoints ignore width/height, which would throw the canvas ratio away
+    putShape(body, spec, req.width, req.height)
+    if (spec.neg && req.negative) body.negativePrompt = req.negative
+    if (spec.seed && req.seed !== undefined && req.seed >= 0) body.seed = req.seed
     if (req.background === 'transparent') { body.background = 'transparent'; body.outputFormat = 'png' }
-    if (req.images.length) body.imageUrls = await Promise.all(req.images.map((m) => mediaUrl(c, m)))
+    await putMedia(c, body, spec.img, req.images)
     return runTask(c, model, body, run, '出图中')
   },
 
   async video(c, model, req: VideoRequest, run) {
-    const body: Record<string, unknown> = { prompt: req.prompt, duration: String(Math.round(req.seconds)) }
-    if (req.resolution) body.resolution = req.resolution.toLowerCase() // video endpoints spell these 480p/720p/2k
-    if (req.ratio) body.ratio = req.ratio
-    if (req.seed !== undefined && req.seed >= 0) body.seed = req.seed
-    if (req.sound !== undefined) body.generateAudio = req.sound
-    if (req.images.length) body.imageUrls = await Promise.all(req.images.map((m) => mediaUrl(c, m)))
-    if (req.videos.length) body.videoUrls = await Promise.all(req.videos.map((m) => mediaUrl(c, m)))
-    if (req.audios.length) body.audioUrls = await Promise.all(req.audios.map((m) => mediaUrl(c, m)))
+    const spec = specOf(model)
+    const body: Record<string, unknown> = { prompt: req.prompt }
+    if (spec.dur) body.duration = String(Math.round(req.seconds))
+    putShape(body, spec, req.width, req.height)
+    if (spec.res?.length && req.resolution) {
+      const want = req.resolution.toLowerCase()
+      const hit = spec.res.find((r) => r.toLowerCase() === want)
+      if (hit) body.resolution = hit
+    }
+    if (spec.neg && req.negative) body.negativePrompt = req.negative
+    if (spec.seed && req.seed !== undefined && req.seed >= 0) body.seed = req.seed
+    if (spec.snd && req.sound !== undefined) body[spec.snd] = req.sound
+    // first/last frame endpoints take one picture each, the rest take the list
+    if (spec.last && req.images.length > 1) {
+      await putMedia(c, body, spec.img, [req.images[0]])
+      await putMedia(c, body, spec.last, [req.images[req.images.length - 1]])
+    } else {
+      await putMedia(c, body, spec.img, req.images)
+    }
+    await putMedia(c, body, spec.vid, req.videos)
+    await putMedia(c, body, spec.aud, req.audios)
     return runTask(c, model, body, run, '出片中')
   },
 
@@ -167,6 +234,3 @@ export const runninghub: Protocol = {
     return runTask(c, model, body, run, '合成中')
   },
 }
-
-/** Kept out of the protocol object so the upload helper can be exercised on its own. */
-export const __test = { mediaUrl, kindsOfPath, request }

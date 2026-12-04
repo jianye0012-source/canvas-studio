@@ -1,5 +1,10 @@
 # 更新记录
 
+## 2.14.0
+
+- RunningHub 渠道内置了 402 个商用模型（可灵、即梦 Seedream、海螺、Vidu、Seedance、万相、Tripo 3D 等），点「测试并拉取模型」就能全部列出来，不用再手填接口路径。开源权重和 LoRA 工作流类的模型没有收录。
+- 修复大部分 RunningHub 模型调用失败：它各个模型的字段名并不统一，传图有 imageUrl / imageUrls / firstImageUrl 三种写法，画面比例有 aspectRatio / ratio / size / 宽高四种，同一厂商内部都不一致。现在每个模型按它自己文档里的字段名来发，首尾帧类模型也会自动拆成首帧和尾帧。
+
 ## 2.13.1
 
 - 修复 RunningHub 出图比例不对：它的生图接口只要收到 resolution 就会忽略宽高，导致画布上选的 16:9 等比例失效。现在只发宽高，比例按画布设置来。

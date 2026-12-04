@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import type { Conn, ImageRequest, MediaIn, RunCtl, VideoRequest } from '../protocol'
-import { fitSize, kindsOfPath, runninghub } from './runninghub'
+import { fitSize, kindsOfPath, runninghub, specOf } from './runninghub'
 
 const conn = (options: Record<string, unknown> = {}): Conn => ({
   baseUrl: 'https://www.runninghub.cn/openapi/v2',
@@ -73,16 +73,16 @@ test('local pictures are uploaded first, http ones are passed through', async (t
 
 test('a failed task reports the provider message', async (t) => {
   server(t, {
-    'z-image/turbo': [{ taskId: 'T3', status: 'RUNNING' }],
+    'seedream-v5-flash/text-to-image': [{ taskId: 'T3', status: 'RUNNING' }],
     '/query': [{ taskId: 'T3', status: 'FAILED', errorCode: '1000', errorMessage: '内容不合规' }],
   })
 
-  await assert.rejects(runninghub.image!(conn(), 'z-image/turbo', imageReq(), run()), /内容不合规/)
+  await assert.rejects(runninghub.image!(conn(), 'seedream-v5-flash/text-to-image', imageReq(), run()), /内容不合规/)
 })
 
 test('a reply without a taskId points at the model path', async (t) => {
-  server(t, { 'bad/path': [{ errorMessage: '' }] })
-  await assert.rejects(runninghub.image!(conn(), 'bad/path', imageReq(), run()), /taskId|模型路径/)
+  server(t, { 'made-up/path': [{ errorMessage: '' }] })
+  await assert.rejects(runninghub.image!(conn(), 'made-up/path', imageReq(), run()), /taskId|模型路径/)
 })
 
 test("a model's extra parameters ride along with the known ones", async (t) => {
@@ -108,7 +108,7 @@ test('the endpoint path says what a model does', () => {
 test('a missing key is refused before any request', async (t) => {
   server(t, {})
   await assert.rejects(
-    runninghub.image!({ ...conn(), secret: {} }, 'z-image/turbo', imageReq(), run()),
+    runninghub.image!({ ...conn(), secret: {} }, 'seedream-v5-flash/text-to-image', imageReq(), run()),
     /企业级-共享 Key|API Key/,
   )
 })
@@ -130,8 +130,8 @@ test('the canvas ratio survives: size is sent, resolution is not', async (t) => 
 })
 
 test('a transparent background asks for png', async (t) => {
-  const calls = server(t, { 'z-image/turbo': [{ taskId: 'T6', status: 'SUCCESS', results: [{ url: 'https://c/o.png', outputType: 'png' }] }] })
-  await runninghub.image!(conn(), 'z-image/turbo', imageReq({ background: 'transparent' }), run())
+  const calls = server(t, { 'seedream-v5-flash/text-to-image': [{ taskId: 'T6', status: 'SUCCESS', results: [{ url: 'https://c/o.png', outputType: 'png' }] }] })
+  await runninghub.image!(conn(), 'seedream-v5-flash/text-to-image', imageReq({ background: 'transparent' }), run())
   assert.equal(calls[0].body.background, 'transparent')
   assert.equal(calls[0].body.outputFormat, 'png')
 })
@@ -144,4 +144,46 @@ test('sizes are pulled into the range RunningHub accepts', () => {
   }
   const [w16, h16] = fitSize(1920, 1080)
   assert.ok(Math.abs(w16 / h16 - 16 / 9) < 0.02, '常见比例不该被改掉')
+})
+
+test('each endpoint gets the field names its own docs use', async (t) => {
+  // 可灵图生视频要 firstImageUrl + aspectRatio，seedream 图生图要 imageUrls + width/height
+  const calls = server(t, {
+    'kling-video-o1/image-to-video': [{ taskId: 'K1', status: 'SUCCESS', results: [{ url: 'https://c/v.mp4', outputType: 'mp4' }] }],
+    '/media/upload/binary': [{ code: 0, data: { download_url: 'https://cos.example/in.png' } }],
+  })
+
+  const req = { prompt: '走路', mode: 'i2v', images: [local()], videos: [], audios: [], width: 1080, height: 1920, seconds: 5 } as unknown as VideoRequest
+  await runninghub.video!(conn(), 'kling-video-o1/image-to-video', req, run())
+
+  const body = calls.find((c) => c.url.endsWith('image-to-video'))!.body
+  assert.equal(body.firstImageUrl, 'https://cos.example/in.png', '可灵用单数 firstImageUrl')
+  assert.equal(body.imageUrls, undefined, '不该发 imageUrls')
+  assert.equal(body.aspectRatio, '9:16', '可灵用 aspectRatio，且要贴近画布比例')
+  assert.equal(body.ratio, undefined)
+})
+
+test('the catalog knows what the shipped models are', () => {
+  const seedream = specOf('seedream-v5.5/image-to-image')
+  assert.equal(seedream.img, 'imageUrls')
+  assert.equal(seedream.ar, 'wh')
+
+  const kling = specOf('kling-video-o1/image-to-video')
+  assert.equal(kling.img, 'firstImageUrl')
+  assert.equal(kling.ar, 'aspectRatio')
+
+  // 目录里没有的路径仍能用，退回最常见的写法
+  const unknown = specOf('brand-new/image-to-video')
+  assert.equal(unknown.k, 'video')
+  assert.equal(unknown.ar, 'aspectRatio')
+
+  assert.deepEqual(kindsOfPath('seedream-v5.5/image-to-image'), ['image', 'image-edit'])
+  assert.deepEqual(kindsOfPath('kling-video-o1/image-to-video'), ['video'])
+})
+
+test('open-weight and LoRA endpoints are left out of the list', async () => {
+  const ids = (await runninghub.listModels({} as never)).map((m) => m.id)
+  assert.ok(ids.length > 300, '目录应覆盖几百个模型')
+  assert.ok(ids.includes('seedream-v5.5/image-to-image'))
+  assert.ok(!ids.some((i) => /lora|z-image|\bflux|krea/i.test(i)), '开源权重与 LoRA 工作流不进列表')
 })
