@@ -10,13 +10,14 @@ import { kling } from './protocols/kling'
 import { minimax } from './protocols/minimax'
 import { fal } from './protocols/fal'
 import { openai } from './protocols/openai'
+import { runninghub } from './protocols/runninghub'
 import type { Conn, Protocol } from './protocol'
 import {
   MODEL_KINDS, REF_SEP, SLOT_KINDS, refOf, splitRef,
   type Channel, type ChannelModel, type ChannelSecret, type ChannelView, type DefaultSlot, type FetchedModel, type ModelKind, type ModelRef, type ProtocolId,
 } from './types'
 
-export const PROTOCOLS: Record<ProtocolId, Protocol> = { openai, anthropic, gemini, ark, dashscope, kling, minimax, fal }
+export const PROTOCOLS: Record<ProtocolId, Protocol> = { openai, anthropic, gemini, ark, dashscope, kling, minimax, fal, runninghub }
 
 export const protocolOf = (id: string): Protocol => {
   const p = PROTOCOLS[id as ProtocolId]
@@ -85,7 +86,7 @@ export class ChannelStore {
       baseUrl: String(input.baseUrl || protocol.defaultBaseUrl).trim(),
       enabled: input.enabled !== false,
       headers: input.headers ?? {},
-      models: normalizeModels(input.models ?? []),
+      models: normalizeModels(input.models ?? [], protocol.id),
       note: input.note ?? '',
     }
     this.save(ch, cleanSecret(input.secret ?? {}))
@@ -103,7 +104,7 @@ export class ChannelStore {
     if (patch.enabled !== undefined) ch.enabled = !!patch.enabled
     if (patch.headers !== undefined) ch.headers = patch.headers
     if (patch.note !== undefined) ch.note = patch.note
-    if (patch.models !== undefined) ch.models = normalizeModels(patch.models)
+    if (patch.models !== undefined) ch.models = normalizeModels(patch.models, ch.protocol)
     // an empty secret field keeps the stored one; only filled fields replace it
     const secret = patch.secret ? { ...cur.secret, ...cleanSecret(patch.secret) } : undefined
     this.save(ch, secret)
@@ -239,14 +240,14 @@ function cleanSecret(s: ChannelSecret): ChannelSecret {
   return out
 }
 
-function normalizeModels(list: unknown[]): ChannelModel[] {
+function normalizeModels(list: unknown[], protocol?: ProtocolId): ChannelModel[] {
   const seen = new Set<string>()
   const out: ChannelModel[] = []
   for (const raw of list as Partial<ChannelModel>[]) {
     const id = String(raw?.id ?? '').trim()
     if (!id || seen.has(id)) continue
     seen.add(id)
-    const kinds = (Array.isArray(raw.kinds) ? raw.kinds : inferKinds(id)).filter((k): k is ModelKind => MODEL_KINDS.includes(k as ModelKind))
+    const kinds = (Array.isArray(raw.kinds) ? raw.kinds : inferKinds(id, protocol)).filter((k): k is ModelKind => MODEL_KINDS.includes(k as ModelKind))
     out.push({ id, label: raw.label ? String(raw.label) : undefined, kinds: kinds.length ? kinds : ['text'], enabled: raw.enabled !== false, source: raw.source ?? 'manual', ...(raw.options ? { options: raw.options } : {}) })
   }
   return out

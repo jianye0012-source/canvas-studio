@@ -3,7 +3,7 @@ export type ModelKind = 'text' | 'vision' | 'image' | 'image-edit' | 'video' | '
 
 export const MODEL_KINDS: ModelKind[] = ['text', 'vision', 'image', 'image-edit', 'video', 'speech', 'music', 'sfx', 'transcribe', 'depth', 'embedding']
 
-export type ProtocolId = 'openai' | 'anthropic' | 'gemini' | 'ark' | 'dashscope' | 'kling' | 'minimax' | 'fal'
+export type ProtocolId = 'openai' | 'anthropic' | 'gemini' | 'ark' | 'dashscope' | 'kling' | 'minimax' | 'fal' | 'runninghub'
 
 export interface ChannelModel {
   /** the model id the provider expects */

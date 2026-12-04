@@ -134,7 +134,8 @@ function ChannelEditor({ draft: start, protocols, saved, onClose }: { draft: Dra
   const addManual = () => {
     const id = manual.trim()
     if (!id || d.models.some((m) => m.id === id)) return
-    set({ models: [...d.models, { id, kinds: ['text'], enabled: true, source: 'manual' }] })
+    // no kinds: the server infers them from the id, which for RunningHub is the endpoint path
+    set({ models: [...d.models, { id, enabled: true, source: 'manual' } as ChannelModel] })
     setManual('')
   }
   const keyed = !!saved?.hasKey

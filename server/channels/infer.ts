@@ -1,3 +1,4 @@
+import { kindsOfPath } from './protocols/runninghub'
 import type { ModelKind, ProtocolId } from './types'
 
 const IMAGE = /(gpt-image|dall-?e|imagen|seedream|seededit|flux|sdxl|stable-?diffusion|\bsd3|kolors|qwen-image|wanx|wan[\d.]*-t2i|t2i|text2image|jimeng|midjourney|\bmj[-_]|ideogram|recraft|hidream|cogview|kling-image|kolors|image-preview|-image\b|image-\d|nano-?banana|hunyuan-image|z-image|janus)/i
@@ -13,6 +14,8 @@ const VISION = /(vision|-vl|vl-|\bvl\b|gpt-4o|gpt-4\.1|gpt-5|o[134](-|$)|claude|
 
 /** A first guess at what a model is for, from its id. The user corrects it in the channel's model list. */
 export function inferKinds(id: string, protocol?: ProtocolId): ModelKind[] {
+  // RunningHub model ids are endpoint paths ("seedream-v4.7/image-to-image"), so the path says what they do
+  if (protocol === 'runninghub') return kindsOfPath(id)
   const name = id.toLowerCase()
   if (EMBED.test(name)) return ['embedding']
   if (DEPTH.test(name) && !/flux|lora|controlnet/.test(name)) return ['depth']
