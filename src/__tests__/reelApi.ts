@@ -51,7 +51,7 @@ export function serveReel(seed: Partial<Reel> = {}): Reel {
       reel.folders = reel.folders.filter((f) => f.id !== id).map((f) => (f.parent === id ? { ...f, parent: row.parent, root: row.root } : f))
       return Response.json({ ok: true })
     }
-    const item = /^\/api\/comfyreel\/(subjects|palettes|camera-moves|materials|prompt-presets|opening-presets|templates)(?:\/([^/]+))?$/.exec(url.pathname)
+    const item = /^\/api\/comfyreel\/(subjects|palettes|camera-moves|materials|prompt-presets|opening-presets|templates|asset-folders)(?:\/([^/]+))?$/.exec(url.pathname)
     if (item) {
       const list = reel.items[item[1]] ??= []
       if (method === 'POST') {

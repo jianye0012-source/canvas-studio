@@ -470,7 +470,7 @@
   "d3t.mp4Unsupported": "当前浏览器不支持导出 MP4，请使用最新版 Chrome 或 Edge",
   "d3t.exportDone": "动画视频已添加到画布",
   "d3t.exportFailed": "导出视频失败，请重试",
-  "d3t.recordFailed": "动画视频编码失败，请看 ComfyUI 后台的报错后重试",
+  "d3t.recordFailed": "动画视频编码失败：当前浏览器不支持视频编码，请换用 Chrome 或 Edge 后重试",
   "d3t.uploadFailed": "动画视频上传失败",
   "d3t.nodeFailed": "视频已上传，但没能在画布上建出节点",
   "d3t.penHint": "在地面上点击添加锚点，拖动调整手柄，按 Enter 完成，Esc 取消",

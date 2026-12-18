@@ -341,11 +341,13 @@ export function assetPrompt(kind: AssetKind, a: Asset, style: string): string {
 
 function placeAssetNode(node: NodeOf<'script'>, kind: AssetKind, a: Asset, outputs: string[] = [], subject?: SubjectLink): string {
   const { addNode, link } = useReel.getState()
+  const setup = assetSetup()
   const id = addNode('image', rightOf(node), {
     name: a.name,
     prompt: assetPrompt(kind, a, node.data.script?.style ?? ''),
     scriptRef: assetRef(node.id, a.id),
-    settings: assetSettings(assetSetup()),
+    settings: assetSettings(setup),
+    model: setup.model,
     outputs,
     subject,
   })

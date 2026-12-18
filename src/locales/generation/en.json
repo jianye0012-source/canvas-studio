@@ -214,7 +214,6 @@
   "autolink.one": "link {0}",
   "autolink.all": "link all {0}",
   "models.notInstalled": "Not installed · {0}",
-  "models.needsRequirements": "Run pip install -r ComfyReel/requirements.txt in ComfyUI's Python environment, then restart ComfyUI",
   "models.checking": "Checking…",
   "refs.unsupported": "The current model does not support this asset as a reference",
   "refs.loop": "Cannot connect",

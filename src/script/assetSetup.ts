@@ -13,8 +13,8 @@ const nearest = (list: string[], to: number) => list.reduce((a, b) => (Math.abs(
 
 export function assetSetup(model?: string): AssetSetup {
   const ids = assetModels().map((m) => m.id)
-  const usual = modelsFor('image').find((m) => m.id === lastUse('image').model)?.id ?? modelsFor('image')[0].id
-  return { model: model ?? (ids.includes(usual) ? usual : ids[0]), ratio: nearest(ASSET_RATIOS, 2), quality: 'standard', resolution: '2K' }
+  const usual = modelsFor('image').find((m) => m.id === lastUse('image').model)?.id ?? modelsFor('image')[0]?.id ?? ''
+  return { model: model ?? (ids.includes(usual) ? usual : ids[0] ?? ''), ratio: nearest(ASSET_RATIOS, 2), quality: 'standard', resolution: '2K' }
 }
 
 export const assetSettings = (s: AssetSetup) => ({ ratio: s.ratio, quality: s.quality, resolution: s.resolution, count: 1 })

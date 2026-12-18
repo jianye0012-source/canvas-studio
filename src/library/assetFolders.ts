@@ -1,12 +1,10 @@
 import { create } from 'zustand'
 
-import { call, send } from '../platform/gateway/api'
-import { readPref, writePref } from '../platform/gateway/userStore'
-import { addSubject, loadSubjects, updateSubjects, useLibrary, type Subject, type SubjectKind } from './library'
+import { listItems, readPref, syncItems, writePref } from '../platform/gateway/userStore'
+import { shortId } from '../platform/id'
+import { addSubject, updateSubjects, useLibrary, type Subject, type SubjectKind } from './library'
 
 interface Folder { id: string; name: string; parent?: string }
-
-interface Row { id: string; name: string; root: string | null; parent: string | null }
 
 interface Store { folders: Folder[]; tags: string[] }
 
@@ -14,23 +12,19 @@ export const KIND_FOLDERS: SubjectKind[] = ['character', 'scene', 'prop', 'effec
 
 export const useFolders = create<Store>(() => ({ folders: [], tags: [] }))
 
-const isKind = (id: string | undefined): id is SubjectKind => KIND_FOLDERS.includes(id as SubjectKind)
-
-const folderOf = (row: Row): Folder => ({ id: row.id, name: row.name, parent: row.parent ?? row.root ?? undefined })
-
-const placeOf = (parent: string | undefined) => (isKind(parent) ? { root: parent, parent: null } : { root: null, parent: parent ?? null })
-
-const listFolders = async () => ((await call<{ folders: Row[] }>('/comfyreel/folders?scope=subjects'))?.folders ?? []).map(folderOf)
-
 export async function loadFolders() {
-  const [folders, tags] = await Promise.all([listFolders(), readPref<string[]>('asset-tags', [])])
+  const [folders, tags] = await Promise.all([listItems<Folder>('asset-folders'), readPref<string[]>('asset-tags', [])])
   useFolders.setState({ folders, tags })
 }
 
-async function patch(id: string, body: object) {
-  const row = await call<Row>(`/comfyreel/folders/${encodeURIComponent(id)}`, send('PATCH', body))
-  if (row) useFolders.setState({ folders: useFolders.getState().folders.map((f) => (f.id === id ? folderOf(row) : f)) })
+async function save(next: Partial<Store>) {
+  const before = useFolders.getState().folders
+  useFolders.setState(next)
+  if (next.folders) await syncItems('asset-folders', before, next.folders)
+  if (next.tags) await writePref('asset-tags', next.tags)
 }
+
+const isKind = (id: string | undefined): id is SubjectKind => KIND_FOLDERS.includes(id as SubjectKind)
 
 export const locationOf = (s: Subject) => (s.folder && useFolders.getState().folders.some((f) => f.id === s.folder) ? s.folder : s.kind)
 
@@ -50,21 +44,18 @@ export const countIn = (id: string, subjects: Subject[]): number => subjects.fil
   + useFolders.getState().folders.filter((f) => f.parent === id).reduce((sum, f) => sum + countIn(f.id, subjects), 0)
 
 export async function addFolder(name: string, parent?: string) {
-  const row = await call<Row>('/comfyreel/folders', send('POST', { scope: 'subjects', name, ...placeOf(parent) }))
-  if (!row) throw new Error(`no folder ${parent}`)
-  useFolders.setState({ folders: [...useFolders.getState().folders, folderOf(row)] })
-  return row.id
+  const id = shortId()
+  await save({ folders: [...useFolders.getState().folders, { id, name, parent }] })
+  return id
 }
 
-export const renameFolder = (id: string, name: string) => patch(id, { name })
+export const renameFolder = (id: string, name: string) => save({ folders: useFolders.getState().folders.map((f) => (f.id === id ? { ...f, name } : f)) })
 
-export const moveFolder = (id: string, parent: string | undefined) => patch(id, placeOf(parent))
+export const moveFolder = (id: string, parent: string | undefined) => save({ folders: useFolders.getState().folders.map((f) => (f.id === id ? { ...f, parent } : f)) })
 
 export async function addTag(name: string) {
   const { tags } = useFolders.getState()
-  if (tags.includes(name)) return
-  useFolders.setState({ tags: [...tags, name] })
-  await writePref('asset-tags', [...tags, name])
+  if (!tags.includes(name)) await save({ tags: [...tags, name] })
 }
 
 const placeIn = <T extends Pick<Subject, 'kind' | 'folder'>>(s: T, target: string): T => (isKind(target) ? { ...s, kind: target, folder: undefined } : { ...s, folder: target })
@@ -88,7 +79,9 @@ export async function organize(ids: string[], uncategorized: string) {
 }
 
 export async function removeFolder(id: string) {
-  await call(`/comfyreel/folders/${encodeURIComponent(id)}`, { method: 'DELETE' })
-  useFolders.setState({ folders: await listFolders() })
-  await loadSubjects()
+  const { folders } = useFolders.getState()
+  const parent = folders.find((f) => f.id === id)?.parent
+  const inside = useLibrary.getState().subjects.filter((s) => s.folder === id).map((s) => s.id)
+  await updateSubjects(inside, (s) => (parent ? placeIn(s, parent) : { ...s, folder: undefined }))
+  await save({ folders: folders.filter((f) => f.id !== id).map((f) => (f.parent === id ? { ...f, parent } : f)) })
 }

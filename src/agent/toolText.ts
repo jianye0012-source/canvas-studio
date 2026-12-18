@@ -1,12 +1,6 @@
-import { t } from '../platform/i18n'
 import { toolLabel, toolName, type BotBlock } from './bot'
 
 const toolOf = (use: BotBlock) => (toolName(use.name) === 'apply_tool' && use.input?.tool ? String(use.input.tool) : '')
-
-export function actionLabel(ref: unknown): string {
-  const key = typeof ref === 'string' ? ref.trim() : ''
-  return key || t('actions.anonymous')
-}
 
 export function toolSubject(use: BotBlock): string {
   const tool = toolOf(use)

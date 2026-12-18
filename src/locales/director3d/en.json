@@ -470,7 +470,7 @@
   "d3t.mp4Unsupported": "This browser cannot export MP4. Use a recent Chrome or Edge.",
   "d3t.exportDone": "The animation video was exported to the canvas",
   "d3t.exportFailed": "Exporting the animation video failed",
-  "d3t.recordFailed": "Encoding the animation video failed. Check the ComfyUI console for the error and try again.",
+  "d3t.recordFailed": "Encoding the animation video failed: this browser cannot encode video. Try Chrome or Edge.",
   "d3t.uploadFailed": "Uploading the animation video failed",
   "d3t.nodeFailed": "The video was uploaded, but its canvas node could not be created",
   "d3t.penHint": "The path starts at the object. Click the ground to add anchors, drag to pull out handles; double-click, Enter or Esc to finish, Backspace to remove the last point",

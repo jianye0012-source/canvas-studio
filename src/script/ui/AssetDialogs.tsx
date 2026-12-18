@@ -55,7 +55,7 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
 
   const place = (image: string, part: Partial<Asset>, subject?: SubjectLink) => {
     const a = target(part)
-    upstreamAsset(live(node.id), { kind, asset: a, prompt: a.description }, assetSetup(), [image], subject)
+    upstreamAsset(live(node.id), { kind, asset: a, prompt: a.description }, setup, [image], subject)
     onClose()
   }
 

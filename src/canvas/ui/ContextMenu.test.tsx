@@ -39,7 +39,7 @@ describe('ContextMenu create subject', () => {
   })
 
   it('lists every asset folder in a submenu and puts the subject in the one picked', async () => {
-    serveReel({ items: { subjects: [] }, folders: [{ id: 'heroes', name: 'Heroes', root: 'character', parent: null }, { id: 'pretty', name: 'Pretty', root: null, parent: null }] })
+    serveReel({ items: { subjects: [], 'asset-folders': [{ id: 'heroes', name: 'Heroes', parent: 'character' }, { id: 'pretty', name: 'Pretty' }] } })
     const menu = await open()
     await act(async () => menu.row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
     await settle()
@@ -55,7 +55,7 @@ describe('ContextMenu create subject', () => {
   })
 
   it('puts the subject in a folder the user made', async () => {
-    serveReel({ items: { subjects: [] }, folders: [{ id: 'pretty', name: 'Pretty', root: null, parent: null }] })
+    serveReel({ items: { subjects: [], 'asset-folders': [{ id: 'pretty', name: 'Pretty' }] } })
     const menu = await open()
     await act(async () => menu.row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
     await settle()

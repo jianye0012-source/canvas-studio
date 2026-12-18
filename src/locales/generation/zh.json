@@ -214,7 +214,6 @@
   "autolink.one": "引用 {0}",
   "autolink.all": "全部引用（{0} 处）",
   "models.notInstalled": "未安装 · {0}",
-  "models.needsRequirements": "请在 ComfyUI 的 Python 环境里运行 pip install -r ComfyReel/requirements.txt，然后重启 ComfyUI",
   "models.checking": "检测中…",
   "refs.unsupported": "当前模型不支持该素材作为参考",
   "refs.loop": "无法连接",

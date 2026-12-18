@@ -163,8 +163,8 @@ export function Canvas() {
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
       const handled = () => { e.preventDefault(); e.stopPropagation() }
-      if (mod && key === 'd' && !e.shiftKey && !useEdit.getState().nodeId) { handled(); return duplicate(flowAtPointer()) }
       if (typing(e) || useEdit.getState().nodeId) return
+      if (mod && key === 'd' && !e.shiftKey) { handled(); return duplicate(flowAtPointer()) }
       if (gestureKey(e, rf, flowAtPointer)) return handled()
       if ((key === ' ' || key === 'tab') && onControl(e)) return
       if (key === ' ' && !e.repeat) { setSpace(true); return handled() }
@@ -188,11 +188,7 @@ export function Canvas() {
       }
       if (e.altKey && e.shiftKey && key === 'f') { handled(); return void tidyCanvas(rf.fitView).then((ok) => { if (!ok) toast(t('arrange.noChange')) }) }
       if (mod || e.altKey) return
-      if (key === 'tab') {
-        handled()
-        if (!useReel.getState().nodes.some((n) => n.selected)) openMenuAtClick()
-        return
-      }
+      if (key === 'tab') { handled(); openMenuAtClick(); return }
       if (key === 'v') return setHand(false)
       if (key === 'h') return setHand(true)
       if (key === '?') return setShortcuts(true)
