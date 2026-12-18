@@ -11,11 +11,11 @@ describe('seats', () => {
   it('finds the seat top under a sitting character only', () => {
     const props = [prop('mesh_cube', 0, 0), prop('chair', 2, 0, 90, 1.5), prop('bench', -3, 0, 90)]
     const at = (x: number, z: number, pose = 'sit') => seatUnder({ pose: pose as 'sit', position: { x, y: 0, z } }, props)
-    expect(at(2.1, 0.1)).toBeCloseTo(0.72)
+    expect(at(2.1, 0.1)).toBeCloseTo(0.75)
     expect(at(2.1, 0.1, 'stand')).toBeUndefined()
     expect(at(0, 0)).toBeUndefined()
     // a bench turned 90 degrees runs along z
-    expect(at(-3, 0.7)).toBeCloseTo(0.48)
+    expect(at(-3, 0.65)).toBeCloseTo(0.47)
     expect(at(-2.6, 0)).toBeUndefined()
   })
 })

@@ -187,6 +187,8 @@ export const textVoice = (text: string) => (KANA.test(text) ? 'jf_alpha' : HAN.t
 
 /** The longest take a chain of continuations makes for "long" mode. */
 export const ONE_PASS_MAX = 30
+export const ANY_DURATION: [number, number] = [1, 30]
+export const durationsOf = (id: string) => modelOf(id)?.durations ?? ANY_DURATION
 
 export function ratioOf(ratio: string): number {
   if (ratio === AUTO_RATIO) return 16 / 9

@@ -4,7 +4,27 @@
 .cr-chars-row .cr-chars-check { top: 50%; margin-top: -9px; right: 14px; }
 .cr-chars-count { font-size: 13px; color: var(--muted); }
 .cr-chars-foot button:disabled { opacity: 0.4; }
-.cr-hist-cell { cursor: pointer; }
+.cr-tree-row.is-over { background: var(--white-10); outline: 1px solid #478eff; outline-offset: -1px; }
+.cr-lib-card-mask { position: fixed; inset: 0; z-index: 1500; }
+.cr-lib-card { position: fixed; z-index: 1501; width: 260px; padding: 12px; display: flex; flex-direction: column; gap: var(--space-md); border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--border); box-shadow: 0 12px 32px var(--black-35); font-size: 13px; }
+.cr-lib-card img { width: 100%; max-height: 220px; object-fit: contain; border-radius: var(--radius-md); background: var(--black-35); }
+.cr-lib-card p { margin: 0; color: var(--muted); max-height: 80px; overflow: auto; }
+.cr-lib-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.cr-lib-card-acts { display: flex; justify-content: flex-end; gap: var(--space-md); }
+.cr-lib-card-acts button { height: 30px; padding: 0 12px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg); }
+.cr-lib-card-acts button.is-primary { background: var(--white); color: var(--gray-14); }
+.cr-hist-cell { cursor: zoom-in; }
+.cr-hist-length { position: absolute; right: 6px; top: 6px; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--black-60); color: var(--white); font-size: 11px; pointer-events: none; }
+.cr-hist-view figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; gap: var(--space-lg); min-height: 0; }
+.cr-hist-view figure > :is(img, video) { min-height: 0; flex: 1; }
+.cr-hist-view-audio { display: flex; flex-direction: column; align-items: center; gap: var(--space-xl); padding: 60px 80px; color: var(--muted); }
+.cr-hist-view figcaption { display: flex; align-items: center; gap: var(--space-md); color: var(--white); font-size: 13px; }
+.cr-hist-view figcaption b { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.cr-hist-view figcaption > button { height: 30px; padding: 0 10px; display: flex; align-items: center; gap: 4px; border-radius: var(--radius-md); background: var(--white-10); color: var(--white); }
+.cr-hist-view figcaption > button:hover { background: var(--white-20); }
+.cr-hist-view figcaption > button.is-danger { color: var(--danger); }
+.cr-hist-view-stars button { color: var(--white-35, rgba(255, 255, 255, 0.35)); font-size: 16px; padding: 0 1px; }
+.cr-hist-view-stars button.is-on { color: #ffcc00; }
 .cr-hist-cell .cr-hist-quick { opacity: 0; }
 .cr-hist-acts { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: var(--space-sm); padding: 16px 6px 6px; background: linear-gradient(transparent, var(--black-70)); opacity: 0; transition: opacity 0.15s; }
 .cr-hist-cell:hover .cr-hist-acts, .cr-hist-cell:focus-within .cr-hist-acts, .cr-hist-cell:hover .cr-hist-quick { opacity: 1; }
@@ -311,6 +331,8 @@ section > .cr-subj-add { aspect-ratio: auto; height: 96px; flex-direction: row; 
 .cr-hist-btn { display: inline-flex; align-items: center; gap: var(--space-sm); height: 30px; padding: 0 10px; border-radius: var(--radius-md); font-size: 13px; color: var(--fg); }
 .cr-hist-btn:hover, .cr-hist-btn.is-active { background: var(--white-10); }
 .cr-hist-body { flex: 1; min-height: 0; overflow: auto; padding: 0 22px 16px 36px; }
+.cr-hist-marquee { position: fixed; z-index: 10; border: 1px solid #478eff; background: rgba(71, 142, 255, 0.12); pointer-events: none; }
+.cr-hist-body:has(.cr-hist-marquee) { user-select: none; }
 .cr-hist-day { display: flex; align-items: center; gap: var(--space-md); margin: 16px 0 10px; font-size: 14px; font-weight: 500; color: var(--fg); }
 .cr-hist-grid { display: grid; grid-template-columns: repeat(auto-fill, var(--cell)); gap: var(--space-xl); }
 .cr-hist-cell { position: relative; width: var(--cell); height: var(--cell); border-radius: var(--radius-md); overflow: hidden; background: var(--gray-33); }

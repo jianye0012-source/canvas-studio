@@ -7,12 +7,12 @@ import type { Kind } from '../../generation/models'
 import { IconEffectLib, IconMaterials, IconStyleLib } from '../../ui/assetIcons'
 import { IconChevronRight, IconHistory, IconPerson, IconScissors, IconSearch, IconSpark, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
 import { useMaterialModal } from './ToolbarMenus'
+import { Flyout, flyoutAt, type FlyoutAt } from './Flyout'
 import '../../styles/canvas.css'
 
 export type AddChoice = Kind | 'upload' | 'edit' | 'history' | 'library' | 'director' | 'breakdown'
 
 const MARGIN = 12
-const SUB_W = 180
 
 const IconBreakdown = () => stroke(20, <><rect x="2.5" y="4" width="15" height="12" rx="2" /><path d="M2.5 7.5h15M2.5 12.5h15M6.5 4v3.5M10 4v3.5M13.5 4v3.5M6.5 12.5V16M10 12.5V16M13.5 12.5V16" /></>)
 
@@ -27,7 +27,7 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [query, setQuery] = useState<string | null>(null)
-  const [sub, setSub] = useState<{ left: number; top: number } | null>(null)
+  const [sub, setSub] = useState<FlyoutAt | null>(null)
 
   useLayoutEffect(() => {
     const r = ref.current!.getBoundingClientRect()
@@ -60,10 +60,7 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
       </button>
     )
   }
-  const openSub = (el: HTMLElement) => {
-    const r = el.getBoundingClientRect()
-    setSub({ left: r.right + SUB_W + 8 > innerWidth ? r.left - SUB_W - 8 : r.right + 8, top: r.top - 6 })
-  }
+  const openSub = (el: HTMLElement) => setSub(flyoutAt(el))
   const openLib = (kind: MaterialKind) => {
     useMaterialModal.setState({ kind })
     onClose()
@@ -91,10 +88,10 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
         </button>
       )}
       {sub && (
-        <div className="cr-popover cr-add-sub" style={{ ...sub, width: SUB_W }} role="menu">
+        <Flyout at={sub}>
           <button className="cr-menu-item" onClick={() => openLib('style')}><span className="cr-add-icon"><IconStyleLib size={20} /></span>{t('toolbar.styleLib')}</button>
           <button className="cr-menu-item" onClick={() => openLib('effect')}><span className="cr-add-icon"><IconEffectLib size={20} /></span>{t('toolbar.effectLib')}</button>
-        </div>
+        </Flyout>
       )}
       <h4 className="cr-menu-title">{t('add.resources')}</h4>
       {row('upload', IconUpload)}

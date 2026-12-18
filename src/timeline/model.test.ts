@@ -37,6 +37,16 @@ describe('dbToGain', () => {
 })
 
 describe('syncSources', () => {
+  it('puts a video connected while the editor is open in front of the clip under the playhead', () => {
+    const tl = syncSources(make([video('a', 4), video('b', 6)]), [video('a', 4), video('b', 6), video('c', 2), video('d', 3)], 5)
+    expect(mainClips(tl).map((c) => [c.sourceNodeId, c.startTime])).toEqual([['a', 0], ['c', 4], ['d', 6], ['b', 9]])
+  })
+
+  it('adds it at the end when the playhead is past the last clip', () => {
+    const tl = syncSources(make([video('a', 4)]), [video('a', 4), video('c', 2)], 4)
+    expect(mainClips(tl).map((c) => c.sourceNodeId)).toEqual(['a', 'c'])
+  })
+
   it('appends video sources back to back on the main track', () => {
     const tl = make([video('a', 4), video('b', 6)])
     expect(mainClips(tl).map((c) => [c.sourceNodeId, c.startTime, c.duration])).toEqual([['a', 0, 4], ['b', 4, 6]])
@@ -179,6 +189,16 @@ describe('moveClip', () => {
     expect(next.videoTrackCount).toBe(2)
     expect(clipOf(next, 'b')).toMatchObject({ zIndex: 0, startTime: 1 })
     expect(clipOf(next, 'a')).toMatchObject({ zIndex: 1, startTime: 0 })
+  })
+
+  it('opens a new audio track above another one', () => {
+    const base = make([video('v', 10), audio('x', 4), audio('y', 4)])
+    const v = base.videoTrackCount
+    expect([clipOf(base, 'x').zIndex, clipOf(base, 'y').zIndex]).toEqual([v, v])
+    const next = moveClip(base, clipOf(base, 'y').id, 0, { zIndex: v, insertTrack: true })
+    expect([clipOf(next, 'y').zIndex, clipOf(next, 'x').zIndex]).toEqual([v, v + 1])
+    const below = moveClip(base, clipOf(base, 'y').id, 0, { zIndex: v + 1, insertTrack: true })
+    expect([clipOf(below, 'x').zIndex, clipOf(below, 'y').zIndex]).toEqual([v, v + 1])
   })
 })
 

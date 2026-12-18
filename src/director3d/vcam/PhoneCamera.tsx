@@ -1,9 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef, useState } from 'react'
-import * as THREE from 'three'
 
 import { t } from '../../platform/i18n'
-import { cameraPose } from '../cameraPose'
 import { MAX_DURATION } from '../model'
 import { scene, useDirector } from '../store'
 import { useTimeline } from '../timelineState'
@@ -16,6 +14,7 @@ import '../../styles/director3d.css'
 interface Info { ips: string[]; port: number; lan: boolean; tls: boolean; phone_port: number | null; phone_busy?: number[] }
 type Phase = 'preparing' | 'starting' | 'ready' | 'unsupported' | 'error'
 
+const STREAM_FPS = 30
 const LOOPBACK = ['localhost', '127.0.0.1', '[::1]']
 
 function phoneLink(origin: string, session: string, token: string) {
@@ -45,11 +44,12 @@ export function PhoneCamera({ cameraId, disabled }: { cameraId: string; disabled
     take: Take | null
     socket: VcamSocket | null
     stopTimer: number
+    takes: number
     loop: boolean
     send: (m: VcamMessage) => void
-  }>({ rig: null, take: null, socket: null, stopTimer: 0, loop: true, send: () => {} })
+  }>({ rig: null, take: null, socket: null, stopTimer: 0, takes: 0, loop: true, send: () => {} })
 
-  const takeCount = () => scene().animation.cameraTracks.filter((tr) => tr.name.startsWith(t('d3v.trackName', '').trim())).length
+  const takeCount = () => live.current.takes
 
   const stopRecording = () => {
     const l = live.current
@@ -61,8 +61,13 @@ export function PhoneCamera({ cameraId, disabled }: { cameraId: string; disabled
     setRecording(false)
     useTimeline.getState().set({ playing: false, loop: l.loop })
     const { commit, notify } = useDirector.getState()
-    const next = importTake(scene(), take, t('d3v.trackName', takeCount() + 1))
-    if (next) commit(next)
+    const next = importTake(scene(), take, cameraId, t('d3v.trackName', takeCount() + 1))
+    if (next) {
+      l.takes++
+      commit(next)
+      useTimeline.getState().set({ open: true })
+      useDirector.setState({ view: 'camera', activeCamera: cameraId })
+    }
     notify(t(next ? 'd3v.imported' : 'd3v.takeEmpty'))
     l.send({ type: 'state', recording: false, fov: l.rig?.fovTarget ?? 50, takeCount: takeCount() })
   }
@@ -89,6 +94,10 @@ export function PhoneCamera({ cameraId, disabled }: { cameraId: string; disabled
     let rtc: VcamPublisher | null = null
     let lanIp = ''
     let closed = false
+    let since = 0
+    const start = engine && { ...engine.viewCamera(), fov: engine.editorCamera.fov }
+    const stream = document.createElement('canvas')
+    const pen = stream.getContext('2d')
     const fail = (message: string) => {
       setPhase('error')
       setError(message)
@@ -98,21 +107,23 @@ export function PhoneCamera({ cameraId, disabled }: { cameraId: string; disabled
       l.rig.advance(dt)
       engine!.drive(l.rig.pose())
       l.take?.push(l.rig.pose())
+      since += dt
+      if (!rtc || !pen || since < 1 / STREAM_FPS) return
+      since = 0
+      pen.drawImage(engine!.shots.render(l.rig.pose(), stream.width, stream.height), 0, 0)
     }
     const message = (m: VcamMessage) => {
       const rig = l.rig
       if (m.type === 'paired') {
-        const cam = scene().cameras.find((e) => e.id === cameraId)
-        if (!cam || !engine) return
-        const pose = cameraPose(scene(), cam)
-        const ahead = pose.lookAt ?? pose.position.clone().add(new THREE.Vector3(0, 0, -10).applyQuaternion(pose.quaternion))
-        l.rig = new VcamRig({ position: cam.position, lookAt: { x: ahead.x, y: ahead.y, z: ahead.z }, fov: cam.fov })
+        if (!start || !engine) return
+        l.rig = new VcamRig(start)
         engine.frameHooks.add(frame)
         setPaired(true)
         rtc?.close()
-        rtc = new VcamPublisher(engine.renderer.domElement, lanIp, (signal) => l.send({ type: 'rtc', payload: signal }))
+        Object.assign(stream, { width: engine.canvas.width, height: engine.canvas.height })
+        rtc = new VcamPublisher(stream, lanIp, (signal) => l.send({ type: 'rtc', payload: signal }))
         void rtc.start()
-        l.send({ type: 'state', recording: !!l.take, fov: cam.fov, takeCount: takeCount() })
+        l.send({ type: 'state', recording: !!l.take, fov: l.rig.fovTarget, takeCount: takeCount() })
       } else if (m.type === 'peer-left') {
         stopRecording()
         endDrive()

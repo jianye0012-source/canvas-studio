@@ -11,7 +11,7 @@ import { toast } from '../../ui/Toast'
 import { toastLlmError } from '../../ui/agentSettings'
 import translatePrompt from '../prompts/translate.md?raw'
 import { IconTranslate } from './icons'
-import { insertAtCaret, promptMax } from './PromptBox'
+import { insertAtCaret } from './PromptBox'
 
 const HAN = /[一-鿿]/
 export const TRANSLATE_SYSTEM = fill(translatePrompt)
@@ -44,6 +44,7 @@ export function TranslateButton({ node }: { node: ReelNode }) {
     try {
       const out = await translate(node, prompt)
       if (out !== prompt) useReel.getState().patch(node.id, { prompt: out })
+      else toast(t('gen.translateSame'))
     } catch (e) {
       toastLlmError(e, String(e))
     } finally {
@@ -89,8 +90,4 @@ export function FillerChip({ node, area }: { node: ReelNode; area: RefObject<HTM
       </Popover>
     </>
   )
-}
-
-export function CharCount({ node }: { node: ReelNode }) {
-  return <span className="cr-gen-count">{`${node.data.prompt.length}/${promptMax(node)}`}</span>
 }

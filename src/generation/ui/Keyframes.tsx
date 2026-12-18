@@ -8,6 +8,7 @@ import { IconChevron, stroke } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { gatherInputs } from '../generate'
 import { shotsAllowed } from '../shots'
+import { modelOf } from '../models'
 import { effectiveMode } from '../videoModes'
 import { moveItem, ShotsChip } from './Shots'
 import '../../styles/shots.css'
@@ -84,7 +85,7 @@ function Track({ slots, times, total, landed, onMove }: { slots: KeyframeSlot[];
 export function VideoPlanChip({ node }: { node: NodeOf<'video'> }) {
   useReel((s) => s.edges)
   const { images, videos, audios } = gatherInputs(node)
-  const mode = effectiveMode(node.data.settings.mode, { images: images.length, videos: videos.length, audios: audios.length })
+  const mode = effectiveMode(node.data.settings.mode, { images: images.length, videos: videos.length, audios: audios.length }, modelOf(node.data.model)?.modes)
   if (mode === 'keyframes') return <KeyframesChip node={node} />
   return shotsAllowed(mode) ? <ShotsChip node={node} /> : null
 }

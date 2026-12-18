@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { t } from '../../platform/i18n'
+import { canPickColor, pickScreenColor } from '../../ui/eyeDropper'
+import { IconDropper } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
-import { IconDropper } from './icons'
 
 const KEY = 'comfyreel.opening.recentColors'
 const BASE = ['#000000', '#ffffff']
@@ -55,9 +56,8 @@ export function ColorButton({ label, title, value, fallback, onChange, onClear, 
     onChange(h, a)
   }
   const drop = async () => {
-    const Dropper = (window as unknown as { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper
-    if (!Dropper) return
-    try { pick((await new Dropper().open()).sRGBHex.toLowerCase()) } catch { }
+    const picked = await pickScreenColor()
+    if (picked) pick(picked)
   }
   const shown = value && cur.alpha > 0 ? value : null
   return (
@@ -84,7 +84,7 @@ export function ColorButton({ label, title, value, fallback, onChange, onClear, 
             {[...BASE, ...swatches].map((c) => <button key={c} className={`cr-op-swatch${cur.hex === c && shown ? ' is-on' : ''}`} style={{ background: c }} title={c} onClick={() => pick(c)} />)}
           </div>
           <div className="cr-op-color-fields">
-            {'EyeDropper' in window && <button className="cr-op-icon" title={t('op.colorEyedropper')} onClick={() => void drop()}><IconDropper /></button>}
+            {canPickColor() && <button className="cr-op-icon" title={t('op.colorEyedropper')} onClick={() => void drop()}><IconDropper /></button>}
             <label>
               <span>#</span>
               <input

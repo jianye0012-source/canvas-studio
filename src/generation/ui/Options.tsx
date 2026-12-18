@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import { ratioOf } from '../models'
 
@@ -44,14 +44,32 @@ interface SliderProps {
 }
 
 export function OptionSlider({ title, tip, min, max, step, value, unit, onChange }: SliderProps) {
-  const clamp = (v: number) => Math.min(max, Math.max(min, v))
+  const [draft, setDraft] = useState<string | null>(null)
   const fill = { '--fill': `${((value - min) / (max - min)) * 100}%` } as CSSProperties
+  const type = (text: string) => {
+    setDraft(text)
+    const v = Number(text)
+    if (text && v >= min && v <= max) onChange(v)
+  }
+  const commit = () => {
+    if (draft) onChange(Math.min(max, Math.max(min, Number(draft))))
+    setDraft(null)
+  }
   return (
     <section>
       <h4 title={tip}>{title}</h4>
       <div className="cr-slider">
         <input type="range" min={min} max={max} step={step} value={value} style={fill} onChange={(e) => onChange(Number(e.target.value))} />
-        <input type="number" min={min} max={max} step={step} value={value} onChange={(e) => e.target.value && onChange(clamp(Number(e.target.value)))} />
+        <input
+          type="number"
+          min={min}
+          max={max}
+          step={step}
+          value={draft ?? value}
+          onChange={(e) => type(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === 'Enter' && commit()}
+        />
         <span>{unit}</span>
       </div>
     </section>

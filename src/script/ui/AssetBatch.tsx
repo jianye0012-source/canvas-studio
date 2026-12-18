@@ -2,12 +2,14 @@ import { useState } from 'react'
 
 import { assetBatch, upstreamAsset, type AssetJob } from '../assetGen'
 import { assetGroups } from '../entityRefs'
+import { assetSetup } from '../assetSetup'
 import { t } from '../../platform/i18n'
 import { run, usePhase } from '../../generation/jobs'
 import type { Asset, AssetKind, Script } from '../script'
 import { currentOutput, kindNode, useReel, type NodeOf, type ReelNode } from '../../canvas/store'
 import { IconCheck } from '../../ui/icons'
 import { Check, Modal } from './Modal'
+import { AssetSettings } from './AssetSettings'
 import { assetImageNode } from '../stages'
 import '../../styles/script.css'
 
@@ -57,6 +59,7 @@ function AssetRow({ scriptId, row, onToggle, onPrompt, onRetry }: { scriptId: st
 
 export function BatchDialog({ node, script, onClose }: { node: NodeOf<'script'>; script: Script; onClose: () => void }) {
   const nodes = useReel((s) => s.nodes)
+  const [setup, setSetup] = useState(assetSetup)
   const [rows, setRows] = useState<Row[]>(() => assetGroups(script).flatMap(([kind, list]) => list
     .filter((a) => a.description.trim() && !done(nodes, node.id, a))
     .map((asset) => ({ kind, asset, prompt: asset.description.trim(), checked: true }))))
@@ -68,10 +71,10 @@ export function BatchDialog({ node, script, onClose }: { node: NodeOf<'script'>;
   const job = (r: Row): AssetJob => ({ kind: r.kind, asset: r.asset, prompt: r.prompt.trim() })
 
   const start = () => {
-    assetBatch(kindNode(node.id, 'script')!, picked.map(job))
+    assetBatch(kindNode(node.id, 'script')!, picked.map(job), setup)
     onClose()
   }
-  const retry = (r: Row) => void run(upstreamAsset(kindNode(node.id, 'script')!, job(r)))
+  const retry = (r: Row) => void run(upstreamAsset(kindNode(node.id, 'script')!, job(r), setup))
   const all = picked.length === open.length && open.length > 0
 
   return (
@@ -99,6 +102,7 @@ export function BatchDialog({ node, script, onClose }: { node: NodeOf<'script'>;
       <footer className="cr-sc-modal-foot">
         <Check on={all} onClick={() => setRows(rows.map((r) => ({ ...r, checked: !all })))} />
         <span className="cr-sc-muted">{picked.length ? t('shots.selected', picked.length, open.length) : t('p2.selectFirst')}</span>
+        <AssetSettings value={setup} onChange={setSetup} />
         <span className="cr-gen-fill" />
         {failed.length > 0 && <button className="cr-p2-retryall" onClick={start}>{t('p2.retryFailed', failed.length)}</button>}
         <button className="cr-sc-cta" disabled={!picked.length || picked.some((r) => !r.prompt.trim())} onClick={start}>{t('p2.generateN', picked.length)}</button>

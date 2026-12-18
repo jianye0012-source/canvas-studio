@@ -3,11 +3,14 @@ import { useEffect, useState } from 'react'
 import { bindAsset, regenerateAsset, upstreamAsset } from '../assetGen'
 import { t } from '../../platform/i18n'
 import { loadSubjects, subjectLink, useLibrary, type Subject, type SubjectLink } from '../../library/library'
+import { recentFirst } from '../../library/recent'
 import { assetRef, type Asset, type AssetKind } from '../script'
 import { currentOutput, kindNode, useReel, type NodeOf, type ReelNode } from '../../canvas/store'
 import { pickFiles } from '../../ui/files'
 import { IconUpload } from '../../ui/icons'
 import { saveAsset } from '../assetOps'
+import { assetSetup } from '../assetSetup'
+import { AssetSettings } from './AssetSettings'
 import { Check, Modal } from './Modal'
 import '../../styles/script.css'
 
@@ -26,6 +29,7 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
   const [name, setName] = useState(asset.name)
   const [description, setDescription] = useState(asset.description)
   const [sync, setSync] = useState(true)
+  const [setup, setSetup] = useState(assetSetup)
   const kindName = t(`shots.kind.${kind}`)
 
   useEffect(() => { void loadSubjects() }, [])
@@ -39,7 +43,7 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
   const generate = () => {
     const prompt = description.trim()
     const a = fresh || sync ? target({}) : asset
-    void regenerateAsset(live(node.id), { kind, asset: a, prompt })
+    void regenerateAsset(live(node.id), { kind, asset: a, prompt }, setup)
     onClose()
   }
 
@@ -51,7 +55,7 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
 
   const place = (image: string, part: Partial<Asset>, subject?: SubjectLink) => {
     const a = target(part)
-    upstreamAsset(live(node.id), { kind, asset: a, prompt: a.description }, [image], subject)
+    upstreamAsset(live(node.id), { kind, asset: a, prompt: a.description }, assetSetup(), [image], subject)
     onClose()
   }
 
@@ -64,7 +68,7 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
 
   const current = assetRef(node.id, asset.id)
   const images = nodes.filter((n) => n.type === 'image' && currentOutput(n))
-  const library = subjects.filter((s) => s.kind === kind)
+  const library = recentFirst(subjects.filter((s) => s.kind === kind))
 
   return (
     <Modal title={fresh ? t('shots.addKind', kindName) : asset.name || kindName} wide onClose={() => { if (fresh && (name.trim() || description.trim())) target({}); onClose() }}>
@@ -77,6 +81,7 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
             {fresh && <input value={name} placeholder={t('shots.namePlaceholder', kindName)} onChange={(e) => setName(e.target.value)} />}
             <textarea autoFocus value={description} placeholder={t(fresh ? 'shots.designPlaceholder' : 'p2.designPlaceholder')} onChange={(e) => setDescription(e.target.value)} />
             <footer>
+              <AssetSettings value={setup} onChange={setSetup} />
               {!fresh && description.trim() !== asset.description.trim() && <label className="cr-p2-sync"><Check on={sync} onClick={() => setSync(!sync)} />{t('p2.syncDescription')}</label>}
               <span className="cr-gen-fill" />
               <button className="cr-sc-cta" disabled={!description.trim()} onClick={generate}>{t('shots.confirmGenerate')}</button>

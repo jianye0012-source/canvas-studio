@@ -1,6 +1,6 @@
 # 从 ComfyReel 移植：设计与进度
 
-本项目的前端基于 [ComfyReel](https://github.com/jtydhr88/ComfyReel)（MIT），剥离了 ComfyUI，
+本项目的前端基于 [ComfyReel](https://github.com/jtydhr88/ComfyReel)（作者 Terry Jia；ComfyReel 从 1.9.0 起改为 GPL-3.0），剥离了 ComfyUI，
 生成全部改为调用用户自己配置的模型渠道（云端 API），本地处理改用内置 ffmpeg。
 
 ## 架构

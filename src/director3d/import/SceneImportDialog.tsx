@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { uploadFile } from '../../platform/gateway/api'
@@ -28,6 +28,9 @@ export function SceneImportDialog({ nodeId, onClose }: { nodeId: string; onClose
   const [over, setOver] = useState(false)
   const imageInput = useRef<HTMLInputElement>(null)
   const jsonInput = useRef<HTMLInputElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
+  // the keys go to the dialog once it opens, so Escape closes it
+  useEffect(() => dialog.current?.focus(), [])
   const image = tab === 'local' ? local : tab === 'history' ? history : ''
   const ready = !busy && !uploading && (tab === 'json' ? !!json.trim() : !!image)
 
@@ -53,8 +56,9 @@ export function SceneImportDialog({ nodeId, onClose }: { nodeId: string; onClose
   const shownError = error || state?.error || state?.warning
 
   return createPortal(
-    <div className="cr-dialog-mask cr-d3i-mask" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="cr-d3i" role="dialog" aria-label={t('d3i.title')}>
+    <div className="cr-dialog-mask cr-d3i-mask" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onKeyDown={(e) => { if (e.key !== 'Escape') return; e.stopPropagation(); onClose() }}>
+      <div ref={dialog} className="cr-d3i" role="dialog" aria-label={t('d3i.title')} tabIndex={-1}>
         <header>
           <b>{t('d3i.title')}</b>
           <button className="cr-d3i-close" title={t('d3i.close')} onClick={onClose}><IconClose size={14} /></button>

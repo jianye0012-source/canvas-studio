@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { stamp, useRange } from '../trim'
+import { stamp, useRange, useTryRate } from '../trim'
 import { deriveOp, label } from '../../canvas/derive'
 import { t } from '../../platform/i18n'
 import { addVoice } from '../../library/library'
@@ -42,6 +42,10 @@ export function SpeedBar({ node }: { node: ReelNode }) {
   const [rate, setRate] = useState(1)
   const close = useTool((s) => s.close)
   const fix = (v: number) => Math.round(Math.min(4, Math.max(0.1, v)) * 100) / 100
+  useEffect(() => {
+    useTryRate.setState({ [node.id]: rate })
+    return () => useTryRate.setState({ [node.id]: 1 })
+  }, [node.id, rate])
   const apply = () => {
     if (rate !== 1) deriveOp(node, { type: 'speedAudio', rate }, label('pav.speedName', node.data.name, String(rate)), 'audio')
     close()

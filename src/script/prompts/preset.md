@@ -1,1 +1,1 @@
-[Script preset "{name}": write {shots} shots, about {seconds} seconds in total. Structure: {structure}. Visual style: {style}. {notes} These rules replace the default shot count.]
+[Script preset "{name}": write {shots} shots, about {seconds} seconds in total. Structure: {structure}. Visual style: {style}. {notes} These rules replace any other shot count rule; condense the story to fit them.]

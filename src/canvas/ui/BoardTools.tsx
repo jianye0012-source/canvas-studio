@@ -12,6 +12,7 @@ import { IconNumbers, IconRatio, IconStitch, IconUnboard, IconUngroup } from './
 import { IconChevron, IconChevronRight, IconGrid, IconTrash } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
+import { focusNodes } from './viewMoves'
 
 const RES_KEY = 'comfyreel.stitchResolution'
 
@@ -58,7 +59,7 @@ export function BoardTools({ node }: { node: NodeOf<'group'> }) {
   const { cols, rows } = gridOf(count, board)
   const [res, setRes] = useState(savedRes)
   const [busy, setBusy] = useState(false)
-  const fit = () => setTimeout(() => void rf.fitView({ nodes: [{ id: node.id }], duration: 300, padding: 0.2 }), 50)
+  const fit = () => setTimeout(() => focusNodes(rf, [node.id]), 50)
   const grid = (c: number, r?: number) => { setGrid(node.id, c, r); fit() }
   const clear = async () => {
     if (await ask({ title: t('board.clearTitle'), message: t('board.clearConfirm'), confirm: t('board.clear'), danger: true })) clearGroup(node.id)

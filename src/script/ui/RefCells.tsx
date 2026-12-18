@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Cell, useFlush } from './cell'
 import { assetGroups, dialogueOf, findAsset, reconcile, type DialogueLine, type EntityRef } from '../entityRefs'
 import { t } from '../../platform/i18n'
-import type { Script, Shot } from '../script'
+import { isChinese, type Script, type Shot } from '../script'
 import { useReel } from '../../canvas/store'
 import { IconClose, IconPlus } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
@@ -59,6 +59,7 @@ interface MentionAreaProps {
 export function MentionArea({ script, value, placeholder, autoFocus, onChange, onBlur }: MentionAreaProps) {
   const area = useRef<HTMLTextAreaElement>(null)
   const [query, setQuery] = useState<{ start: number; text: string } | null>(null)
+  const [active, setActive] = useState(-1)
   useEffect(() => {
     if (!autoFocus) return
     const frame = requestAnimationFrame(() => { area.current?.focus(); area.current?.setSelectionRange(value.length, value.length) })
@@ -67,6 +68,7 @@ export function MentionArea({ script, value, placeholder, autoFocus, onChange, o
   const track = (text: string, caret: number) => {
     const m = /(^|[^A-Za-z0-9])[@＠]([^\s@＠]*)$/.exec(text.slice(0, caret))
     setQuery(m ? { start: caret - m[2].length - 1, text: m[2] } : null)
+    setActive(-1)
   }
   const options = query ? assetGroups(script).flatMap(([kind, list]) => list.filter((a) => a.name.trim() && a.name.includes(query.text)).map((a) => ({ kind, a }))) : []
   const pick = (name: string) => {
@@ -86,9 +88,12 @@ export function MentionArea({ script, value, placeholder, autoFocus, onChange, o
         placeholder={placeholder}
         onChange={(e) => { onChange(e.target.value); track(e.target.value, e.target.selectionStart) }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && options.length) {
+          if (options.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
             e.preventDefault()
-            pick(options[0].a.name.trim())
+            setActive(e.key === 'ArrowDown' ? Math.min(active + 1, options.length - 1) : Math.max(-1, active - 1))
+          } else if (e.key === 'Enter' && options[active]) {
+            e.preventDefault()
+            pick(options[active].a.name.trim())
           } else if (e.key === 'Escape' && query) {
             e.stopPropagation()
             setQuery(null)
@@ -98,10 +103,13 @@ export function MentionArea({ script, value, placeholder, autoFocus, onChange, o
       />
       {options.length > 0 && (
         <Popover anchor={area.current} open onClose={() => setQuery(null)} className="cr-zoom-menu cr-mention">
-          {options.map(({ kind, a }) => (
-            <button key={a.id} className="cr-mention-row" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(a.name.trim())}>
-              <span>{t(`sp.role.${kind}`)} · {a.name}</span>
-            </button>
+          {options.map(({ kind, a }, i) => (
+            <Fragment key={a.id}>
+              {options[i - 1]?.kind !== kind && <h5>{t(`sp.role.${kind}`)}</h5>}
+              <button className={`cr-mention-row${i === active ? ' is-active' : ''}`} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(a.name.trim())}>
+                <span>{a.name}</span>
+              </button>
+            </Fragment>
           ))}
         </Popover>
       )}
@@ -141,7 +149,7 @@ function LinesForm({ script, shot, onSave, close }: { script: Script; shot: Shot
   const [lines, setLines] = useState(() => linesOf(shot))
   const flush = useFlush(() => {
     const kept = lines.filter((l) => l.text.trim()).map((l) => ({ ...l, refs: reconcile(script, l.refs, l.text) }))
-    if (JSON.stringify(kept) !== JSON.stringify(shot.lines ?? linesOf(shot))) onSave({ lines: kept, ...dialogueOf(script, kept) })
+    if (JSON.stringify(kept) !== JSON.stringify(shot.lines ?? linesOf(shot))) onSave({ lines: kept, ...dialogueOf(script, kept, isChinese(script)) })
   })
   const edit = (i: number, part: Partial<DialogueLine>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...part } : l)))
   const characters = script.characters.filter((c) => c.name.trim())
@@ -180,13 +188,14 @@ function LinesForm({ script, shot, onSave, close }: { script: Script; shot: Shot
 
 export function DialogueCell({ script, scriptId, shot, onSave }: { script: Script; scriptId: string; shot: Shot; onSave: (part: Partial<Shot>) => void }) {
   const lines = linesOf(shot)
+  const colon = isChinese(script) ? '：' : ': '
   const content = lines.length ? (
     <span className="cr-sc-text cr-p2-said">
       {lines.map((l, i) => {
         const who = speakerName(script, l.speaker)
         return (
           <span key={i}>
-            {l.kind === 'voiceover' ? `${t('p2.voiceoverTag')} ` : who ? <Chip scriptId={scriptId} asset={l.speaker!}>{who}：</Chip> : null}
+            {l.kind === 'voiceover' ? `${t('p2.voiceoverTag')} ` : who ? <Chip scriptId={scriptId} asset={l.speaker!}>{who}{colon}</Chip> : null}
             {l.text}
           </span>
         )

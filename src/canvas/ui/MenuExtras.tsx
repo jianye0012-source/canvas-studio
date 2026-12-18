@@ -5,7 +5,7 @@ import type { Kind } from '../../generation/models'
 import { run } from '../../generation/jobs'
 import { t } from '../../platform/i18n'
 import { attempt, toast } from '../../ui/Toast'
-import { concatGroup, groupClips, mergeGroups, moveInGroup, placeInGroup, selectedGroups } from '../groupOps'
+import { boardSelection, concatGroup, groupClips, mergeGroups, moveInGroup, placeInGroup, selectedGroups } from '../groupOps'
 import { downloadable, downloadAll, generateFrom, loose, savable, saveToLibrary } from '../selectionOps'
 import { useReel, type ReelNode } from '../store'
 
@@ -19,7 +19,8 @@ export async function saveSelection(nodes: ReelNode[]) {
 }
 
 export function mergeSelected() {
-  if (!mergeGroups()) toast(t('groupOps.mergeNeedsTwo'), true)
+  if (boardSelection()) return
+  if (!mergeGroups()) toast(t(selectedGroups().length ? 'groupOps.mergeNeedsTwo' : 'groupOps.boardTip'), true)
   else toast(t('groupOps.merged'))
 }
 

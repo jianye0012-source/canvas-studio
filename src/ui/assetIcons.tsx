@@ -11,6 +11,7 @@ export const IconListView = ({ size = 16 }: P) => stroke(size, <path d="M7.5 5.5
 export const IconLocate = ({ size = 14 }: P) => stroke(size, <><circle cx="10" cy="10" r="5" /><circle cx="10" cy="10" r="1.2" /><path d="M10 2.5V5M10 15v2.5M2.5 10H5M15 10h2.5" /></>)
 export const IconCollapseLeft = ({ size = 16 }: P) => stroke(size, <path d="M4 4v12M16 10H8M11 6.5L7.5 10l3.5 3.5" />)
 export const IconExpandAll = ({ size = 16 }: P) => stroke(size, <path d="M6 7.5l4-4 4 4M6 12.5l4 4 4-4" />)
+export const IconSort = ({ size = 14 }: P) => stroke(size, <path d="M6.5 3.5v13M3.5 13.5l3 3 3-3M11 5.5h5.5M11 10h4M11 14.5h2.5" />)
 export const IconCollapseAll = ({ size = 16 }: P) => stroke(size, <path d="M6 3.5l4 4 4-4M6 16.5l4-4 4 4" />)
 export const IconMaterials = ({ size = 18 }: P) => stroke(size, (
   <>

@@ -90,7 +90,7 @@ export function closestRatio(w: number, h: number, list = EDIT_RATIOS): string {
   return list.reduce((best, r) => (gap(r) < gap(best) - 1e-12 ? r : best))
 }
 
-export function startMask(src: string, pen: Pen) {
+export function startMask(src: string, pen: Pen, strokes: Stroke[] = []) {
   token++
   useMask.setState({
     src,
@@ -98,7 +98,7 @@ export function startMask(src: string, pen: Pen) {
     h: 0,
     pen,
     size: pen === 'point' ? ELEMENT_BRUSH : 20,
-    strokes: [],
+    strokes,
     undone: [],
     draft: null,
     regions: [],
@@ -148,6 +148,16 @@ export function rasterize(w: number, h: number, strokes: Stroke[]): HTMLCanvasEl
   const c = blank(w, h)
   drawStrokes(c.getContext('2d')!, strokes)
   return c
+}
+
+export function maskOut(w: number, h: number, layers: HTMLCanvasElement[]): HTMLCanvasElement {
+  const out = blank(w, h)
+  const g = out.getContext('2d')!
+  g.fillStyle = '#000'
+  g.fillRect(0, 0, w, h)
+  g.globalCompositeOperation = 'destination-out'
+  layers.forEach((l) => g.drawImage(l, 0, 0))
+  return out
 }
 
 function strokeBox(strokes: Stroke[], w: number, h: number): Box {
@@ -307,15 +317,8 @@ export async function applyMask(node: ReelNode, tool: MaskTool) {
   try {
     const moves = all.filter((r) => r.move)
     const regions = [...all.filter((r) => !r.move), ...moves.filter((r) => r.prompt).map((r) => landing(r, w, h))]
-    const out = blank(w, h)
-    const g = out.getContext('2d')!
-    g.fillStyle = '#000'
-    g.fillRect(0, 0, w, h)
-    g.globalCompositeOperation = 'destination-out'
     const painted = rasterize(w, h, strokes)
-    if (tool === 'element') regions.forEach((r) => g.drawImage(r.mask, 0, 0))
-    else g.drawImage(painted, 0, 0)
-    const mask = await uploadCanvas(out, 'mask.png')
+    const mask = await uploadCanvas(maskOut(w, h, tool === 'element' ? regions.map((r) => r.mask) : [painted]), 'mask.png')
     const area = tool === 'erase' && (model === 'qwen' || count > 1) ? maskBox(painted) : null
     const target = area ? await subjectName(src, painted, area, 'en').catch(() => '') : ''
     const refs = [...new Set(regions.flatMap((r) => (r.ref ? [r.ref.url] : [])))]

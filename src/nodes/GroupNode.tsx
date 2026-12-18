@@ -1,14 +1,17 @@
 import { NodeResizer, type NodeProps } from '@xyflow/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
-import { capacity, fillSlot, gridOf, relayout, slotAt, type Board } from '../canvas/board'
-import { fitGroup } from '../canvas/commands'
+import { capacity, fillSlot, gridOf, liveOrder, relayout, slotAt, type Board } from '../canvas/board'
+import { coverGroup, fitGroup } from '../canvas/commands'
 import { childrenOf } from '../canvas/derived'
 import { t } from '../platform/i18n'
 import { groupKind } from '../script/scriptBatch'
-import { useReel, type NodeOf } from '../canvas/store'
-import { pickFiles } from '../ui/files'
+import { useReel, type NodeOf, type ReelNode } from '../canvas/store'
+import { pickFiles, type Picked } from '../ui/files'
+import { loadHistory, useHistory } from '../library/library'
+import { Popover } from '../ui/Popover'
 import { IconPlus } from '../ui/icons'
+import { NodeName } from './NodeName'
 import { attempt, toast } from '../ui/Toast'
 import '../styles/canvas.css'
 
@@ -23,32 +26,82 @@ function useRefit(id: string, on: boolean) {
   }, [id, sizes, on])
 }
 
+const dragsInto = (n: ReelNode, id: string) => !!n.dragging && (n.parentId === id || (!n.parentId && n.type === 'image'))
+
+function useLiveOrder(id: string) {
+  const drag = useReel((s) => {
+    const cell = s.nodes.find((n) => dragsInto(n, id))
+    return cell ? `${cell.id}@${Math.round(cell.position.x)},${Math.round(cell.position.y)}` : ''
+  })
+  const last = useRef<{ cell: string; at: { x: number; y: number } } | null>(null)
+  useEffect(() => {
+    const { nodes, edges, setGraph } = useReel.getState()
+    if (drag) {
+      const live = liveOrder(nodes, id)
+      if (!live) {
+        if (last.current) relayout(id)
+        last.current = null
+        return
+      }
+      last.current = { cell: live.cell, at: live.at }
+      if (live.nodes.some((n, i) => n.position !== nodes[i].position && (n.position.x !== nodes[i].position.x || n.position.y !== nodes[i].position.y))) setGraph(live.nodes, edges)
+      return
+    }
+    const done = last.current
+    if (!done) return
+    last.current = null
+    setGraph(nodes.map((n) => (n.id === done.cell && n.parentId === id ? { ...n, position: done.at } : n)), edges)
+    relayout(id)
+  }, [id, drag])
+}
+
 function Slots({ id, board }: { id: string; board: Board }) {
+  useLiveOrder(id)
   const key = useReel((s) => {
     const cells = childrenOf(s.nodes, id)
-    return cells.some((n) => n.dragging) ? null : cells.map((n) => `${n.id}@${Math.round(n.position.x)},${Math.round(n.position.y)}`).sort().join(' ')
+    return s.nodes.some((n) => dragsInto(n, id)) ? null : cells.map((n) => `${n.id}@${Math.round(n.position.x)},${Math.round(n.position.y)}`).sort().join(' ')
   })
   const count = useReel((s) => childrenOf(s.nodes, id).length)
   const { cols, rows } = gridOf(count, board)
   useEffect(() => { if (key !== null) relayout(id) }, [id, key])
-  const add = () => {
-    if (count >= capacity(board)) return toast(t('board.full'), true)
-    attempt(pickFiles('image/*', false).then(async ([picked]) => {
-      if (!picked) return
-      await fillSlot(id, picked)
-      toast(t('board.added'))
-    }))
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
+  const [history, setHistory] = useState(false)
+  const entries = useHistory((s) => s.entries)
+  const fill = (picked?: Picked) => {
+    if (!picked) return
+    attempt(fillSlot(id, picked).then(() => toast(t('board.added'))))
   }
+  const open = (el: HTMLElement) => {
+    if (count >= capacity(board)) return toast(t('board.full'), true)
+    const { nodes, edges, setGraph } = useReel.getState()
+    setGraph(nodes.map((n) => (n.selected === (n.id === id) ? n : { ...n, selected: n.id === id })), edges)
+    setHistory(false)
+    setMenu(el)
+  }
+  const close = () => { setMenu(null); setHistory(false) }
   return (
     <>
       {Array.from({ length: board.free ? 0 : cols * rows - count }, (_, i) => {
         const { x, y, w, h } = slotAt(count + i, cols, board)
         return (
-          <button key={i} className="cr-slot nodrag" style={{ left: x, top: y, width: w, height: h }} onClick={add}>
+          <button key={i} className="cr-slot nodrag" style={{ left: x, top: y, width: w, height: h }} onClick={(e) => { e.stopPropagation(); open(e.currentTarget) }}>
             <IconPlus size={22} /><span>{t('board.cell')}</span>
           </button>
         )
       })}
+      <Popover anchor={menu} open={!!menu} onClose={close} placement="bottom" className={history ? 'cr-slot-history' : 'cr-menu'}>
+        {history && !entries.some((e) => e.kind === 'image' && !e.removed) && <div className="cr-side-empty">{t('ref.empty.history')}</div>}
+        {history
+          ? entries.filter((e) => e.kind === 'image' && !e.removed).slice(0, 60).map((e) => (
+            <button key={e.src} title={e.name} onClick={() => { close(); fill({ url: e.src, kind: 'image', name: e.name, size: 0 }) }}><img src={e.src} loading="lazy" /></button>
+          ))
+          : (
+            <>
+              <button className="cr-menu-item" onClick={() => { close(); attempt(pickFiles('image/*', false).then(([picked]) => fill(picked))) }}>{t('board.fromLocal')}</button>
+              <button className="cr-menu-item" onClick={() => { setHistory(true); void loadHistory() }}>{t('board.fromHistory')}</button>
+            </>
+          )}
+      </Popover>
     </>
   )
 }
@@ -70,26 +123,17 @@ function VideoStatus({ id }: { id: string }) {
 
 export function GroupNode(props: NodeProps<NodeOf<'group'>>) {
   const node = props as unknown as NodeOf<'group'>
-  const patch = useReel((s) => s.patch)
-  const [editing, setEditing] = useState(false)
   const board = node.data.board
   useRefit(node.id, !board)
   return (
-    <div className={`cr-group${node.selected ? ' is-selected' : ''}${board ? ' is-board' : ''}`}>
-      <NodeResizer isVisible={!!node.selected && !board} minWidth={200} minHeight={120} lineClassName="cr-group-line" handleClassName="cr-group-handle" />
+    <div
+      className={`cr-group${node.selected ? ' is-selected' : ''}${board ? ' is-board' : ''}${node.data.color ? ' is-tinted' : ''}`}
+      style={node.data.color ? { '--group-color': node.data.color } as CSSProperties : undefined}
+    >
+      <NodeResizer isVisible={!!node.selected && !board} minWidth={120} minHeight={80} lineClassName="cr-group-line" handleClassName="cr-group-handle" onResizeEnd={() => coverGroup(node.id)} />
       {board && <Slots id={node.id} board={board} />}
       <div className="cr-group-title">
-        {editing ? (
-          <input
-            className="cr-node-title-input nodrag"
-            autoFocus
-            defaultValue={node.data.name}
-            onBlur={(e) => { patch(node.id, { name: e.target.value.trim() || node.data.name }); setEditing(false) }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur() }}
-          />
-        ) : (
-          <span onDoubleClick={() => setEditing(true)}>{node.data.name}</span>
-        )}
+        <NodeName node={node} />
         {groupKind(node.data.scriptRef) === 'videos' && <VideoStatus id={node.id} />}
       </div>
     </div>

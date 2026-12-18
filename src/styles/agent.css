@@ -275,6 +275,7 @@
 .cr-agent-picked span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 
 .cr-agent-pick { width: 300px; max-height: 70vh; overflow: auto; }
+.cr-agent-pick > * { flex-shrink: 0; }
 .cr-agent-pick h4 { margin: 6px 8px 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
 .cr-agent-pick .cr-model-item:disabled { opacity: 0.5; }
 .cr-agent-model-row, .cr-agent-pick-settings { display: flex; align-items: center; gap: var(--space-md); height: 32px; padding: 0 10px; border-radius: var(--radius-md); font-size: 13px; text-align: left; }

@@ -28,7 +28,7 @@ function TrashDialog({ onClose, onRestored }: { onClose: () => void; onRestored:
   }
   const purge = async () => {
     const names = (items ?? []).filter((p) => picked.includes(p.id)).map((p) => p.name)
-    if (!await ask({ title: t('home.purge'), message: t('home.purgeConfirm', names.length, names.slice(0, 3).join('、')), confirm: t('home.purge'), danger: true })) return
+    if (!await ask({ title: t('home.purge'), message: t('home.purgeConfirm', names.length, names.slice(0, 3).join(t('home.listSep'))), confirm: t('home.purge'), danger: true })) return
     for (const id of picked) await purgeProject(id)
     toast(t('home.purged', names.length))
     refresh()
@@ -81,10 +81,12 @@ export function ProjectsView({ projects, onBack, onChanged }: Props) {
   const [trash, setTrash] = useState(false)
   const [count, setCount] = useState(PAGE)
   const end = useRef<HTMLDivElement>(null)
+  const [composing, setComposing] = useState(false)
   useEffect(() => {
+    if (composing) return
     const timer = setTimeout(() => { setQuery(input.trim().toLowerCase()); setCount(PAGE) }, SEARCH_MS)
     return () => clearTimeout(timer)
-  }, [input])
+  }, [input, composing])
   const matched = (projects ?? []).filter((p) => !query || p.name.toLowerCase().includes(query)).sort((a, b) => (b.created ?? b.updated) - (a.created ?? a.updated))
   const shown = matched.slice(0, count)
   useEffect(() => {
@@ -102,7 +104,14 @@ export function ProjectsView({ projects, onBack, onChanged }: Props) {
         <b>{t('home.allProjects')}</b>
         <span className="cr-gen-fill" />
         <label className="cr-proj-search">
-          <IconSearch size={14} /><input placeholder={t('home.search')} value={input} onChange={(e) => setInput(e.target.value)} />
+          <IconSearch size={14} />
+          <input
+            placeholder={t('home.search')}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={(e) => { setInput(e.currentTarget.value); setComposing(false) }}
+          />
           {input && <button title={t('home2.clear')} onClick={() => setInput('')}><IconClose size={12} /></button>}
         </label>
         <button className="cr-proj-btn" onClick={() => setTrash(true)}><IconTrash size={14} />{t('home.nav.trash')}</button>

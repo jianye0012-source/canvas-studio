@@ -3,6 +3,7 @@ import { create } from 'zustand'
 
 export const REF_MIME = 'application/x-comfyreel-ref'
 export const SUBJECT_MIME = 'application/x-comfyreel-subject'
+export const FOLDER_MIME = 'application/x-comfyreel-folder'
 
 export const useRefDrag = create<{ source: string | null }>(() => ({ source: null }))
 

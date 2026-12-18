@@ -51,17 +51,14 @@ export class DepthPass {
     const range = depthRange(source.getWorldPosition(new THREE.Vector3()), this.bounds(), 4 * this.engine.root.scale.x)
     this.material.uniforms.uNear.value = range.near
     this.material.uniforms.uFar.value = range.far
-    const hidden = scene.getObjectsByProperty('type', 'GridHelper').filter((o) => o.visible)
     const background = scene.background
-    hidden.forEach((o) => { o.visible = false })
     scene.background = BLACK
     scene.overrideMaterial = this.material
     try {
-      return this.engine.renderCamera(cameraId, width, height)
+      return this.engine.shots.render(cameraId, width, height, 'none')
     } finally {
       scene.overrideMaterial = null
       scene.background = background
-      hidden.forEach((o) => { o.visible = true })
     }
   }
 

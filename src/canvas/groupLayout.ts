@@ -11,7 +11,7 @@ const GAP = 36
 
 function arrangeNodes(list: ReelNode[], mode: Arrange) {
   const { nodes, edges, setGraph } = useReel.getState()
-  const kids = [...list].sort((a, b) => (Math.abs(a.position.y - b.position.y) > 8 ? a.position.y - b.position.y : a.position.x - b.position.x))
+  const kids = [...list].sort((a, b) => a.data.name.localeCompare(b.data.name, undefined, { numeric: true }))
   if (!kids.length) return
   const sizes = kids.map(size)
   const cols = mode === 'grid' ? Math.ceil(Math.sqrt(kids.length)) : mode === 'horizontal' ? kids.length : 1

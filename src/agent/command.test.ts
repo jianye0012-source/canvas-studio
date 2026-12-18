@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { canvas, media, node } from '../__tests__/graph'
 import { kindNode, nodeById, useReel } from '../canvas/store'
+import { describe as describeNode } from './command'
 import addNode from './commands/add_node'
+import readText from './commands/read_text'
 import updateNode from './commands/update_node'
 
 beforeEach(() => useReel.setState({ nodes: [], edges: [] }))
@@ -17,7 +19,7 @@ describe('update_node settings', () => {
   it('rejects keys the node kind does not have and lists the valid ones', () => {
     const video = canvas(node('video'))
     expect(() => updateNode({ id: video.id, settings: { duration: 8, voice: 'af_heart' } }))
-      .toThrow('unknown video settings voice; valid keys: ratio, quality, resolution, count, duration, mode, cameras, effect, attachment, direction, seed, shots, keyframes, loras, swapFrames, camera')
+      .toThrow('unknown video settings voice; valid keys: ratio, quality, resolution, count, duration, mode, cameras, effect, attachment, direction, seed, shots, keyframes, loras, camera')
     expect(kindNode(video.id, 'video')!.data.settings.duration).toBe(5)
     const image = canvas(node('image'))
     expect(() => updateNode({ id: image.id, settings: { duration: 8 } }))
@@ -40,7 +42,6 @@ describe('video plans from the agent', () => {
     const video = canvas(node('video', { model: 'minimax-h3' }))
     updateNode({ id: video.id, settings: { shots: [{ prompt: 'wide', duration: 3 }, { prompt: 'close', duration: 4 }], count: 3 } })
     expect(kindNode(video.id, 'video')!.data.settings).toMatchObject({ count: 3, shots: [{ prompt: 'wide', duration: 3 }, { prompt: 'close', duration: 4 }] })
-    expect(() => updateNode({ id: video.id, settings: { shots: [{ prompt: 'a', duration: 9 }, { prompt: 'b', duration: 9 }] } })).toThrow('multishot.tooLong')
     expect(() => updateNode({ id: video.id, settings: { count: 5 } })).toThrow('video count must be one of 1, 2, 3, 4')
     updateNode({ id: video.id, settings: { shots: null } })
     expect(kindNode(video.id, 'video')!.data.settings.shots).toBeUndefined()
@@ -90,5 +91,18 @@ describe('add_node placement', () => {
   it('names the missing kind and the kinds it takes', () => {
     expect(() => addNode({})).toThrow('missing kind (one of text, image, video, audio, script, edit, look)')
     expect(() => addNode({ kind: 'photo' })).toThrow('kind must be one of')
+  })
+})
+
+describe('read_text', () => {
+  it('returns long text in parts and marks cut text with its length', () => {
+    const long = canvas(node('text', { text: 'a'.repeat(6000) + 'b'.repeat(2500) }))
+    expect(describeNode(long)).toMatchObject({ text: 'a'.repeat(2000), text_length: 8500 })
+    expect(describeNode(node('text', { text: 'hi' })).text_length).toBeUndefined()
+    expect(readText({ id: long.id })).toMatchObject({ length: 8500, offset: 0, text: 'a'.repeat(6000), next_offset: 6000 })
+    const rest = readText({ id: long.id, offset: 6000 })
+    expect(rest).toMatchObject({ offset: 6000, text: 'b'.repeat(2500) })
+    expect(rest.next_offset).toBeUndefined()
+    expect(readText({ id: long.id, offset: 99999 })).toMatchObject({ offset: 8500, text: '' })
   })
 })

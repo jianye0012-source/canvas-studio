@@ -2,6 +2,7 @@ import type { NodeProps } from '@xyflow/react'
 import { useEffect } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
+import { openDirector } from '../agent/modes'
 import { t } from '../platform/i18n'
 import { scriptMembers } from '../canvas/derived'
 import { BASE } from '../canvas/layout'
@@ -14,7 +15,7 @@ import { ScreenplayEditor } from '../script/ui/Screenplay'
 import { stages } from '../script/stages'
 import { Ring } from '../script/ui/Ring'
 import { nodeById, useReel, type NodeOf } from '../canvas/store'
-import { IconLines, IconPerson, IconScript, IconVideo } from '../ui/icons'
+import { IconAgent, IconLines, IconPerson, IconScript, IconVideo } from '../ui/icons'
 import { Running } from './JobStatus'
 import { NodeShell } from './NodeShell'
 import '../styles/script.css'
@@ -99,6 +100,7 @@ export function ScriptNode(props: NodeProps<NodeOf<'script'>>) {
           <button className="cr-empty-action nodrag" onClick={() => seed(node.id, 'video')}><IconVideo size={16} />{t('shots.fromVideo')}</button>
           <button className="cr-empty-action nodrag" onClick={() => seed(node.id, 'characters')}><IconPerson size={16} />{t('shots.fromCharacters')}</button>
           <button className="cr-empty-action nodrag" onClick={() => { patch(node.id, { script: blankScript() }); setOpen(true) }}><IconScript size={16} />{t('shots.manual')}</button>
+          <button className="cr-empty-action nodrag" onClick={() => openDirector('adapt')}><IconAgent size={16} />{t('shots.episodes')}</button>
         </div>
       )}
       <Running node={node} />

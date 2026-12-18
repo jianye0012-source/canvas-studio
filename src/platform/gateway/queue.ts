@@ -8,7 +8,7 @@ import { CLIENT_ID, clientReady } from './ws'
  * the job tracking code keeps working; there is one machine (this server), which runs each channel's tasks in parallel.
  */
 
-export interface QueueState { running: string[]; pending: string[] }
+export interface QueueState { running: string[]; pending: string[]; progress?: number }
 
 export const setLan = (_ids: string[]) => {}
 export const setTarget = (_next: string) => {}

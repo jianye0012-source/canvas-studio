@@ -1,6 +1,6 @@
-const VOICE = /音色|声线|嗓音|语气|口音|voice|timbre|accent/i
-const TRACK = /对口型|口型|唱|lip|sing|bgm|音乐|配乐|音轨|节奏|踩点|卡点|soundtrack|根据音频|伴奏/i
-const PERFORMED = /对口型|lip.?sync|演唱|唱歌/i
+const VOICE = /音色|声线|嗓音|语气|口音|\b(?:voices?|timbres?|accents?)\b/i
+const TRACK = /对口型|口型|唱|音乐|配乐|音轨|节奏|踩点|卡点|根据音频|伴奏|\b(?:lips?|lip.?sync\w*|sings?|singing|sang|bgm|soundtracks?)\b/i
+const PERFORMED = /对口型|演唱|唱歌|\blip.?sync/i
 const SPAN = 28
 
 export const SOUNDTRACK = 'the soundtrack'
@@ -19,4 +19,3 @@ export function soundtrackIndex(prompt: string, names: string[]): number {
 }
 
 export const KEEP ='The audio track is fixed and is the soundtrack of the video: the performance, lips and rhythm follow it exactly.'
-

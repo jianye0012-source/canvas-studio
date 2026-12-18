@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { DefaultResolution } from '../../generation/ui/DefaultResolution'
 
 import { shortId } from '../../platform/id'
 import { t } from '../../platform/i18n'
@@ -11,11 +10,12 @@ import { IconEdit } from '../../ui/assetIcons'
 import { IconBoard, IconCheck, IconChevron, IconExpand, IconFlow, IconLogo, IconPlus, IconTrash } from '../../ui/icons'
 import { ask } from '../../ui/ask'
 import { Popover } from '../../ui/Popover'
-import { LanguageChoices } from '../../ui/LanguageMenu'
 import { useUi } from './uiState'
 import '../../styles/canvas.css'
 
 const confirmCanvasDelete = (name: string) => ask({ title: t('topbar.deleteCanvas'), message: t('home2.deleteCanvasConfirm', name), confirm: t('home.delete'), danger: true })
+
+const SWITCH_MS = 280
 
 function CanvasSwitcher() {
   const ref = useRef<HTMLButtonElement>(null)
@@ -34,6 +34,7 @@ function CanvasSwitcher() {
     else void renameProject(p.id, name).then(refresh)
   }
   useEffect(() => { if (open) refresh() }, [open])
+  const going = useRef<ReturnType<typeof setTimeout>>(undefined)
   const remove = async (p: ProjectEntry) => {
     if (!await confirmCanvasDelete(label(p))) return
     await trashProject(p.id)
@@ -55,14 +56,22 @@ function CanvasSwitcher() {
                   autoFocus
                   defaultValue={label(p)}
                   maxLength={CANVAS_NAME_MAX}
+                  onFocus={(e) => e.currentTarget.select()}
                   onBlur={(e) => rename(p, e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setRenaming(null) }}
                 />
-              : <button onClick={() => p.id !== id && openProject(p.id)} onDoubleClick={() => setRenaming(p.id)}>{p.id === id ? <IconCheck size={14} /> : <i />}<span>{label(p)}</span></button>}
+              : (
+                <button
+                  onClick={(e) => { clearTimeout(going.current); if (p.id !== id && e.detail === 1) going.current = setTimeout(() => openProject(p.id), SWITCH_MS) }}
+                  onDoubleClick={() => { clearTimeout(going.current); setRenaming(p.id) }}
+                >
+                  {p.id === id ? <IconCheck size={14} /> : <i />}<span>{label(p)}</span>
+                </button>
+              )}
             <span className="cr-canvas-acts">
               <button title={t('topbar.newWindow')} onClick={() => window.open(`?project=${p.id}`, '_blank')}><IconExpand size={13} /></button>
               <button title={t('topbar.renameCanvas')} onClick={() => setRenaming(p.id)}><IconEdit size={13} /></button>
-              <button title={t('home.duplicate')} onClick={() => void duplicateProject(p.id, cloneName).then(refresh)}><IconPlus size={13} /></button>
+              <button title={t('home.duplicate')} onClick={() => void duplicateProject(p.id, cloneName).then((copy) => (copy ? openProject(copy.id) : refresh()))}><IconPlus size={13} /></button>
               <button title={t(list.length > 1 ? 'home.delete' : 'home2.keepOne')} disabled={list.length < 2} onClick={() => void remove(p)}><IconTrash size={13} /></button>
             </span>
           </div>
@@ -92,10 +101,7 @@ export function LogoMenu() {
         <button onClick={() => openProject(shortId() + shortId())}>{t('topbar.newCanvas')}</button>
         <button onClick={() => { setOpen(false); useUi.setState({ panel: 'versions' }) }}>{t('toolbar.versions')}</button>
         <button onClick={() => { setOpen(false); openSettings('channels') }}>模型渠道与设置</button>
-        <div className="cr-menu-sep" />
-        <DefaultResolution />
-        <div className="cr-menu-sep" />
-        <LanguageChoices />
+        <button onClick={() => { setOpen(false); useUi.setState({ settings: true }) }}>{t('settings.title')}</button>
         <div className="cr-menu-sep" />
         <button
           className="is-danger"
@@ -130,6 +136,7 @@ export function CanvasTitle() {
         size={Math.max(4, value.length + 1)}
         maxLength={CANVAS_NAME_MAX}
         onChange={(e) => setDraft(e.target.value)}
+        onFocus={(e) => { const el = e.currentTarget; setTimeout(() => el.select()) }}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return

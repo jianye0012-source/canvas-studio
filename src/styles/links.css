@@ -1,0 +1,14 @@
+.cr-node.is-link-target .cr-node-surface { border-color: #478eff; box-shadow: 0 0 0 2px rgba(71, 142, 255, 0.35), 0 0 24px rgba(71, 142, 255, 0.3); }
+.cr-node.is-link-invalid .cr-node-surface { border-color: #f66567; animation: cr-link-invalid 0.9s ease-in-out infinite; }
+.cr-node.is-link-blocked .cr-node-surface::after { content: ''; position: absolute; inset: 0; z-index: 6; border-radius: inherit; background: rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px); pointer-events: none; }
+.cr-node.is-link-target, .cr-node.is-link-invalid { transition: transform 0.12s ease-out; }
+.cr-canvas:has(.is-link-invalid) .react-flow__connection-path { stroke: var(--gray-5c); }
+@keyframes cr-link-invalid { 0%, 100% { box-shadow: 0 0 0 2px rgba(246, 101, 103, 0.2); } 50% { box-shadow: 0 0 0 3px rgba(246, 101, 103, 0.5), 0 0 24px rgba(246, 101, 103, 0.35); } }
+.cr-link-pill { position: fixed; z-index: 1600; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--border); color: var(--fg); font-size: 12px; pointer-events: none; }
+.cr-sel-plus { position: absolute; right: 0; top: 50%; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--border); color: var(--fg); cursor: crosshair; }
+.cr-sel-plus:hover { background: var(--chip-hover); }
+.cr-sel-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.cr-sel-lines path { fill: none; stroke: var(--white-50); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.cr-sel-spot { position: fixed; width: 1px; height: 1px; pointer-events: none; }
+.cr-pending-link { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.cr-pending-link path { fill: none; stroke: var(--white-50); stroke-width: 2; vector-effect: non-scaling-stroke; }

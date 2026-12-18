@@ -1,34 +1,38 @@
-import { ReactFlow, useReactFlow, type ReactFlowProps } from '@xyflow/react'
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { ReactFlow, type ReactFlowProps } from '@xyflow/react'
+import { useMemo, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { selectedIds } from '../derived'
 import { GenPanel } from '../../generation/ui/GenPanel'
 import { isEdit, useReel, type ReelNode } from '../store'
+import { useOutpaintView } from '../../tools/image/ui/Outpaint'
 import { useTool } from '../../tools/mode'
+import { AlignGuides, useAlignedDrag } from './AlignGuides'
 import { GroupToolbar } from './GroupTools'
 import { NodeTools } from './NodeTools'
 import { promptable } from './promptable'
+import { SelectionFrame } from './SelectionFrame'
 import { SelectionToolbar } from './SelectionToolbar'
 import { useUi } from './uiState'
 import { useCameraMotion } from './useCameraMotion'
 import { useCulling } from './useCulling'
 import { useZoomStepSync } from './useZoomStep'
 
-const TOOLBAR_ROOM = 140
-
 type Props = Omit<ReactFlowProps<ReelNode>, 'nodes' | 'edges' | 'onNodesChange' | 'onEdgesChange'> & { children?: ReactNode }
 
 export function Flow({ children, ...props }: Props) {
   const { nodes, edges, onNodesChange, onEdgesChange } = useReel(useShallow((s) => ({ nodes: s.nodes, edges: s.edges, onNodesChange: s.onNodesChange, onEdgesChange: s.onEdgesChange })))
+  const onNodesAligned = useAlignedDrag(onNodesChange)
+  useOutpaintView()
   const hideEdges = useUi((s) => s.hideEdges)
   const shown = useMemo(() => (hideEdges ? edges.map((e) => ({ ...e, hidden: true })) : edges), [edges, hideEdges])
   useCulling()
   useCameraMotion()
   useZoomStepSync()
   return (
-    <ReactFlow nodes={nodes} edges={shown} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} {...props}>
+    <ReactFlow nodes={nodes} edges={shown} onNodesChange={onNodesAligned} onEdgesChange={onEdgesChange} {...props}>
       {children}
+      <AlignGuides />
     </ReactFlow>
   )
 }
@@ -41,7 +45,7 @@ function SingleTools({ id, editing }: { id: string; editing: string | null }) {
   if (node.id === editing) return null
   return (
     <>
-      {promptable(node) && toolNode !== node.id && <GenPanel node={node} />}
+      {promptable(node) && toolNode !== node.id && !node.dragging && <GenPanel node={node} />}
       {!isEdit(node) && <NodeTools node={node} />}
     </>
   )
@@ -49,31 +53,11 @@ function SingleTools({ id, editing }: { id: string; editing: string | null }) {
 
 function ManyTools() {
   const selected = useReel(useShallow((s) => s.nodes.filter((n) => n.selected)))
-  return <SelectionToolbar nodes={selected} />
-}
-
-function useRevealSingle(focusId: string | null) {
-  const rf = useReactFlow()
-  useEffect(() => {
-    if (!focusId) return
-    const timer = setTimeout(() => {
-      const node = rf.getInternalNode(focusId)
-      if (!node?.measured.width || !node.measured.height) return
-      const { x, y, zoom } = rf.getViewport()
-      const { x: nx, y: ny } = node.internals.positionAbsolute
-      const [w, h] = [node.measured.width, node.measured.height]
-      const left = nx * zoom + x
-      const top = ny * zoom + y
-      if (left >= 0 && top >= TOOLBAR_ROOM && left + w * zoom <= innerWidth && top + h * zoom <= innerHeight) return
-      void rf.setCenter(nx + w / 2, ny + h / 2 + 120 / zoom, { zoom, duration: 300 })
-    }, 60)
-    return () => clearTimeout(timer)
-  }, [focusId, rf])
+  return <><SelectionToolbar nodes={selected} /><SelectionFrame nodes={selected} /></>
 }
 
 export function SelectionOverlays({ editing }: { editing: string | null }) {
   const ids = useReel(useShallow((s) => selectedIds(s.nodes)))
-  useRevealSingle(ids.length === 1 ? ids[0] : null)
   if (ids.length === 1) return <SingleTools id={ids[0]} editing={editing} />
   if (ids.length > 1 && !editing) return <ManyTools />
   return null

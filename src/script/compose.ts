@@ -2,6 +2,8 @@ import { assetGroups, spokenText } from './entityRefs'
 import { ask } from '../platform/llm'
 import { fill } from '../platform/prompt'
 import compose from './prompts/compose.md?raw'
+import composeGuide from './prompts/compose-guide.md?raw'
+import { toolPrompt } from '../generation/toolPrompts'
 import { isChinese, scriptOf, shotAssets, shotKey, signature, type Script, type Shot } from './script'
 import { useReel } from '../canvas/store'
 
@@ -14,7 +16,9 @@ export function promptState(s: Shot): PromptState {
 
 type Prompts = Pick<Shot, 'imagePrompt' | 'videoPrompt'>
 
-export const COMPOSE_SYSTEM = fill(compose)
+export const COMPOSE_GUIDE = fill(composeGuide)
+
+export const composeSystem = () => fill(compose, { guide: fill(toolPrompt('script.compose', COMPOSE_GUIDE)) })
 
 function concat(script: Script, shot: Shot): Prompts {
   const sep = isChinese(script) ? '。' : '. '
@@ -46,7 +50,7 @@ async function smart(script: Script, shots: Shot[]): Promise<Record<string, Prom
       assets: shotAssets(script, s).map((a) => a.name),
     })),
   }
-  const text = await ask(JSON.stringify(input), COMPOSE_SYSTEM)
+  const text = await ask(JSON.stringify(input), composeSystem())
   const raw = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
   const rows: [string, Prompts][] = (raw.shots ?? []).map((r: any) => [String(r.id), { imagePrompt: String(r.image_prompt ?? '').trim(), videoPrompt: String(r.video_prompt ?? '').trim() }])
   return Object.fromEntries(rows.filter(([, p]) => p.imagePrompt && p.videoPrompt))

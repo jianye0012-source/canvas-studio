@@ -9,6 +9,7 @@ export interface Reel {
   versions: Record<string, Json[]>
   voices: Json[]
   items: Record<string, Json[]>
+  folders: Json[]
   requests: { method: string; path: string; body?: Json }[]
 }
 
@@ -19,7 +20,7 @@ export function project(data: Json, rev = 0, extra: Partial<ProjectRow> = {}): P
 }
 
 export function serveReel(seed: Partial<Reel> = {}): Reel {
-  const reel: Reel = { projects: {}, versions: {}, voices: [], items: {}, ...seed, requests: [] }
+  const reel: Reel = { projects: {}, versions: {}, voices: [], items: {}, folders: [], ...seed, requests: [] }
   vi.mocked(fetch).mockImplementation(async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input, location.origin)
     const method = init?.method ?? 'GET'
@@ -31,7 +32,26 @@ export function serveReel(seed: Partial<Reel> = {}): Reel {
       if (method === 'DELETE') reel.voices = reel.voices.filter((v) => v.id !== decodeURIComponent(voice[1]))
       return method === 'POST' ? Response.json(reel.voices[0]) : Response.json(method === 'GET' ? { voices: reel.voices } : { ok: true })
     }
-    const item = /^\/api\/comfyreel\/(subjects|asset-folders|palettes|camera-moves|materials|prompt-presets|opening-presets|templates)(?:\/([^/]+))?$/.exec(url.pathname)
+    const folder = /^\/api\/comfyreel\/folders(?:\/([^/]+))?$/.exec(url.pathname)
+    if (folder) {
+      const id = folder[1] && decodeURIComponent(folder[1])
+      const row = reel.folders.find((f) => f.id === id)
+      if (method === 'GET') return Response.json({ folders: reel.folders })
+      if (method === 'POST') {
+        reel.folders.push({ id: `f${reel.folders.length + 1}`, name: body!.name, root: body!.parent ? null : body!.root ?? null, parent: body!.parent ?? null })
+        return Response.json(reel.folders.at(-1))
+      }
+      if (!row) return method === 'DELETE' ? Response.json({ ok: true }) : new Response('', { status: 404 })
+      if (method === 'PATCH') {
+        Object.assign(row, 'name' in body! ? { name: body!.name } : { root: body!.parent ? null : body!.root ?? null, parent: body!.parent ?? null })
+        return Response.json(row)
+      }
+      const subjects = reel.items.subjects ?? []
+      reel.items.subjects = subjects.map((s) => (s.folder !== id ? s : row.parent ? { ...s, folder: row.parent } : (({ folder: _, ...rest }) => ({ ...rest, ...(row.root && { kind: row.root }) }))(s)))
+      reel.folders = reel.folders.filter((f) => f.id !== id).map((f) => (f.parent === id ? { ...f, parent: row.parent, root: row.root } : f))
+      return Response.json({ ok: true })
+    }
+    const item = /^\/api\/comfyreel\/(subjects|palettes|camera-moves|materials|prompt-presets|opening-presets|templates)(?:\/([^/]+))?$/.exec(url.pathname)
     if (item) {
       const list = reel.items[item[1]] ??= []
       if (method === 'POST') {

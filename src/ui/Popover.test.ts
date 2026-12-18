@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { layerAbove } from './Popover'
+import { layerAbove, pointPlace } from './Popover'
 
 function inside(zIndex: string) {
   const mask = document.createElement('div')
@@ -12,6 +12,18 @@ function inside(zIndex: string) {
   document.body.append(mask)
   return button
 }
+
+describe('pointPlace', () => {
+  it('opens a menu up from a point near the bottom of the window', () => {
+    expect(pointPlace(300, 900, 200, 120, 1600, 950)).toEqual({ left: 300, top: 780 })
+    expect(pointPlace(300, 400, 200, 120, 1600, 950)).toEqual({ left: 300, top: 400 })
+  })
+
+  it('keeps a menu inside the window at the edges', () => {
+    expect(pointPlace(1550, 400, 200, 120, 1600, 950).left).toBe(1388)
+    expect(pointPlace(300, 60, 200, 900, 1600, 950).top).toBe(12)
+  })
+})
 
 describe('layerAbove', () => {
   it('lifts a popover opened from a dialog above the dialog', () => {

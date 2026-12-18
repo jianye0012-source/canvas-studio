@@ -3,7 +3,7 @@ import type { XYPosition } from '@xyflow/react'
 import { groupNodes } from '../canvas/commands'
 import { t } from '../platform/i18n'
 import { BASE, sizeFor } from '../canvas/layout'
-import { slotUrl, stateOf, subjectLink, useVoices, voiceTone, type Slot, type Subject } from './library'
+import { loadVoices, slotUrl, stateOf, subjectLink, useVoices, voiceTone, type Slot, type Subject } from './library'
 import { cloneModel } from '../generation/models'
 import { defaultSettings } from '../generation/settings'
 import { freeSpot } from '../canvas/placement'
@@ -15,9 +15,10 @@ const AVATAR_RATIO = 3 / 4
 const AUDIO_HEIGHT = 148
 const TOP: Slot[] = ['avatar', 'fullBody', 'expression']
 
-export function placeCharacter(s: Subject, center: XYPosition, target?: string, state = s.defaultState ?? null, pending: Slot[] = []): string[] {
-  const { addNode, link } = useReel.getState()
+export async function placeCharacter(s: Subject, center: XYPosition, target?: string, state = s.defaultState ?? null, pending: Slot[] = []): Promise<string[]> {
   const look = stateOf(s, state)
+  if (look.voice && !useVoices.getState().voices.some((v) => v.id === look.voice)) await loadVoices()
+  const { addNode, link } = useReel.getState()
   const shown = (slot: Slot) => !!slotUrl(look, slot) || pending.includes(slot)
   const node = (slot: Slot) => ({
     outputs: [slotUrl(look, slot)].filter((x): x is string => !!x),

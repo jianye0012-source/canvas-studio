@@ -2,9 +2,12 @@ import { create } from 'zustand'
 
 export const useRange = create<{ range: [number, number] | null }>(() => ({ range: null }))
 
+/** The rate being tried in the speed bar, by node id: the node's player plays at it. */
+export const useTryRate = create<Record<string, number>>(() => ({}))
+
 export const stamp = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-const TRIM_MIN = 0.5
+export const TRIM_MIN = 0.5
 
 const shortest = (length: number) => Math.min(length, TRIM_MIN)
 

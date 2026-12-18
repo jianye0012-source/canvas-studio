@@ -7,7 +7,7 @@ import { useDirector } from './store'
 import { useTimeline } from './timelineState'
 import '../styles/director3d.css'
 
-export function AiCameraMove({ cameraId, disabled }: { cameraId: string; disabled: boolean }) {
+export function AiCameraMove({ disabled }: { disabled: boolean }) {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
   const [prompt, setPrompt] = useState('')
@@ -16,7 +16,7 @@ export function AiCameraMove({ cameraId, disabled }: { cameraId: string; disable
     const { notify } = useDirector.getState()
     setBusy(true)
     try {
-      await aiCameraMove(cameraId, prompt.trim(), t('d3t.mainCamera'))
+      await aiCameraMove(prompt.trim(), t('d3t.mainCamera'))
       notify(t('d3m.ai.success'))
       useTimeline.getState().set({ open: true })
       setOpen(false)

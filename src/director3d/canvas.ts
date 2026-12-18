@@ -2,6 +2,7 @@ import { uploadFile } from '../platform/gateway/api'
 import { t } from '../platform/i18n'
 import { BASE, sizeFor } from '../canvas/layout'
 import { currentOutput, kindNode, nodeById, upstream, useReel, type NodeOf, type ReelNode } from '../canvas/store'
+import { shotSize, type DirectorEngine, type ShotSource } from './engine'
 import { isSceneEmpty, normalizeComposition, type Camera, type Composition, type Screenshot } from './model'
 import { starterComposition } from './ops'
 import { sceneRevision } from './revision'
@@ -62,20 +63,35 @@ export async function uploadPanorama(nodeId: string, file: File): Promise<void> 
 }
 
 export function unlinkPanorama(nodeId: string) {
+  const source = connectedPanorama(nodeId)?.nodeId
   const { nodes, edges, setGraph, patch } = useReel.getState()
-  setGraph(nodes, edges.filter((e) => e.target !== nodeId))
+  if (source) setGraph(nodes, edges.filter((e) => e.target !== nodeId || e.source !== source))
   patch(nodeId, { panorama: undefined })
 }
 
-export async function updateCover(nodeId: string, composition: Composition, capture: () => Promise<Blob>) {
+/** Whether the node wants a new cover for this scene; an empty scene drops the old one instead. */
+export function coverDue(nodeId: string, composition: Composition): boolean {
   const node = kindNode(nodeId, 'director3d')
-  if (!node) return
+  if (!node) return false
   if (isSceneEmpty(composition)) {
     if (node.data.cover) useReel.getState().patch(nodeId, { cover: undefined, coverRevision: undefined })
-    return
+    return false
   }
+  return node.data.coverRevision !== sceneRevision(composition) || !node.data.cover
+}
+
+const covered = new WeakSet<DirectorEngine>()
+
+/** At most once a session, as the original: when the editor closes from its own view, when an agent turn ends from the active camera. */
+export function coverShot(engine: DirectorEngine, nodeId: string, composition: Composition, from: ShotSource): Promise<Blob> | null {
+  if (covered.has(engine) || !coverDue(nodeId, composition)) return null
+  covered.add(engine)
+  const { width, height } = shotSize(composition.aspectRatio)
+  return engine.whenLoaded().catch(() => undefined).then(() => engine.shots.image(from, width, height))
+}
+
+export async function saveCover(nodeId: string, composition: Composition, shot: Blob) {
   const revision = sceneRevision(composition)
-  if (node.data.coverRevision === revision && node.data.cover) return
-  const cover = await uploadShot(await capture(), `${node.data.name}-${revision}`)
+  const cover = await uploadShot(shot, `${nodeById(nodeId)?.data.name ?? ''}-${revision}`)
   if (nodeById(nodeId)) useReel.getState().patch(nodeId, { cover, coverRevision: revision })
 }

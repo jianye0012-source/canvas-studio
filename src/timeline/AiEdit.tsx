@@ -7,6 +7,7 @@ import { fill } from '../platform/prompt'
 import { isEdit, nodeById, useReel, type EditNode, type ReelNode } from '../canvas/store'
 import { IconArrowUp } from '../ui/icons'
 import { PromptBox } from '../generation/ui/PromptBox'
+import { AUTO_RATIO } from '../generation/models'
 import { onComfyEvent } from '../platform/gateway/ws'
 import { agentBusy, inputsBySlot, modeOf, paramsOf, slotIssue, type AiEditParams, type AiMode } from './aiModes'
 import { AiModePicker, AiParamsPicker } from './AiPickers'
@@ -37,7 +38,7 @@ export function editRequest(node: ReelNode, p: AiEditParams) {
     name: node.data.name,
     inputs: inputs.join('; ') || 'none',
     steps: STEPS[p.mode] ?? fill(skillSteps),
-    ratio: p.ratio,
+    ratio: p.ratio === AUTO_RATIO ? 'of the source clips' : p.ratio,
     resolution: p.resolution,
     length: p.duration ? `Target length about ${p.duration} seconds.` : 'Choose the length that fits the material.',
   })

@@ -1,0 +1,2 @@
+image_prompt describes the first frame as one still picture: shot size and camera angle, where each subject stands in the frame (foreground or background, left or right), their pose, expression and what their hands do, each character's look from the asset descriptions, the setting, props, lighting and the visual style.
+video_prompt describes the motion over the shot's duration in order: who moves, how and where to, what changes in the frame, the camera movement, the emotion and the spoken lines.

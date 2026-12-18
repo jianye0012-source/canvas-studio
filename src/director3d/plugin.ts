@@ -56,6 +56,7 @@ function stopPlugin() {
     if (typeof cleanup === 'function') cleanup()
   } finally {
     group.removeFromParent()
+    engine.invalidate()
   }
 }
 
@@ -64,8 +65,10 @@ function startPlugin(engine: DirectorEngine, code: string) {
   const group = new THREE.Group()
   group.name = 'DirectorPlugin'
   engine.scene.add(group)
-  const run = { engine, group, hooks: [] as ((dt: number) => void)[], cleanup: undefined as unknown }
+  const keepDrawing = () => {}
+  const run = { engine, group, hooks: [keepDrawing] as ((dt: number) => void)[], cleanup: undefined as unknown }
   active = run
+  engine.frameHooks.add(keepDrawing)
   const fail = (e: unknown) => {
     if (active === run) stopPlugin()
     usePlugin.setState({ status: 'error', error: e instanceof Error ? e.message : String(e) })

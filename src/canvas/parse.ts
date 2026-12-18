@@ -2,7 +2,7 @@ import type { Edge } from '@xyflow/react'
 
 import { cloneModel, type Kind } from '../generation/models'
 import { defaultSettings, REQUIRED } from '../generation/settings'
-import { edgeId, withData, type Project, type ReelNode } from './store'
+import { edgeId, GROUP_Z, withData, type Project, type ReelNode } from './store'
 
 type Raw = Record<string, any>
 
@@ -28,6 +28,7 @@ function node(raw: unknown, i: number): ReelNode {
     ...n,
     id: text(n.id) || `n-${i}`,
     type,
+    ...(type === 'group' ? { zIndex: GROUP_Z } : {}),
     position: { x: num(position.x), y: num(position.y) },
     data: {
       ...d,

@@ -3,13 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { project, serveReel } from '../__tests__/reelApi'
 import { parseProject } from './parse'
 import { loadProject } from './projects'
-import { currentOutput, type Project, type ReelNode } from './store'
+import { currentOutput, GROUP_Z, type Project, type ReelNode } from './store'
 import malformed from './fixtures/malformed.json'
 
 const REAL = import.meta.glob<object>('./fixtures/real-*.json', { eager: true, import: 'default' })
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v))
 const byId = (p: Project, id: string) => p.nodes.find((n) => n.id === id)!
+const lowered = (p: Project) => p.nodes.map((n) => (n.type === 'group' ? { ...n, zIndex: GROUP_Z } : n))
 const shown = (p: Project) => Object.fromEntries(p.nodes.map((n) => [n.id, currentOutput(n)]))
 
 afterEach(() => vi.mocked(fetch).mockReset())
@@ -17,7 +18,7 @@ afterEach(() => vi.mocked(fetch).mockReset())
 describe('parseProject', () => {
   it.each(Object.entries(REAL))('opens %s unchanged', (_, raw) => {
     const p = parseProject(copy(raw))
-    expect(p).toEqual(copy(raw))
+    expect(p).toEqual({ ...copy(raw), nodes: lowered(copy(raw) as Project) })
     expect(shown(p)).toEqual(shown(raw as Project))
   })
 
@@ -45,11 +46,18 @@ describe('loadProject', () => {
   it('reads a stored project', async () => {
     const real = Object.values(REAL)[0] as Project
     serveReel({ projects: { p: project(copy(real)) } })
-    expect((await loadProject('p'))!.nodes).toEqual(real.nodes)
+    expect((await loadProject('p'))!.nodes).toEqual(lowered(real))
   })
 
   it('returns null for a missing project', async () => {
     serveReel()
     expect(await loadProject('nope')).toBeNull()
+  })
+})
+
+describe('group stacking', () => {
+  it('puts every loaded group below the other nodes so links to its members stay under nodes', () => {
+    const p = parseProject({ nodes: [{ id: 'g', type: 'group', position: { x: 0, y: 0 }, data: {} }, { id: 'a', type: 'image', parentId: 'g', position: { x: 0, y: 0 }, data: {} }], edges: [] })
+    expect(p.nodes.map((n) => n.zIndex)).toEqual([GROUP_Z, undefined])
   })
 })

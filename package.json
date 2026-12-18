@@ -2,10 +2,10 @@
   "name": "canvas-studio",
   "productName": "Canvas Studio",
   "description": "画布工作台：本地 AI 无限画布与影视创作桌面应用，自定义模型渠道、Skill 与 MCP",
-  "version": "2.14.2",
+  "version": "2.15.0",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "author": "wenpengx",
   "homepage": "https://github.com/wenpengx/canvas-studio",
   "main": "build/electron/main.cjs",
@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
+    "elkjs": "^0.12.2",
     "ffmpeg-static": "^5.3.0",
     "onnxruntime-node": "^1.31.1"
   },

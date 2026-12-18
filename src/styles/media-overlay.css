@@ -1,0 +1,9 @@
+.cr-compare { position: absolute; inset: 0; z-index: 4; cursor: ew-resize; }
+.cr-compare img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--gray-1c); }
+.cr-compare-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--white); pointer-events: none; }
+.cr-compare b { position: absolute; left: 8px; top: 8px; padding: 2px 6px; border-radius: var(--radius-sm); background: var(--black-60); color: var(--white); font-size: 11px; font-weight: 500; pointer-events: none; }
+.cr-compare-btn { position: absolute; right: 8px; bottom: 8px; z-index: 5; width: 26px; height: 26px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; background: var(--black-60); color: var(--white); }
+.cr-compare-btn.is-on { background: var(--white); color: var(--gray-1c); }
+.cr-uploading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.cr-uploading .cr-media { position: absolute; inset: 0; opacity: 0.5; }
+.cr-uploading span { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--black-60); color: var(--white); font-size: 12px; }

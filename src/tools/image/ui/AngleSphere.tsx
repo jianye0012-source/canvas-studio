@@ -58,6 +58,7 @@ export default function AngleSphere({ src, h, v, zoom, wide, onStart, onDrag, on
     return () => {
       draw.current = null
       for (const x of [globeGeometry, globeMaterial, planeGeometry, texture, planeMaterial, coneGeometry, accent, rayGeometry, rayMaterial]) x.dispose()
+      renderer.forceContextLoss()
       renderer.dispose()
       el.removeChild(renderer.domElement)
     }

@@ -11,7 +11,7 @@ export function StarterCards() {
   const start = (id: StarterId) => {
     const at = rf.screenToFlowPosition({ x: innerWidth * 0.2, y: innerHeight * 0.25 })
     const ids = buildStarter(id, at)
-    setTimeout(() => void rf.fitView({ nodes: ids.map((n) => ({ id: n })), duration: 300, padding: 0.25, maxZoom: 1 }), 60)
+    setTimeout(() => void rf.fitView({ nodes: ids.map((n) => ({ id: n })), duration: 400, padding: 0.2, maxZoom: 1 }), 60)
     if (id === 'documentToScript') void importDocument(ids[0])
   }
   return (

@@ -11,6 +11,16 @@ describe('soundtrackIndex', () => {
     ['女孩对口型唱歌', ['音频1'], 0],
     ['a quiet street at night', ['音频1'], -1],
     ['sing along', [], -1],
+    ['a girl closing the window, @Audio 1', ['Audio 1'], -1],
+    ['a man using a slip of paper as a clip, @Audio 1', ['Audio 1'], -1],
+    ['the singer sings to @Audio 1', ['Audio 1'], 0],
+    ['her lips follow @Audio 1', ['Audio 1'], 0],
+    ['lip-syncing to @Audio 1', ['Audio 1'], 0],
+    ['@Audio 1 is the soundtrack', ['Audio 1'], 0],
+    ['she sings, @Audio 1 is her voice', ['Audio 1'], -1],
+    ['a sales invoice on the desk, she sings @Audio 1', ['Audio 1'], 0],
+    ['the girl lip syncs', ['Audio 1'], 0],
+    ['a clip of a slipper', ['Audio 1'], -1],
   ])('%s', (prompt, names, expected) => {
     expect(soundtrackIndex(prompt, names)).toBe(expected)
   })

@@ -1,4 +1,6 @@
 /** Bundled 3D assets ship as AES-GCM files: magic header, 12-byte IV, ciphertext. Same format as ComfyTV's. */
+import { gcmPlaintext } from './aesCtr'
+
 const MAGIC = new Uint8Array([0x43, 0x54, 0x56, 0x31])
 const IV_LENGTH = 12
 
@@ -38,5 +40,7 @@ export async function decryptAsset(ciphertext: ArrayBuffer): Promise<ArrayBuffer
   const bytes = new Uint8Array(ciphertext)
   if (!hasMagic(bytes)) return ciphertext
   const iv = bytes.subarray(MAGIC.length, MAGIC.length + IV_LENGTH)
-  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: toBuffer(iv) }, await assetKey(), toBuffer(bytes.subarray(MAGIC.length + IV_LENGTH)))
+  const sealed = bytes.subarray(MAGIC.length + IV_LENGTH)
+  if (!crypto.subtle) return gcmPlaintext(keyBytes(), iv, sealed)
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: toBuffer(iv) }, await assetKey(), toBuffer(sealed))
 }

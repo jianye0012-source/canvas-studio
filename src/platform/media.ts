@@ -9,6 +9,8 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
+export const isSvg = (src: string) => /\.svg$/i.test(new URL(src, location.origin).searchParams.get('filename') ?? '')
+
 export async function imageDims(src: string): Promise<[number, number]> {
   const img = await loadImage(src)
   return [img.naturalWidth, img.naturalHeight]

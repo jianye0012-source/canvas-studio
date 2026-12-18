@@ -8,6 +8,7 @@
   "shell.delete": "删除",
   "shell.coverUpload": "上传图片",
   "shell.coverUploading": "正在上传封面…",
+  "shell.uploadTooLarge": "{0} 文件大小不能超过 {1}MB",
   "shell.coverAuto": "自动封面",
   "shell.multi": "多选",
   "shell.pickedCount": "已选 {0} 项",

@@ -122,7 +122,7 @@ function DraftCard({ draft }: { draft: Draft }) {
   )
 }
 
-export function MaskLayer({ src, tool }: { src: string; tool: MaskTool }) {
+export function MaskLayer({ src, tool, from }: { src: string; tool: MaskTool; from?: Stroke[] }) {
   const { w, h, pen, strokes, draft, regions, notice, set } = useMask()
   const root = useRef<HTMLDivElement>(null)
   const view = useRef<HTMLCanvasElement>(null)
@@ -136,7 +136,7 @@ export function MaskLayer({ src, tool }: { src: string; tool: MaskTool }) {
   const ghost = useRef<{ mask: HTMLCanvasElement; cut: HTMLCanvasElement } | null>(null)
 
   useEffect(() => {
-    startMask(src, tool === 'element' ? 'point' : 'brush')
+    startMask(src, tool === 'element' ? 'point' : 'brush', from)
     photo.current = null
     void loadImage(src).then((img) => { photo.current = img })
     return () => startMask('', 'brush')

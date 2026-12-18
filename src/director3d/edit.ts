@@ -1,39 +1,64 @@
 import * as THREE from 'three'
 
 import { t } from '../platform/i18n'
-import { nodeById } from '../canvas/store'
-import { sendShotToCanvas, uploadShot } from './canvas'
-import { NO_TARGET, rotationOf } from './cameraPose'
+import { connectedPanorama, unlinkPanorama } from './canvas'
+import { cameraPose, followAnchor, followOffsetFor, resolvedPosition, rotationOf } from './cameraPose'
 import type { TransformChange } from './engine'
-import { shotSize } from './engine'
-import { findEntity, MAIN_CAMERA_ID, newId, vec, type BodyType, type Camera, type Character, type Composition, type EntityRef, type Prop, type PropAssetId, type Screenshot, type Vec3 } from './model'
-import { addCamera, addCharacter, addCrowd, addEmptyObject, addProp, besideOthers, clearOfAll, facingYaw, groupEntities, removeEntities, ungroup, updateEntity } from './ops'
-import { scene, selectedRefs, useDirector } from './store'
+import {
+  DEFAULT_CAMERA_LOOK_AT, DEFAULT_CAMERA_POSITION, findEntity, MAIN_CAMERA_ID, vec,
+  type BodyType, type Camera, type Character, type Composition, type EntityRef, type Prop, type PropAssetId, type Vec3,
+} from './model'
+import { addCamera, addCharacter, addCrowd, addEmptyObject, addProp, duplicateEntity, facingYaw, groupEntities, removeEntities, setFollow, ungroup, updateEntity } from './ops'
+import { keyEdit } from './keyEdit'
+import { expandGroups } from './selection'
+import { leadOf, scene, selectedRefs, useDirector } from './store'
+import { sampleComposition } from './timeline'
+import { useTimeline } from './timelineState'
+
+const r3 = (n: number) => Math.round(n * 1000) / 1000
 
 export const commit = (next: Composition, transient = false) => useDirector.getState().commit(next, transient)
 
+function keyed(before: Composition, after: Composition) {
+  const { open, time, autoKey } = useTimeline.getState()
+  return open ? keyEdit(before, after, time, autoKey, t('d3t.mainCamera'), useDirector.getState().selected) : after
+}
+
+export const shown = () => {
+  const { open, time } = useTimeline.getState()
+  return open ? sampleComposition(scene(), time) : scene()
+}
+
 export function patchEntity<T extends object>(ref: EntityRef, patch: Partial<T>, transient = false) {
-  commit(updateEntity<T>(scene(), ref, patch), transient)
+  commit(keyed(scene(), updateEntity<T>(scene(), ref, patch)), transient)
 }
 
 export function patchSelected<T extends object>(kind: EntityRef['kind'], patch: (e: T) => Partial<T>, transient = false) {
   let c = scene()
+  const seen = shown()
   for (const ref of selectedRefs().filter((r) => r.kind === kind)) {
-    const list = { character: c.characters, prop: c.props, camera: c.cameras, emptyObject: c.emptyObjects, group: c.characterGroups }[kind] as unknown as (T & { id: string })[]
+    const list = { character: seen.characters, prop: seen.props, camera: seen.cameras, emptyObject: seen.emptyObjects, group: seen.characterGroups }[kind] as unknown as (T & { id: string })[]
     const e = list.find((x) => x.id === ref.id)
     if (e) c = updateEntity<T>(c, ref, patch(e))
   }
-  commit(c, transient)
+  commit(keyed(scene(), c), transient)
 }
 
-function spot(): { at: Vec3; yaw: number } {
-  const engine = useDirector.getState().engine
-  const at = engine?.centerPoint() ?? vec()
-  const eye = engine?.viewCamera().position ?? { x: 0, y: 0, z: 10 }
-  return { at: { x: at.x, y: 0, z: at.z }, yaw: facingYaw(at, eye) }
+/** The floor point in the middle of the view, where the lights we add hang over. */
+export function spotAt(): Vec3 {
+  const at = useDirector.getState().engine?.pointer.centerPoint() ?? vec()
+  return { x: at.x, y: 0, z: at.z }
 }
 
-export const spotAt = () => spot().at
+/** The original adds at the origin; on a space that people snap to, the spot comes down onto its ground. */
+function grounded(p: Vec3): Vec3 {
+  const { engine, composition } = useDirector.getState()
+  const y = composition?.environment.space?.groundSnap ? engine?.groundAt(p.x, p.z) : null
+  return typeof y === 'number' ? { ...p, y: r3(y) } : p
+}
+
+/** A new person turns to face the director's view, as in the original. */
+const facingView = (at: Vec3) => facingYaw(at, useDirector.getState().engine?.viewCamera().position ?? DEFAULT_CAMERA_POSITION)
 
 const selectAfter =([c, id]: [Composition, string]) => {
   commit(c)
@@ -41,152 +66,158 @@ const selectAfter =([c, id]: [Composition, string]) => {
 }
 
 export function addCharacterHere(body: BodyType, patch?: Partial<Character>) {
-  const { at, yaw } = spot()
-  selectAfter(addCharacter(scene(), body, besideOthers(scene(), at), yaw, patch))
+  const at = grounded(vec())
+  selectAfter(addCharacter(scene(), body, at, facingView(at), patch))
 }
 
 export function addCrowdHere(rows: number, cols: number, spacing: number) {
-  const { at, yaw } = spot()
-  selectAfter(addCrowd(scene(), rows, cols, spacing, at, yaw))
+  selectAfter(addCrowd(scene(), rows, cols, spacing, facingView, grounded))
 }
 
 export function addPropHere(assetId: PropAssetId, patch?: Partial<Prop>) {
-  const at = patch?.position ?? clearOfAll(scene(), spot().at)
-  selectAfter(addProp(scene(), assetId, at, patch))
+  selectAfter(addProp(scene(), assetId, patch?.position ?? grounded(vec()), patch))
 }
 
+/** An empty object comes in at the camera's default look-at point and takes the move tool, as in the original. */
 export function addEmptyHere() {
-  selectAfter(addEmptyObject(scene(), clearOfAll(scene(), spot().at)))
+  selectAfter(addEmptyObject(scene(), { ...DEFAULT_CAMERA_LOOK_AT }))
+  useDirector.getState().setMode('translate')
 }
 
 export function addCameraFrom(patch: Partial<Camera>) {
-  selectAfter(addCamera(scene(), patch))
+  const [c, id] = addCamera(scene(), patch)
+  selectAfter([c, id])
+  useDirector.setState({ activeCamera: id })
 }
 
-export function cameraFromView(): Partial<Camera> {
-  const view = useDirector.getState().engine!.viewCamera()
-  return { position: view.position, lookAt: view.lookAt, fov: view.fov }
+/** A camera made from the view takes the view's own angle, as the original's does. */
+export function cameraFromView() {
+  const engine = useDirector.getState().engine!
+  return { ...engine.viewCamera(), fov: Math.round(engine.editorCamera.fov * 10) / 10 }
 }
 
 export function viewToCamera(id: string) {
-  const { position, lookAt, fov } = useDirector.getState().engine!.viewCamera()
+  const { position, lookAt, fov } = cameraFromView()
   patchEntity<Camera>({ kind: 'camera', id }, { position, lookAt, fov, lookAtTarget: '', cameraQuaternion: undefined, followTargetId: undefined })
   useDirector.getState().notify(t('d3.viewApplied'))
 }
 
 export function applyTransform(changes: TransformChange[], transient: boolean) {
   let c = scene()
+  const seen = shown()
   for (const ch of changes) {
     const ref = findEntity(c, ch.id)
     if (!ref) continue
     if (ref.kind === 'character' || ref.kind === 'prop') {
       const e = (ref.kind === 'character' ? c.characters : c.props).find((x) => x.id === ch.id)!
+      if (ref.kind === 'character' && ch.uniform && ch.scale) {
+        const a = (['x', 'y', 'z'] as const).find((k) => e.scale[k]) ?? 'x'
+        c = updateEntity<Character>(c, ref, { uniformScale: Math.round(Math.min(10, Math.max(0.1, ch.scale[a] / (e.scale[a] || 1))) * 1000) / 1000 })
+        continue
+      }
       const scale = ch.scale && { x: ch.scale.x / e.uniformScale, y: ch.scale.y / e.uniformScale, z: ch.scale.z / e.uniformScale }
       c = updateEntity<Character | Prop>(c, ref, { position: ch.position ?? e.position, rotation: ch.rotation ?? e.rotation, scale: scale ?? e.scale })
     } else if (ref.kind === 'emptyObject') {
       c = updateEntity(c, ref, { position: ch.position })
     } else if (ref.kind === 'camera') {
       const cam = c.cameras.find((x) => x.id === ch.id)!
-      const delta = ch.position ? { x: ch.position.x - cam.position.x, y: ch.position.y - cam.position.y, z: ch.position.z - cam.position.z } : vec()
-      const rotated = ch.quaternion && { lookAtTarget: NO_TARGET, cameraQuaternion: ch.quaternion, cameraRotation: rotationOf(new THREE.Quaternion(...ch.quaternion)) }
-      const lookAt = cam.lookAtTarget ? cam.lookAt : { x: cam.lookAt.x + delta.x, y: cam.lookAt.y + delta.y, z: cam.lookAt.z + delta.z }
-      c = updateEntity<Camera>(c, ref, { position: ch.position ?? cam.position, lookAt, ...rotated })
+      const at = seen.cameras.find((x) => x.id === ch.id)!
+      const position = ch.position ?? resolvedPosition(seen, at)
+      const turn = ch.quaternion ? new THREE.Quaternion(...ch.quaternion) : cameraPose(seen, at).quaternion
+      const ahead = new THREE.Vector3(0, 0, -10).applyQuaternion(turn)
+      const lookAt = { x: r3(position.x + ahead.x), y: r3(position.y + ahead.y), z: r3(position.z + ahead.z) }
+      const aimed: Partial<Camera> = { cameraRotation: rotationOf(turn), lookAt, lookAtTarget: '', cameraQuaternion: undefined }
+      const anchor = cam.followTargetId && followAnchor(seen, cam.followTargetId)
+      if (anchor) {
+        const followOffset = ch.position && { x: ch.position.x - anchor.x, y: ch.position.y - anchor.y, z: ch.position.z - anchor.z }
+        c = updateEntity<Camera>(c, ref, { ...(followOffset && { followOffset }), ...aimed })
+        continue
+      }
+      c = updateEntity<Camera>(c, ref, { position, ...aimed })
     }
   }
-  commit(c, transient)
+  commit(keyed(scene(), c), transient)
 }
 
-export function moveCamera(id: string, pose: { position: Vec3; lookAt: Vec3 }) {
-  patchEntity<Camera>({ kind: 'camera', id }, { position: pose.position, lookAt: pose.lookAt, lookAtTarget: '', cameraQuaternion: undefined, followTargetId: undefined })
+export function followWith(id: string, targetId: string) {
+  commit(keyed(scene(), setFollow(scene(), id, targetId, shown())))
 }
 
-export function deleteSelection() {
+export function setFollowMode(id: string, followViewMode: Camera['followViewMode']) {
+  const c = scene()
+  const cam = c.cameras.find((e) => e.id === id)!
+  const anchor = cam.followTargetId && followAnchor(c, cam.followTargetId)
+  const followOffset = anchor ? followOffsetFor(cam, followViewMode, anchor, c.characters.some((e) => e.id === cam.followTargetId)) : cam.followOffset
+  patchEntity<Camera>({ kind: 'camera', id }, { followViewMode, followOffset })
+}
+
+/** The panorama the stage shows: one stored on the scene wins over the image linked on the canvas. */
+export const panoramaOf = (c: Composition, nodeId: string) => c.environment.panoramaUrl || connectedPanorama(nodeId)?.url || ''
+
+export function removePanorama(nodeId: string) {
+  unlinkPanorama(nodeId)
+  const c = scene()
+  if (c.environment.panoramaUrl) commit({ ...c, environment: { ...c.environment, panoramaUrl: '' } })
+}
+
+/** Whatever of the selection is not deleted stays selected. */
+export function deleteSelection(chosen = useDirector.getState().selected) {
   const { selected, select } = useDirector.getState()
-  const ids = selected.filter((id) => id !== MAIN_CAMERA_ID)
+  const ids = chosen.filter((id) => id !== MAIN_CAMERA_ID)
   if (!ids.length) return
-  commit(removeEntities(scene(), ids))
-  select([])
+  const c = removeEntities(scene(), ids)
+  commit(c)
+  select(selected.filter((id) => findEntity(c, id)))
 }
 
-export function groupSelection() {
-  const done = groupEntities(scene(), selectedRefs())
+export function groupSelection(refs: EntityRef[] = selectedRefs()) {
+  const done = groupEntities(scene(), refs)
   if (done) selectAfter(done)
 }
 
-export function ungroupSelection() {
-  const ids = selectedRefs().filter((r) => r.kind === 'group').map((r) => r.id)
-  if (ids.length) commit(ungroup(scene(), ids))
+export function ungroupSelection(groups?: string[]) {
+  const ids = groups ?? selectedRefs().filter((r) => r.kind === 'group').map((r) => r.id)
+  if (!ids.length) return
+  const members = expandGroups(scene(), ids)
+  commit(ungroup(scene(), ids))
+  useDirector.getState().select(members)
 }
 
-let clipboard: { characters: Character[]; props: Prop[]; cameras: Camera[] } | null = null
+/** Copies each object in turn, each one taking the selection as in the original, so the last copy ends up selected. */
+function duplicateAll(ids: string[], at?: Vec3): boolean {
+  let c = scene()
+  let last = ''
+  for (const id of ids) {
+    const ref = findEntity(c, id)
+    const done = ref && duplicateEntity(c, ref, at)
+    if (done) [c, last] = done
+  }
+  if (!last) return false
+  commit(c)
+  useDirector.getState().select([last])
+  return true
+}
+
+export const duplicateSelection = (ids = useDirector.getState().selected) => duplicateAll(expandGroups(scene(), ids))
+
+/** The original copies the selected people, or else the one camera or prop that leads the selection; it keeps their ids, not a snapshot. */
+let clipboard: { kind: 'character' | 'camera' | 'prop'; ids: string[] } | null = null
 
 export function copySelection() {
   const c = scene()
-  const ids = new Set(useDirector.getState().selected)
-  clipboard = { characters: c.characters.filter((e) => ids.has(e.id)), props: c.props.filter((e) => ids.has(e.id)), cameras: c.cameras.filter((e) => ids.has(e.id)) }
-  if (clipboard.characters.length + clipboard.props.length + clipboard.cameras.length) useDirector.getState().notify(t('d3.copied'))
+  const ids = expandGroups(c, useDirector.getState().selected)
+  const lead = findEntity(c, leadOf(ids) ?? '')
+  const people = ids.filter((id) => c.characters.some((e) => e.id === id))
+  const kind = lead?.kind === 'character' ? 'character' : lead?.kind === 'camera' || lead?.kind === 'prop' ? lead.kind : null
+  if (!kind) return
+  clipboard = { kind, ids: kind === 'character' ? people : [lead!.id] }
+  const n = clipboard.ids.length
+  useDirector.getState().notify(kind === 'character' && n > 1 ? t('d3.copiedCharacters', n) : t(`d3.copied.${kind}`))
 }
 
+/** Every copy lands on the floor point under the cursor (a camera keeps its height), or beside its source when the cursor is away. */
 export function paste(at: Vec3 | null) {
-  if (!clipboard) return
-  const items = [...clipboard.characters, ...clipboard.props]
-  const center = items.length ? items.reduce((s, e) => ({ x: s.x + e.position.x / items.length, y: 0, z: s.z + e.position.z / items.length }), vec()) : vec()
-  const shift = (p: Vec3) => (at ? { x: p.x - center.x + at.x, y: p.y, z: p.z - center.z + at.z } : { x: p.x + 0.5, y: p.y, z: p.z + 0.5 })
-  let c = scene()
-  const ids: string[] = []
-  const take = ([next, id]: [Composition, string]) => {
-    c = next
-    ids.push(id)
-  }
-  for (const { id: _, label: __, color: ___, ...e } of clipboard.characters) take(addCharacter(c, e.bodyType, shift(e.position), e.rotation.y, { ...e, position: shift(e.position) }))
-  for (const { id: _, label: __, ...e } of clipboard.props) take(addProp(c, e.assetId, shift(e.position), { ...e, position: shift(e.position) }))
-  for (const { id: _, label: __, ...e } of clipboard.cameras) take(addCamera(c, { ...e, screenshots: [], position: shift(e.position) }))
-  commit(c)
-  useDirector.getState().select(ids)
-  useDirector.getState().notify(t('d3.pasted'))
-}
-
-export async function captureShot(cameraId: string | null): Promise<void> {
-  const { engine, nodeId, notify } = useDirector.getState()
-  if (!engine || !nodeId) return
-  let c = scene()
-  let id = cameraId
-  if (!id) {
-    const [next, created] = addCamera(c, cameraFromView())
-    c = next
-    id = created
-    commit(c)
-    engine.applyComposition(c)
-  }
-  const cam = c.cameras.find((e) => e.id === id)!
-  const { width, height } = shotSize(c.aspectRatio)
-  const blob = await engine.renderImage(id, width, height)
-  notify(t('d3.uploading'))
-  const label = `shot-${String(cam.screenshots.length + 1).padStart(2, '0')}`
-  const imageUrl = await uploadShot(blob, `${nodeById(nodeId)?.data.name ?? ''}-${cam.label}-${label}`)
-  const shot: Screenshot = {
-    id: `shot-${newId()}`,
-    label,
-    imageUrl,
-    createdAt: Date.now(),
-    cameraId: id,
-    hasPanorama: !!c.environment.panoramaUrl,
-    panoramaSource: c.environment.panoramaUrl ? 'canvas_connection' : 'none',
-  }
-  const latest = scene()
-  const current = latest.cameras.find((e) => e.id === id)
-  if (!current) return
-  commit(updateEntity<Camera>(latest, { kind: 'camera', id }, { screenshots: [...current.screenshots, shot] }))
-  useDirector.setState({ selected: [id], tab: 'shots' })
-  notify(t('d3.shotTaken'))
-}
-
-export function sendShots(cameraId: string, shots: Screenshot[]) {
-  const { nodeId, notify } = useDirector.getState()
-  const c = scene()
-  const cam = c.cameras.find((e) => e.id === cameraId)
-  if (!nodeId || !cam) return
-  const { width, height } = shotSize(c.aspectRatio)
-  for (const shot of shots) sendShotToCanvas(nodeId, cam, shot, width / height)
-  notify(t('d3.sentToCanvas'))
+  if (!clipboard || !duplicateAll(clipboard.ids, at ?? undefined)) return
+  const { kind, ids } = clipboard
+  useDirector.getState().notify(kind === 'character' && ids.length > 1 ? t('d3.pastedCharacters', ids.length) : t(`d3.pasted.${kind}`))
 }

@@ -1,5 +1,9 @@
+import { create } from 'zustand'
+
 import { absolute, size } from './commands'
 import type { ReelNode } from './store'
+
+export const useOutlierCheck = create<{ round: number }>(() => ({ round: 0 }))
 
 export function outliers(nodes: ReelNode[], minZoom: number): ReelNode[] {
   const top = nodes.filter((n) => !n.parentId)

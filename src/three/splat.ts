@@ -6,6 +6,7 @@ import { groundHeight, type GroundField } from './groundField'
 
 export const SPLAT_FORMATS = ['ply', 'splat', 'spz', 'ksplat']
 export type GroundStatus = 'idle' | 'building' | 'ready' | 'failed'
+export type SplatView = 'view' | 'shot'
 
 export const useSplat = create<{ loading: boolean; failed: boolean; ground: GroundStatus }>(() => ({ loading: false, failed: false, ground: 'idle' }))
 
@@ -15,14 +16,14 @@ const spark = () => import('@sparkjsdev/spark')
 export class SplatSpace {
   readonly group = new THREE.Group()
   private mesh: SplatMesh | null = null
-  private sparks = new Map<THREE.WebGLRenderer, SparkRenderer>()
+  private sparks = new Map<SplatView, SparkRenderer>()
   private field: GroundField | null = null
   private worker: Worker | null = null
   private timers: number[] = []
   private debug: THREE.Mesh | null = null
   private key = ''
 
-  constructor(private scene: THREE.Scene, private root: THREE.Object3D, private changed: () => void) {
+  constructor(private scene: THREE.Scene, private root: THREE.Object3D, private renderer: THREE.WebGLRenderer, private changed: () => void) {
     this.group.name = 'GaussianSplatSceneSpace'
     this.group.frustumCulled = false
   }
@@ -50,23 +51,23 @@ export class SplatSpace {
     }
   }
 
-  async attach(renderer: THREE.WebGLRenderer) {
-    if (this.sparks.has(renderer)) return this.sparks.get(renderer)!
+  async attach(view: SplatView) {
+    if (this.sparks.has(view)) return this.sparks.get(view)!
     const { SparkRenderer } = await spark()
-    const s = new SparkRenderer({ renderer, onDirty: this.changed })
-    this.sparks.set(renderer, s)
+    const s = new SparkRenderer({ renderer: this.renderer, onDirty: this.changed })
+    this.sparks.set(view, s)
     this.scene.add(s)
     return s
   }
 
-  use(renderer: THREE.WebGLRenderer) {
-    for (const [r, s] of this.sparks) s.visible = r === renderer
+  use(view: SplatView) {
+    for (const [v, s] of this.sparks) s.visible = v === view
   }
 
-  async settle(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
+  async settle(view: SplatView, camera: THREE.Camera) {
     if (!this.mesh) return
-    const s = await this.attach(renderer)
-    this.use(renderer)
+    const s = await this.attach(view)
+    this.use(view)
     await s.update({ scene: this.scene, camera })
   }
 
@@ -133,6 +134,7 @@ export class SplatSpace {
       this.debug.geometry.dispose()
       ;(this.debug.material as THREE.Material).dispose()
       this.debug = null
+      this.changed()
     }
     const f = this.field
     if (!on || !f) return
@@ -143,6 +145,7 @@ export class SplatSpace {
     geometry.translate(f.originX + f.cellSize / 2 + ((f.cols - 1) * f.cellSize) / 2, 0, f.originZ + f.cellSize / 2 + ((f.rows - 1) * f.cellSize) / 2)
     this.debug = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: '#35d0ff', wireframe: true, transparent: true, opacity: 0.5 }))
     this.root.add(this.debug)
+    this.changed()
   }
 
   private clear() {

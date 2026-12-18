@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { create } from 'zustand'
 
 import { t } from '../../platform/i18n'
 import type { Op } from '../../tools/ops'
@@ -40,10 +41,18 @@ export const presetOf = (op?: Op) => (op?.type === 'scene' ? op.scene : op?.type
 
 export const presetLabel = (key: string) => t(key === PANORAMA ? 'preset.panorama' : `scene.${key}`)
 
+export const usePresetMenu = create<{ node: string | null }>(() => ({ node: null }))
+
 export function PresetPicker({ node }: { node: ReelNode }) {
   const patch = useReel((s) => s.patch)
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const asked = usePresetMenu((s) => s.node === node.id)
+  useEffect(() => {
+    if (!asked) return
+    usePresetMenu.setState({ node: null })
+    setOpen(true)
+  }, [asked])
   const active = presetOf(node.data.op)
   const pick = (key: string) => {
     const resolution = atLeast((node.data.settings as ImageSettings).resolution ?? defaultResolution(), RESOLUTION_FLOOR[key])

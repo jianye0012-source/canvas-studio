@@ -105,7 +105,13 @@ exports[`compile: animation > writes camera keys and preset moves on the main tr
         "time": 10,
       },
     ],
-    "name": "agent-camera",
+    "motionPath": undefined,
+    "motionPathEnd": undefined,
+    "motionPathId": undefined,
+    "motionPathOffset": undefined,
+    "motionPathStart": undefined,
+    "name": "d3t.mainCamera",
+    "speedCurveSegments": undefined,
     "targetId": "director-main-camera",
   },
 ]
@@ -194,12 +200,12 @@ exports[`compile: animation > writes character tracks with poses, paths and walk
               "turn": 0,
             },
             "l_arm": {
-              "raise": 10,
-              "straddle": 12,
-              "turn": 90,
+              "raise": 0,
+              "straddle": 8,
+              "turn": 6,
             },
             "l_elbow": {
-              "bend": 40,
+              "bend": 80,
             },
             "l_knee": {
               "bend": 90,
@@ -210,12 +216,12 @@ exports[`compile: animation > writes character tracks with poses, paths and walk
               "turn": 0,
             },
             "r_arm": {
-              "raise": 10,
-              "straddle": 12,
-              "turn": 90,
+              "raise": 0,
+              "straddle": 15,
+              "turn": 16,
             },
             "r_elbow": {
-              "bend": 40,
+              "bend": 80,
             },
             "r_knee": {
               "bend": 90,
@@ -226,7 +232,7 @@ exports[`compile: animation > writes character tracks with poses, paths and walk
               "turn": 0,
             },
             "torso": {
-              "bend": 10,
+              "bend": 5,
               "tilt": 0,
               "turn": 0,
             },
@@ -755,7 +761,6 @@ exports[`compile: scene commands > removes entities with their groups and tracks
         "y": 0,
         "z": 0,
       },
-      "followTargetId": undefined,
       "fov": 50,
       "id": "director-main-camera",
       "label": "Main",
@@ -987,12 +992,12 @@ exports[`compile: scene commands > updates each kind of entity 1`] = `
           "turn": 0,
         },
         "l_arm": {
-          "raise": 10,
-          "straddle": 12,
-          "turn": 90,
+          "raise": 0,
+          "straddle": 8,
+          "turn": 6,
         },
         "l_elbow": {
-          "bend": 40,
+          "bend": 80,
         },
         "l_knee": {
           "bend": 90,
@@ -1003,12 +1008,12 @@ exports[`compile: scene commands > updates each kind of entity 1`] = `
           "turn": 0,
         },
         "r_arm": {
-          "raise": 10,
-          "straddle": 12,
-          "turn": 90,
+          "raise": 0,
+          "straddle": 15,
+          "turn": 16,
         },
         "r_elbow": {
-          "bend": 40,
+          "bend": 80,
         },
         "r_knee": {
           "bend": 90,
@@ -1019,7 +1024,7 @@ exports[`compile: scene commands > updates each kind of entity 1`] = `
           "turn": 0,
         },
         "torso": {
-          "bend": 10,
+          "bend": 5,
           "tilt": 0,
           "turn": 0,
         },

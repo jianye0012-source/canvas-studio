@@ -127,7 +127,7 @@
 .cr-skill-input input::placeholder, .cr-skill-input textarea::placeholder { color: var(--muted); }
 .cr-skill-input small { position: absolute; right: 10px; bottom: 6px; font-size: 12px; color: var(--muted); pointer-events: none; }
 .cr-skill-input input + small { top: 50%; bottom: auto; transform: translateY(-50%); }
-.cr-skill-input small.is-over, .cr-skill-count.is-over { color: var(--danger); }
+.cr-skill-input small.is-over { color: var(--danger); }
 .cr-skill-error { margin-top: -4px; font-size: 12px; color: var(--danger); }
 .cr-skill-select select { height: 40px; padding: 0 36px 0 12px; appearance: none; cursor: pointer; }
 .cr-skill-select select option { background: var(--surface); }

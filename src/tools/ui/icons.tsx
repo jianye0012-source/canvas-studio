@@ -14,6 +14,10 @@ export const IconOutpaint = ({ size = 16 }: P) => stroke(size, <><path d="M3 7V3
 export const IconInpaint = ({ size = 16 }: P) => stroke(size, <><path d="M9 3.5H5a1.5 1.5 0 00-1.5 1.5v10A1.5 1.5 0 005 16.5h10a1.5 1.5 0 001.5-1.5v-4" /><path d="M14.5 3l2.5 2.5-6 6H8.5V9z" /></>)
 export const IconEraser = ({ size = 16 }: P) => stroke(size, <path d="M8 16.5h8.5M3.8 11.7l7.5-7.5a1.5 1.5 0 012.1 0l2.4 2.4a1.5 1.5 0 010 2.1L9.5 15H6.5z" />)
 export const IconCutout = ({ size = 16 }: P) => stroke(size, <><rect x="3" y="3" width="14" height="14" rx="2" /><path d="M3 9l6-6M3 15L15 3M8 17l9-9M14 17l3-3" /></>)
+export const IconVectorize = ({ size = 16 }: P) => stroke(size, <>
+  <path d="M4.5 14C5 8.5 8.5 5 14 4.5M4.5 14l5-5.5" />
+  <rect x="2.5" y="14" width="4" height="4" rx="1" /><rect x="14" y="2.5" width="4" height="4" rx="1" /><circle cx="10.5" cy="7.5" r="1.2" />
+</>)
 export const IconCrop = ({ size = 16 }: P) => stroke(size, <path d="M5.5 2.5v10.5a1.5 1.5 0 001.5 1.5h10.5M2.5 5.5h10.5a1.5 1.5 0 011.5 1.5v10.5" />)
 export const IconElement = ({ size = 16 }: P) => stroke(size, <><path d="M16 9.5A6.5 6.5 0 119.5 3" /><path d="M14 2.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7zM7.5 10.5l2 2 4-4.5" /></>)
 export const IconSplitGrid = ({ size = 16 }: P) => stroke(size, <path d="M7 2.5v15M13 2.5v15M2.5 7h15M2.5 13h15" />)

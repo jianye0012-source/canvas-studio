@@ -13,38 +13,48 @@ import { Preview } from './Preview'
 
 const TRY: AiMode[] = ['trailer', 'cutdown', 'interview', 'musicCut', 'voiceover']
 const RULER = Array.from({ length: 12 }, (_, i) => (i ? `0:${String(i * 2).padStart(2, '0')}` : '0'))
-const FOLLOW_WIDTH = 350
+export const FOLLOW_WIDTH = 350
+const DOCK_ROOM = 220
 
-function useFollow(id: string, on: boolean) {
+export function useFollowHeight(id: string) {
+  return useEdit((s) => {
+    if (s.nodeId !== id || s.expanded) return 0
+    const [w, h] = outputSize(s.tl, 1080)
+    return Math.round((FOLLOW_WIDTH * h) / w)
+  })
+}
+
+function useFollow(id: string, height: number) {
   const rf = useReactFlow()
+  const on = height > 0
   useEffect(() => {
     if (!on) return
+    const before = rf.getViewport()
     const frame = requestAnimationFrame(() => {
       const node = rf.getInternalNode(id)
-      const box = document.querySelector('.cr-edit-follow')?.getBoundingClientRect()
-      const dock = document.querySelector('.cr-tl-dock')?.getBoundingClientRect()
-      const pane = document.querySelector('.react-flow')?.getBoundingClientRect()
-      if (!node || !box || !dock || !pane) return
-      const { zoom } = rf.getViewport()
+      const pane = document.querySelector('.react-flow')
+      if (!node || !pane) return
       const { x, y } = node.internals.positionAbsolute
-      const w = box.width / zoom
-      const h = box.height / zoom
-      void rf.setViewport({ x: pane.width / 2 - x - w / 2, y: (dock.top - pane.top) / 2 - y - h / 2, zoom: 1 }, { duration: 300 })
+      const { zoom } = before
+      const room = Math.max(100, pane.clientHeight - DOCK_ROOM)
+      void rf.setViewport({ x: pane.clientWidth / 2 - (x + FOLLOW_WIDTH / 2) * zoom, y: room / 2 - (y + height / 2) * zoom, zoom }, { duration: 300, interpolate: 'linear' })
     })
-    return () => cancelAnimationFrame(frame)
-  }, [id, on, rf])
+    return () => {
+      cancelAnimationFrame(frame)
+      void rf.setViewport(before, { duration: 300, interpolate: 'linear' })
+    }
+  }, [id, on, height, rf])
 }
 
 function Body({ node }: { node: EditNode }) {
   const editing = useEdit((s) => s.nodeId === node.id)
-  const expanded = useEdit((s) => s.expanded)
   const open = useEdit((s) => s.open)
   const patch = useReel((s) => s.patch)
   useReel((s) => s.edges)
   const videos = upstream(node.id).filter((n) => n.type === 'video' && currentOutput(n))
-  const ratio = useEdit((s) => (s.nodeId === node.id ? outputSize(s.tl, 1080).join(' / ') : ''))
-  useFollow(node.id, editing && !expanded)
-  if (editing && !expanded) return <div className="cr-edit-card is-following"><div className="cr-edit-follow" style={{ width: FOLLOW_WIDTH, aspectRatio: ratio }}><Preview /></div></div>
+  const follow = useFollowHeight(node.id)
+  useFollow(node.id, follow)
+  if (follow) return <div className="cr-edit-card is-following"><Preview /></div>
   if (editing) return <div className="cr-edit-card is-editing" />
   if (!videos.length) {
     return (

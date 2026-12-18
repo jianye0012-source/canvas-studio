@@ -6,25 +6,34 @@ import '../styles/d3timeline.css'
 import '../styles/director3d.css'
 import { AiCameraMove } from './AiCameraMove'
 import { AiMotion } from './AiMotion'
-import { CAMERA_MOVES, FOLLOW_MOVES, type CameraMove } from './cameraMoves'
-import { MAX_DURATION, type BezierPoint, type CharacterTrack, type LibraryMotion } from './model'
-import { Field, SliderRow, TextField, Toggle, Vec3Field } from './panels/fields'
-import { bezierPointsOf } from './paths'
-import { useDirector } from './store'
+import { applyCameraMove, CAMERA_MOVES, type CameraMove } from './cameraMoves'
+import { DrawMenu } from './DrawMenu'
+import { trailKeys } from './keyTrail'
+import { mainCamera, MAX_DURATION } from './model'
+import { Field, SliderRow } from './panels/fields'
+import { PathPanel, TrailPoint } from './PathPanel'
+import { pickPath, pickPathOf } from './picked'
+import { scene, useDirector } from './store'
+import { sameTime } from './timeline'
 import { IconMove } from './timelineIcons'
 import { useTimeline } from './timelineState'
-import { addMotionClip, applyCameraMove, detachPath, patchPath, patchTrack, trackFor } from './trackEdit'
+import { trackFor } from './trackEdit'
 import { PhoneCamera } from './vcam/PhoneCamera'
 
-const MOTIONS: LibraryMotion[] = ['walk', 'run', 'wave']
-const MODES: NonNullable<BezierPoint['handleMode']>[] = ['vertex', 'symmetric', 'asymmetric']
+export const useMotionTab = () => useDirector((s) => s.selected.length === 1)
+
+export function openTab(id: string, tab: string) {
+  const pathId = tab === 'motion' ? trackFor(scene().animation, id)?.track.motionPathId : undefined
+  if (pathId) pickPath(pathId)
+  else if (useDirector.getState().tab === 'motion' && tab !== 'motion') useTimeline.getState().set({ picked: null })
+  useDirector.setState({ tab })
+}
 
 export function MotionTab({ targetId }: { targetId: string }) {
   const c = useDirector((s) => s.composition)!
   const { commit, notify } = useDirector.getState()
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
-  const [bound, setBound] = useState<string | null>(() => useDirector.getState().composition?.characters[0]?.id ?? null)
   const time = useTimeline((s) => s.time)
   const mainName = t('d3t.mainCamera')
   const isCamera = c.cameras.some((e) => e.id === targetId)
@@ -32,16 +41,22 @@ export function MotionTab({ targetId }: { targetId: string }) {
   const ref = trackFor(c.animation, targetId)
   const path = ref?.track.motionPathId ? c.animation.motionPaths.find((p) => p.id === ref.track.motionPathId) : undefined
   const duration = c.animation.duration
+  const picked = useTimeline((s) => s.picked)
+  const keys = ref && !path && picked?.kind === 'key' && picked.trackId === ref.track.id && picked.prop === 'position' ? trailKeys(ref) : []
+  const trailPoint = keys.length >= 2 && picked?.kind === 'key' ? keys.findIndex((k) => sameTime(k.time, picked.time)) : -1
 
   const camera = c.cameras.find((e) => e.id === targetId)
   const following = !!camera?.followTargetId
+  const shot = mainCamera(c)!.id
   const preset = (move: CameraMove, append: boolean) => {
     setOpen(false)
-    const next = applyCameraMove(c, targetId, move, append, mainName, bound)
-    if (!next) return notify(t('d3t.noRoom'))
+    if (c.cameras.find((e) => e.id === shot)?.followTargetId) return notify(t('d3m.move.followBlocked'))
+    const made = applyCameraMove(c, move, append, time, mainName, t('d3t.autoPath.camera'))
+    if (!made) return notify(t('d3t.noRoom'))
+    const [next, start] = made
     commit(next)
-    if (FOLLOW_MOVES.includes(move) && !c.characters.some((e) => e.id === bound)) notify(t('d3m.move.fallback'))
-    useTimeline.getState().set({ open: true })
+    useTimeline.getState().set({ open: true, playing: false, time: start })
+    pickPathOf(shot)
   }
 
   return (
@@ -59,15 +74,8 @@ export function MotionTab({ targetId }: { targetId: string }) {
             <IconMove />{t('d3t.cameraMoves')}
           </button>
           {following && <div className="d3m-hint">{t('d3m.move.followBlocked')}</div>}
-          <AiCameraMove cameraId={targetId} disabled={following} />
+          <AiCameraMove disabled={following} />
           <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} placement="bottom" className="d3-menu d3t-move-menu">
-            <label className="d3m-bind">
-              {t('d3m.move.bind')}
-              <select value={bound ?? ''} onChange={(e) => setBound(e.target.value || null)}>
-                <option value="">{t('d3m.move.bindNone')}</option>
-                {c.characters.map((ch) => <option key={ch.id} value={ch.id}>{ch.label}</option>)}
-              </select>
-            </label>
             {[false, true].map((append) => (
               <div key={String(append)}>
                 <div className="d3t-menu-title">{t(append ? 'd3t.appendMove' : 'd3t.replaceMove')}</div>
@@ -89,54 +97,8 @@ export function MotionTab({ targetId }: { targetId: string }) {
         />
       </Field>
       {isCharacter && <AiMotion characterId={targetId} />}
-      {isCharacter && (
-        <Field label={t('d3t.motions')}>
-          <div className="d3t-chips">
-            {MOTIONS.map((m) => <button key={m} onClick={() => { commit(addMotionClip(c, targetId, m, Math.min(time, duration - 0.1), mainName)); useTimeline.getState().set({ open: true }) }}>{t(`d3t.motion.${m}`)}</button>)}
-            {ref && (ref.track as CharacterTrack).motionClips.length > 0 && <button onClick={() => commit(patchTrack(c, ref, { motionClips: [] }))}>{t('d3t.clearMotions')}</button>}
-          </div>
-        </Field>
-      )}
-      {isCharacter && ref && (
-        <Field
-          label={t('d3t.autoWalk')}
-          extra={<Toggle on={(ref.track as CharacterTrack).autoWalk} onChange={(on) => commit(patchTrack(c, ref, { autoWalk: on }))} label={t('d3t.autoWalk')} />}
-        >
-          {null}
-        </Field>
-      )}
-      {path && ref && (
-        <>
-          <Field label={t('d3t.pathName')}><TextField value={path.name ?? ''} onChange={(name) => commit(patchPath(c, { ...path, name }))} /></Field>
-          <Field label={t('d3t.pathEnabled')} extra={<Toggle on={path.enabled} onChange={(enabled) => commit(patchPath(c, { ...path, enabled }))} label={t('d3t.pathEnabled')} />}>{null}</Field>
-          <Field label={t('d3t.anchorType')}>
-            <div className="d3t-chips">
-              {MODES.map((m) => (
-                <button key={m} className={bezierPointsOf(path).every((p) => (p.handleMode ?? 'vertex') === m) ? 'is-on' : ''}
-                  onClick={() => commit(patchPath(c, {
-                    ...path,
-                    bezierPoints: bezierPointsOf(path).map((p) => ({ ...p, handleMode: m, ...(m === 'vertex' ? { in: undefined, out: undefined } : {}) })),
-                  }))}>
-                  {t(`d3t.anchor.${m}`)}
-                </button>
-              ))}
-            </div>
-          </Field>
-          <Vec3Field label={t('d3t.pathPosition')} value={path.offset ?? { x: 0, y: 0, z: 0 }} onChange={(offset, transient) => commit(patchPath(c, { ...path, offset }), transient)} />
-          {!isCamera && (
-            <Field
-              label={t('d3t.orientToPath')}
-              extra={<Toggle on={path.orientToPath} onChange={(orientToPath) => commit(patchPath(c, { ...path, orientToPath }))} label={t('d3t.orientToPath')} />}
-            >
-              {null}
-            </Field>
-          )}
-          <div className="d3t-row-btns">
-            <button onClick={() => commit(patchPath(c, { ...path, offset: undefined }))}>{t('d3t.resetOffset')}</button>
-            <button className="is-danger" onClick={() => commit(detachPath(c, ref))}>{t('d3t.removePath')}</button>
-          </div>
-        </>
-      )}
+      {path && ref ? <PathPanel key={path.id} c={c} path={path} track={ref} camera={isCamera} /> : <DrawMenu targetId={targetId} composition={c} commit={commit} />}
+      {ref && trailPoint >= 0 && !following && <TrailPoint c={c} track={ref} index={trailPoint} />}
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 
-import { toolLabel, toolName, useBot, type BotBlock } from '../bot'
+import { toolName, useBot, type BotBlock } from '../bot'
+import { toolSubject } from '../toolText'
 import { api } from '../../platform/gateway/api'
 import { t } from '../../platform/i18n'
 import { useReel } from '../../canvas/store'
@@ -15,8 +16,7 @@ export type StepState = 'run' | 'done' | 'fail'
 export function stepLabel(use: BotBlock, state: StepState) {
   const key = `agent.tool.${toolName(use.name)}.${state}`
   const label = t(key, Array.isArray(use.input?.agents) ? use.input!.agents.length : 0)
-  const tool = toolName(use.name) === 'apply_tool' && use.input?.tool ? String(use.input.tool) : ''
-  return label === key ? t(`pask.tool.${state}`, toolLabel(tool || use.name)) : label
+  return label === key ? t(`pask.tool.${state}`, toolSubject(use)) : label
 }
 
 interface SubAgent { name: string; status: string; reply: string; error?: string }

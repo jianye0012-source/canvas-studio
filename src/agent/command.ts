@@ -4,7 +4,7 @@ import { BASE } from '../canvas/layout'
 import { currentOutput, isEdit, isKind, kindOf, nodeById, useReel, type NodePatch, type ReelNode } from '../canvas/store'
 import { EMOTIONS } from '../generation/generate'
 import { keyframesProblem, keyframeTimes, KEYFRAMES_MAX, KEYFRAMES_MIN, parseKeyframes, type Keyframe } from '../generation/keyframes'
-import { AUTO_RATIO, modelOf, VIDEO_COUNTS, type Kind } from '../generation/models'
+import { AUTO_RATIO, durationsOf, VIDEO_COUNTS, type Kind } from '../generation/models'
 import { parseShots, shotsTotal } from '../generation/shots'
 import { defaultSettings, SETTING_KEYS, type Settings, type VideoSettings } from '../generation/settings'
 import type { Direction } from '../direction/direction'
@@ -41,6 +41,7 @@ export function describe(n: ReelNode) {
     group: n.parentId,
     prompt: data.prompt || undefined,
     text: data.text ? data.text.slice(0, TEXT_LIMIT) : undefined,
+    text_length: data.text?.length > TEXT_LIMIT ? data.text.length : undefined,
     model: n.type === 'group' ? undefined : data.model,
     settings: n.type === 'group' || n.type === 'text' ? undefined : data.settings,
     tool: data.op && !isEdit(n) ? data.op : undefined,
@@ -68,7 +69,7 @@ export function viewportCenter(): XYPosition {
 
 function videoParts(raw: Args, current: VideoSettings, { model, linked }: Context): Args {
   if (raw.count !== undefined && !VIDEO_COUNTS.includes(raw.count)) throw new Error(`video count must be one of ${VIDEO_COUNTS.join(', ')}`)
-  const max = modelOf(model)?.durations?.[1] ?? 15
+  const max = durationsOf(model)[1]
   const out: Args = {}
   if ('shots' in raw) out.shots = parseShots(raw.shots, max)
   if (out.shots) out.duration = shotsTotal(out.shots)

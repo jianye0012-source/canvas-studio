@@ -1,17 +1,14 @@
 import type { Edge, XYPosition } from '@xyflow/react'
-import { create } from 'zustand'
 
 import { t } from '../platform/i18n'
 import { nodeSize } from './layout'
-import { edgeId, newNodeId, useReel, withData, type ReelNode } from './store'
+import { edgeId, GROUP_Z, isKind, newNodeId, type ReelNode, useReel, withData } from './store'
 import { admitLink } from '../generation/refs'
 import { defaultSettings } from '../generation/settings'
 
 const NODE_GAP = 100
 const GROUP_PAD = 40
 const GROUP_TOP = 80
-const COL_GAP = 160
-const ROW_GAP = 80
 
 export const size = (n: ReelNode): [number, number] => {
   if (n.measured?.width && n.measured.height) return [n.measured.width, n.measured.height]
@@ -72,7 +69,11 @@ function topBounds(list: ReelNode[], nodes: ReelNode[]) {
 
 export function duplicate(at?: XYPosition) {
   const picked = withChildren(selectedNodes())
-  if (!picked.length) return
+  if (!picked.length) {
+    const live = new Set(useReel.getState().nodes.map((n) => n.id))
+    if (at && copied.nodes.some((n) => live.has(n.id))) pasteAt(at)
+    return
+  }
   const box = topBounds(picked, useReel.getState().nodes)
   const offset = at ? { x: at.x - (box.x + box.r) / 2, y: at.y - (box.y + box.b) / 2 } : { x: 0, y: box.b - box.y + 60 }
   const { copies, extra } = copySelected(offset, true)
@@ -97,28 +98,68 @@ export function stamp(withEdges: boolean) {
   setGraph([...copies.map((n) => ({ ...n, selected: false })), ...nodes], [...edges, ...extra])
 }
 
-let clipboard: { nodes: ReelNode[]; edges: Edge[] } = { nodes: [], edges: [] }
+interface Clip { at: number; nodes: ReelNode[]; edges: Edge[] }
+
+export const CLIP_MARK = 'comfyreel:canvas-clipboard'
+const CLIP_KEY = 'comfyreel.clipboard'
+const CLIP_DAYS = 3
+const CLIP_CHARS = 4_500_000
+
+let copied: Clip = { at: 0, nodes: [], edges: [] }
+
+function shared(): Clip | null {
+  try {
+    const clip = JSON.parse(localStorage.getItem(CLIP_KEY) ?? 'null') as Clip | null
+    return clip && Date.now() - clip.at < CLIP_DAYS * 86_400_000 ? clip : null
+  } catch {
+    return null
+  }
+}
+
+function clip(): Clip {
+  const other = shared()
+  return other && other.at >= copied.at ? other : copied
+}
 
 export function copyNodes(list: ReelNode[]) {
   const { nodes, edges } = useReel.getState()
   const picked = withChildren(list)
   const ids = new Set(picked.map((n) => n.id))
-  clipboard = {
+  copied = {
+    at: Date.now(),
     nodes: picked.map((n) => (n.parentId && ids.has(n.parentId) ? n : { ...n, parentId: undefined, position: absolute(n, nodes) })),
-    edges: edges.filter((e) => ids.has(e.source) && ids.has(e.target)),
+    edges: edges.filter((e) => ids.has(e.target)),
+  }
+  const json = JSON.stringify(copied)
+  try {
+    if (json.length > CLIP_CHARS) localStorage.removeItem(CLIP_KEY)
+    else localStorage.setItem(CLIP_KEY, json)
+  } catch {
+    localStorage.removeItem(CLIP_KEY)
   }
 }
 
-export const copySelection = () => copyNodes(selectedNodes())
+export function markCopied() {
+  document.addEventListener('copy', (e) => { e.clipboardData?.setData('text/plain', CLIP_MARK); e.preventDefault() }, { once: true, capture: true })
+  document.execCommand('copy')
+}
 
-export function pasteAt(at: XYPosition) {
+export function copySelection(): boolean {
+  const picked = selectedNodes()
+  if (picked.length) copyNodes(picked)
+  return picked.length > 0
+}
+
+export function pasteAt(at: XYPosition, linked = false) {
+  const clipboard = clip()
   if (!clipboard.nodes.length) return false
   const { nodes, edges, setGraph } = useReel.getState()
   const top = clipboard.nodes.filter((n) => !n.parentId).map((n) => n.position)
   const cx = (Math.min(...top.map((p) => p.x)) + Math.max(...top.map((p) => p.x))) / 2
   const cy = (Math.min(...top.map((p) => p.y)) + Math.max(...top.map((p) => p.y))) / 2
   const { ids, copies } = cloneNodes(clipboard.nodes, { x: at.x - cx, y: at.y - cy })
-  setGraph([...nodes.map((n) => ({ ...n, selected: false })), ...copies], [...edges, ...remapEdges(clipboard.edges, ids, false)])
+  const links = clipboard.edges.filter((e) => ids.has(e.source) || nodes.some((n) => n.id === e.source))
+  setGraph([...nodes.map((n) => ({ ...n, selected: false })), ...copies], [...edges, ...remapEdges(links, ids, linked)])
   return true
 }
 
@@ -142,7 +183,7 @@ export function groupNodes(ids: string[], name: string, scriptRef?: string, min 
   const h = Math.max(...boxes.map((b) => b.y + b.h)) + GROUP_PAD - y
   const id = old?.id ?? newNodeId('group')
   const group: ReelNode = {
-    id, type: 'group', position: { x, y }, style: { width: w, height: h }, selected: false,
+    id, type: 'group', zIndex: GROUP_Z, position: { x, y }, style: { width: w, height: h }, selected: false,
     data: { name, prompt: '', model: '', settings: defaultSettings('group'), outputs: [], current: 0, text: '', job: null, error: '', scriptRef },
   }
   const rest = nodes.filter((n) => n.id !== old?.id).map((n): ReelNode => {
@@ -168,10 +209,39 @@ export function fitGroup(id: string) {
   }), edges)
 }
 
+/** After a resize: the frame grows back over any member it would cut off. */
+export function coverGroup(id: string) {
+  const { nodes, edges, setGraph } = useReel.getState()
+  const group = nodes.find((n) => n.id === id)
+  const boxes = nodes.filter((n) => n.parentId === id).map((n) => { const [w, h] = size(n); return { ...n.position, w, h } })
+  if (!group || !boxes.length) return
+  const [gw, gh] = [Number(group.width ?? group.style?.width ?? size(group)[0]), Number(group.height ?? group.style?.height ?? size(group)[1])]
+  const dx = Math.min(0, Math.min(...boxes.map((b) => b.x)) - GROUP_PAD)
+  const dy = Math.min(0, Math.min(...boxes.map((b) => b.y)) - GROUP_TOP)
+  const width = Math.max(gw, Math.max(...boxes.map((b) => b.x + b.w)) + GROUP_PAD) - dx
+  const height = Math.max(gh, Math.max(...boxes.map((b) => b.y + b.h)) + GROUP_PAD) - dy
+  if (!dx && !dy && width === gw && height === gh) return
+  setGraph(nodes.map((n): ReelNode => {
+    if (n.id === id) return { ...n, position: { x: n.position.x + dx, y: n.position.y + dy }, width, height, style: { ...n.style, width, height } }
+    return n.parentId === id ? { ...n, position: { x: n.position.x - dx, y: n.position.y - dy } } : n
+  }), edges)
+}
+
+export function nextGroupName(): string {
+  const taken = useReel.getState().nodes.filter((n) => n.type === 'group').map((n) => Number(n.data.name.startsWith(`${t('node.group')} `) ? n.data.name.slice(t('node.group').length + 1) : NaN))
+  return `${t('node.group')} ${Math.max(0, ...taken.filter(Number.isInteger)) + 1}`
+}
+
 export function groupSelection() {
   const { nodes } = useReel.getState()
-  const count = nodes.filter((n) => n.type === 'group').length + 1
-  const id = groupNodes(nodes.filter((n) => n.selected && !n.parentId && n.type !== 'group').map((n) => n.id), `${t('node.group')} ${count}`)
+  const name = nextGroupName()
+  const merged = new Set(nodes.filter((n) => n.selected && isKind(n, 'group') && !n.data.board && !n.data.scriptRef).map((n) => n.id))
+  const loose = nodes.filter((n) => (n.selected && !n.parentId && n.type !== 'group') || (n.parentId && merged.has(n.parentId)))
+  if (merged.size && loose.length > 1) {
+    useReel.setState({ nodes: nodes.map((n) => ({ ...n, selected: merged.has(n.id) })) })
+    ungroupSelection()
+  }
+  const id = groupNodes(loose.map((n) => n.id), name)
   if (!id) return
   const { nodes: next, edges, setGraph } = useReel.getState()
   setGraph(next.map((n) => ({ ...n, selected: n.id === id })), edges)
@@ -205,47 +275,4 @@ export function connectSelection(): 'invalid' | 'linked' | 'connected' {
 export function selectAll() {
   const { nodes, edges, setGraph } = useReel.getState()
   setGraph(nodes.map((n) => ({ ...n, selected: true })), edges)
-}
-
-export function tidy() {
-  const { nodes, edges, setGraph } = useReel.getState()
-  const top = nodes.filter((n) => !n.parentId)
-  const owner = (id: string) => nodes.find((n) => n.id === id)?.parentId ?? id
-  const links = edges.map((e) => [owner(e.source), owner(e.target)]).filter(([a, b]) => a !== b)
-  const depth = new Map(top.map((n) => [n.id, 0]))
-  for (let i = 0; i < top.length; i++) {
-    let changed = false
-    for (const [a, b] of links) {
-      const d = (depth.get(a) ?? 0) + 1
-      if (depth.has(b) && d > depth.get(b)! && d < top.length) { depth.set(b, d); changed = true }
-    }
-    if (!changed) break
-  }
-  const cols = new Map<number, ReelNode[]>()
-  for (const n of top) cols.set(depth.get(n.id)!, [...(cols.get(depth.get(n.id)!) ?? []), n])
-  const origin = { x: Math.min(...top.map((n) => n.position.x)), y: Math.min(...top.map((n) => n.position.y)) }
-  const placed = new Map<string, XYPosition>()
-  let x = origin.x
-  for (const d of [...cols.keys()].sort((a, b) => a - b)) {
-    const col = cols.get(d)!.sort((a, b) => a.position.y - b.position.y)
-    let y = origin.y
-    for (const n of col) {
-      placed.set(n.id, { x, y })
-      y += size(n)[1] + ROW_GAP
-    }
-    x += Math.max(...col.map((n) => size(n)[0])) + COL_GAP
-  }
-  if (top.every((n) => n.position.x === placed.get(n.id)!.x && n.position.y === placed.get(n.id)!.y)) return false
-  useTidy.setState({ before: new Map(top.map((n) => [n.id, n.position])) })
-  setGraph(nodes.map((n) => (placed.has(n.id) ? { ...n, position: placed.get(n.id)! } : n)), edges)
-  return true
-}
-
-export const useTidy = create<{ before: Map<string, XYPosition> | null }>(() => ({ before: null }))
-
-export function revertTidy() {
-  const { before } = useTidy.getState()
-  const { nodes, edges, setGraph } = useReel.getState()
-  if (before) setGraph(nodes.map((n) => (before.has(n.id) ? { ...n, position: before.get(n.id)! } : n)), edges)
-  useTidy.setState({ before: null })
 }

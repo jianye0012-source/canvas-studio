@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 
 import { t } from '../../platform/i18n'
-import { formOf, LIMITS, metaForm, PRIMARY, saveSkillFolder, skillFiles, TYPES, useSkills, type Draft, type EditTarget, type SkillFile, type SkillForm } from '../skills'
+import { formOf, LIMITS, MAX_BYTES, metaForm, PRIMARY, saveSkillFolder, skillFiles, TYPES, useSkills, type Draft, type EditTarget, type SkillFile, type SkillForm } from '../skills'
 import { ask } from '../../ui/ask'
 import { IconChevron, IconClose } from '../../ui/icons'
 import { SkillFilesField } from './SkillFilesField'
@@ -20,7 +20,7 @@ export function validate(form: SkillForm, files: SkillFile[]): Errors {
   if (!files.length) e.files = t('skills.err.noFiles')
   else if (!files.some((f) => f.path === PRIMARY)) e.files = t('skills.err.primary')
   else if (files.some((f) => !f.content.trim())) e.files = t('skills.err.emptyFile')
-  else if (files.some((f) => f.content.length > LIMITS.content)) e.files = t('skills.err.fileTooLong', LIMITS.content)
+  else if (new Blob(files.map((f) => f.content)).size > MAX_BYTES) e.files = t('skills.maxSize', MAX_BYTES / 1048576)
   for (const k of ['use_scenario', 'how_to_use', 'output'] as const) {
     if (!form[k].trim()) e[k] = t(`skills.err.${k}`)
     else if (form[k].length > LIMITS[k]) e[k] = t(`skills.err.${k}Limit`, LIMITS[k])

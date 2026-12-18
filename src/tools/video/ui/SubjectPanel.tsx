@@ -40,7 +40,7 @@ export function MarkRow({ mark, i, mode, active }: { mark: SubjectMark; i: numbe
   return (
     <div className={`cr-sm-row${active ? ' is-active' : ''}`} onClick={() => set({ active: i })}>
       <b>{i + 1}</b>
-      {mode === 'modify' && <input placeholder={t('sm.describe')} value={mark.text} onChange={(e) => patch({ text: e.target.value })} />}
+      {mode !== 'replace' && <input placeholder={t(mode === 'remove' ? 'sm.removeName' : 'sm.describe')} value={mark.text} onChange={(e) => patch({ text: e.target.value })} />}
       {mode === 'replace' && (
         <span className="cr-sm-src">
           {mark.image ? <img src={mark.image} alt="" /> : t('sm.subject')}
@@ -48,7 +48,6 @@ export function MarkRow({ mark, i, mode, active }: { mark: SubjectMark; i: numbe
           <button onClick={() => setHistory(true)}>{t('sm.history')}</button>
         </span>
       )}
-      {mode === 'remove' && <span className="cr-sm-src">{t('sm.markN', i + 1)}</span>}
       {mark.preview && (
         <small className={`cr-sm-state${mark.preview.state === 'failed' || mark.preview.whole ? ' is-warn' : ''}`} title={mark.preview.look ?? ''}>
           {previewNote(mark.preview, mode === 'modify' && (!!mark.box || mark.strokes.length > 0), mode === 'modify' && reading(mark))}

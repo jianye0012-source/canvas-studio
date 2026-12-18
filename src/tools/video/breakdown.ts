@@ -6,7 +6,7 @@ import { BASE } from '../../canvas/layout'
 import { canvasBlob, openVideo, seek, uploadCanvas } from '../../platform/media'
 import { fill } from '../../platform/prompt'
 import { rightOf } from '../../canvas/placement'
-import { parseScript, SCRIPT_SYSTEM } from '../../script/script'
+import { parseScript, scriptSystem } from '../../script/script'
 import { nodeById, useReel, type ReelNode } from '../../canvas/store'
 import { clock } from '../../timeline/model'
 import request from './prompts/breakdown.md?raw'
@@ -107,7 +107,7 @@ export function shotRequest(shots: { start: number; end: number }[], dims: Dimen
   return [fill(request, { count: shots.length, timing, focus }), note].filter(Boolean).join('\n\n')
 }
 
-async function analyse(src: string, dims: Dimension[], onStage: (stage: 'detect' | 'frames' | 'analyse') => void, system = SCRIPT_SYSTEM, note = '', job = '') {
+async function analyse(src: string, dims: Dimension[], onStage: (stage: 'detect' | 'frames' | 'analyse') => void, system = scriptSystem(), note = '', job = '') {
   onStage('detect')
   const { video, shots } = await detectShots(src)
   onStage('frames')

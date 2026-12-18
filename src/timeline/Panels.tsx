@@ -145,46 +145,68 @@ function TransitionPreview({ from, to, type, duration }: { from: Clip; to: Clip;
   )
 }
 
-export function TransitionPanel() {
-  const { tl, selectedCut, commit } = useEdit()
+export function TransitionLibrary() {
+  const { tl, time, selected, selectedCut, commit, selectCut, seek, notify } = useEdit()
   const main = mainClips(tl)
-  const index = main.findIndex((c) => c.id === selectedCut)
-  const clip = index > 0 ? main[index] : null
-  if (!clip) return <div className="cr-side-empty">{t(index === 0 ? 'edit.noPrevious' : 'edit.pickMainClip')}</div>
-  const current = clip.transitionIn
-  const max = Math.min(10, main[index - 1].duration * 2, clip.duration * 2)
-  const pick = (type: TransitionType) => commit(setTransition(tl, [clip.id], { type, duration: current?.duration ?? Math.min(2, max) }))
+  const active = main.find((c) => c.id === selectedCut)?.transitionIn?.type
+  const pick = (type: TransitionType) => {
+    const chosen = selected.length === 1 ? tl.clips.find((c) => c.id === selected[0]) : undefined
+    if (selected.length > 1 || chosen?.type === 'audio') return notify(t('edit.pickVideoClip'))
+    const last = main[main.length - 1]
+    const under = main.find((c) => c.startTime <= time && time < c.startTime + c.duration) ?? (last && time === last.startTime + last.duration ? last : undefined)
+    const from = main.find((c) => c.id === selectedCut) ?? chosen ?? under
+    if (!from) return notify(t('edit.pickVideoClip'))
+    const index = main.indexOf(from)
+    if (index < 0) return notify(t('edit.pickMainClip'))
+    const clip = main[Math.max(index, 1)]
+    if (!clip) return notify(t('edit.noNext'))
+    const max = Math.min(10, main[main.indexOf(clip) - 1].duration * 2, clip.duration * 2)
+    commit(setTransition(tl, [clip.id], { type, duration: clip.transitionIn?.duration ?? Math.min(2, max) }))
+    selectCut(clip.id)
+    seek(clip.startTime)
+  }
   return (
     <div className="cr-tl-panel-body">
       <h4>{t('edit.basicTransitions')}</h4>
       <div className="cr-tl-transitions">
         {VISIBLE_TRANSITIONS.map((type) => (
-          <button key={type} className={current?.type === type ? 'is-active' : ''} onClick={() => pick(type)}>
+          <button key={type} className={active === type ? 'is-active' : ''} aria-pressed={active === type} onClick={() => pick(type)}>
             <span className={`cr-tl-tr-swatch is-${type}`} />
             {t(`edit.transition.${type}`)}
           </button>
         ))}
       </div>
-      {current && (
+    </div>
+  )
+}
+
+export function TransitionPanel() {
+  const { tl, selectedCut, commit } = useEdit()
+  const main = mainClips(tl)
+  const index = main.findIndex((c) => c.id === selectedCut)
+  const clip = index > 0 ? main[index] : null
+  const current = clip?.transitionIn
+  return (
+    <div className="cr-tl-panel-body">
+      <div className="cr-tl-field"><span>{t('edit.transitionName')}</span><b>{current ? t(`edit.transition.${current.type}`) : t('edit.noTransition')}</b></div>
+      {clip && current ? (
         <>
-          <div className="cr-tl-field is-row"><span>{t('edit.transitionName')}</span><b>{t(`edit.transition.${current.type}`)}</b></div>
           <NumberField
             label={t('edit.duration')}
             value={current.duration}
             step={0.1}
             min={0.2}
-            max={max}
+            max={Math.min(10, main[index - 1].duration * 2, clip.duration * 2)}
             suffix="s"
             onChange={(v) => commit(setTransition(tl, [clip.id], { ...current, duration: v }))}
           />
           <TransitionPreview key={`${current.type}:${current.duration}`} from={main[index - 1]} to={clip} type={current.type} duration={current.duration} />
-          <div className="cr-tl-actions">
-            <button onClick={() => commit(setTransition(tl, main.slice(1).map((c) => c.id), current))}>{t('edit.applyAll')}</button>
-            <button className="is-danger" onClick={() => commit(setTransition(tl, [clip.id], undefined))}>{t('home.delete')}</button>
-          </div>
         </>
-      )}
+      ) : <div className="cr-tl-field"><span>{t('edit.duration')}</span><b>-</b></div>}
+      <span className="cr-gen-fill" />
+      <div className="cr-tl-actions is-end">
+        <button disabled={!current} onClick={() => clip && commit(setTransition(tl, [clip.id], undefined))}>{t('home.delete')}</button>
+      </div>
     </div>
   )
 }
-

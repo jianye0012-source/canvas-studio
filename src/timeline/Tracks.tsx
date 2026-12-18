@@ -4,7 +4,10 @@ import { t } from '../platform/i18n'
 import { nodeById } from '../canvas/store'
 import { IconSoundOff, IconTransition } from '../ui/icons'
 import { useEdit } from './editStore'
-import { audioTrackCount, audioTrackOf, clock, endOf, mainClips, mainTrack, moveClip, round, speedOf, trimEdge, type Clip, type TextItem, type Timeline } from './model'
+import {
+  audioTrackCount, audioTrackOf, clock, dbToGain, endOf, mainClips, mainTrack, moveClip, patchClip, round, setTransition, speedOf, trimEdge,
+  type Clip, type TextItem, type Timeline,
+} from './model'
 import { filmstrip, sourceUrl, waveform } from './sources'
 import { nearestFree } from './text'
 import { TrackHeads } from './TrackHeads'
@@ -86,9 +89,11 @@ function Wave({ clip, width, strip = false }: { clip: Clip; width: number; strip
 }
 
 interface Drag {
-  mode: 'move' | 'left' | 'right' | 'seek' | 'text-move' | 'text-left' | 'text-right'
+  mode: 'move' | 'left' | 'right' | 'seek' | 'volume' | 'text-move' | 'text-left' | 'text-right'
   id: string
   x: number
+  scroll: number
+  band?: DOMRect
   y: number
   base: Timeline
   moved: boolean
@@ -124,6 +129,10 @@ function moveText(tl: Timeline, id: string, dt: number, mode: Drag['mode'], snap
   return { ...tl, texts: tl.texts.map((x) => edit(x, tl.texts)), subtitles: tl.subtitles.map((x) => edit(x, tl.subtitles)) }
 }
 
+const INSERT_PX = 8
+const EDGE_ZONE = 40
+const EDGE_STEP = 12
+
 export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }, clip: Clip) => void }) {
   const { tl, time, selected, selectedText, selectedCut, snap, live, commit, seek, select, selectText, selectCut, setPanel } = useEdit()
   const inner = useRef<HTMLDivElement>(null)
@@ -133,6 +142,9 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
   const lastScale = useRef(scale)
   const left = useRef(0)
   const [guide, setGuide] = useState<number | null>(null)
+  const [cutMenu, setCutMenu] = useState<{ id: string; x: number; y: number } | null>(null)
+  const pointer = useRef({ clientX: 0, clientY: 0 })
+  const creep = useRef(0)
   const rows = rowsOf(tl)
   const width = (tl.totalDuration + 10) * scale
   const [major, minorCount] = (() => { const [, m, n] = INTERVALS.find(([s]) => scale >= s)!; return [m, n] })()
@@ -160,22 +172,28 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
   }
 
   const rowAt = (clientY: number): { row: Row; insert: boolean } | null => {
-    const els = [...inner.current!.querySelectorAll<HTMLElement>('[data-row]')]
-    for (const el of els) {
-      const r = el.getBoundingClientRect()
-      if (clientY >= r.top && clientY < r.bottom) return { row: rows.find((x) => x.key === el.dataset.row)!, insert: false }
+    const boxes = [...inner.current!.querySelectorAll<HTMLElement>('[data-row]')].map((el) => ({ row: rows.find((x) => x.key === el.dataset.row)!, r: el.getBoundingClientRect() }))
+    const video = boxes.filter((b) => b.row.kind === 'video')
+    const audio = boxes.filter((b) => b.row.kind === 'audio')
+    if (video[0] && clientY < video[0].r.top) return { row: video[0].row, insert: true }
+    for (let i = 0; i < video.length - 1; i++) {
+      if (clientY >= video[i].r.bottom - INSERT_PX && clientY < video[i + 1].r.top + INSERT_PX) return { row: video[i + 1].row, insert: true }
     }
-    const first = els.find((el) => el.dataset.row?.startsWith('v'))
-    if (first && clientY < first.getBoundingClientRect().top) return { row: rows.find((x) => x.key === first.dataset.row)!, insert: true }
-    const lastAudio = els.filter((el) => el.dataset.row?.startsWith('a')).pop()
-    if (lastAudio && clientY >= lastAudio.getBoundingClientRect().bottom) return { row: rows.find((x) => x.key === lastAudio.dataset.row)!, insert: true }
-    return null
+    for (let i = 0; i < audio.length - 1; i++) {
+      if (clientY >= audio[i].r.bottom && clientY < audio[i + 1].r.top) return { row: audio[i + 1].row, insert: true }
+    }
+    const last = audio[audio.length - 1]
+    if (last && clientY >= last.r.top + 0.75 * last.r.height) return { row: { ...last.row, index: last.row.index + 1 }, insert: true }
+    const hit = boxes.find((b) => clientY >= b.r.top && clientY < b.r.bottom)
+    return hit ? { row: hit.row, insert: false } : null
   }
 
   const begin = (e: ReactPointerEvent, mode: Drag['mode'], id: string) => {
     if (e.button !== 0) return
     e.stopPropagation()
-    drag.current = { mode, id, x: e.clientX, y: e.clientY, base: tl, moved: false, guide: null }
+    const armed = mode !== 'move' || selected.includes(id)
+    const band = mode === 'volume' ? e.currentTarget.getBoundingClientRect() : undefined
+    drag.current = armed ? { mode, id, x: e.clientX, y: e.clientY, scroll: scroller.current!.scrollLeft, base: tl, moved: false, guide: null, band } : null
     if (mode === 'seek') seekAt(e.clientX)
     else if (mode.startsWith('text')) {
       selectText(id)
@@ -184,13 +202,17 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
       select([id])
       useEdit.setState({ panel: 'clip' })
     }
-    inner.current!.setPointerCapture(e.pointerId)
+    if (armed) inner.current!.setPointerCapture(e.pointerId)
   }
 
-  const result = (e: ReactPointerEvent): Timeline | null => {
+  const result = (e: { clientX: number; clientY: number }): Timeline | null => {
     const d = drag.current
     if (!d) return null
-    const dt = (e.clientX - d.x) / scale
+    if (d.mode === 'volume' && d.band) {
+      const gain = Math.max(0, Math.min(1, 1 - (e.clientY - d.band.top) / d.band.height))
+      return patchClip(d.base, d.id, { decibel: gain <= 0.001 ? -60 : Math.round(20 * Math.log10(gain) * 2) / 2 })
+    }
+    const dt = (e.clientX - d.x + scroller.current!.scrollLeft - d.scroll) / scale
     const hitAt = (v: number) => (snap ? snapTo(d.base, v, d.id, time, threshold) : null)
     d.guide = null
     const sn = (v: number) => {
@@ -199,11 +221,17 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
       d.guide = edge
       return edge
     }
-    if (d.mode.startsWith('text')) return moveText(d.base, d.id, dt, d.mode, sn)
+    const toPlayhead = (v: number) => {
+      if (!snap || Math.abs(v - time) > threshold) return v
+      d.guide = time
+      return time
+    }
+    if (d.mode === 'text-move') return moveText(d.base, d.id, dt, d.mode, sn)
+    if (d.mode.startsWith('text')) return moveText(d.base, d.id, dt, d.mode, toPlayhead)
     const clip = d.base.clips.find((c) => c.id === d.id)
     if (!clip) return null
-    if (d.mode === 'left') return trimEdge(d.base, d.id, 'left', sn(clip.startTime + dt))
-    if (d.mode === 'right') return trimEdge(d.base, d.id, 'right', sn(endOf(clip) + dt))
+    if (d.mode === 'left') return trimEdge(d.base, d.id, 'left', toPlayhead(clip.startTime + dt))
+    if (d.mode === 'right') return trimEdge(d.base, d.id, 'right', toPlayhead(endOf(clip) + dt))
     let start = Math.max(0, clip.startTime + dt)
     const head = hitAt(start)
     const tail = head === null ? hitAt(start + clip.duration) : null
@@ -220,7 +248,7 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
     return moveClip(d.base, d.id, start, { zIndex, insertTrack: insert })
   }
 
-  const onMove = (e: ReactPointerEvent) => {
+  const follow = (e: { clientX: number; clientY: number }) => {
     const d = drag.current
     if (!d) return
     if (d.mode === 'seek') return seekAt(e.clientX)
@@ -230,11 +258,33 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
     setGuide(d.guide)
     if (next) live(next)
   }
+  const stopCreep = () => {
+    cancelAnimationFrame(creep.current)
+    creep.current = 0
+  }
+  const onMove = (e: ReactPointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    pointer.current = { clientX: e.clientX, clientY: e.clientY }
+    follow(pointer.current)
+    const box = scroller.current!.getBoundingClientRect()
+    const pull = d.mode === 'volume' ? 0 : e.clientX < box.left + EDGE_ZONE ? -EDGE_STEP : e.clientX > box.right - EDGE_ZONE ? EDGE_STEP : 0
+    if (!pull) return stopCreep()
+    if (creep.current) return
+    const tick = () => {
+      if (!drag.current) return stopCreep()
+      scroller.current!.scrollLeft += pull
+      follow(pointer.current)
+      creep.current = requestAnimationFrame(tick)
+    }
+    creep.current = requestAnimationFrame(tick)
+  }
 
   const onUp = (e: ReactPointerEvent) => {
     const d = drag.current
     const next = d?.moved && d.mode !== 'seek' ? result(e) : null
     drag.current = null
+    stopCreep()
     setGuide(null)
     if (!d || d.mode === 'seek' || !d.moved) return
     useEdit.setState({ tl: d.base })
@@ -244,7 +294,12 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
   useEffect(() => {
     const el = scroller.current!
     const wheel = (e: WheelEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return
+      if (!(e.ctrlKey || e.metaKey)) {
+        if (!e.deltaY || e.deltaX || e.shiftKey || el.scrollHeight > el.clientHeight) return
+        e.preventDefault()
+        el.scrollLeft = Math.max(0, el.scrollLeft + e.deltaY)
+        return
+      }
       e.preventDefault()
       const { tl } = useEdit.getState()
       useEdit.setState({ tl: { ...tl, scale: Math.max(MIN_SCALE, Math.min(MAX_SCALE, tl.scale * (e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP))) } })
@@ -270,6 +325,11 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
       >
         {c.type === 'video' ? <VideoStrip clip={c} width={w} height={(c.zIndex === main ? ROW.main : ROW.video) - 4 - (c.embedAudioMuted ? 0 : 14)} /> : <Wave clip={c} width={w} />}
         {c.type === 'video' && !c.embedAudioMuted && <Wave clip={c} width={w} strip />}
+        {(c.type === 'audio' || !c.embedAudioMuted) && (
+          <span className={`cr-tl-volband${c.type === 'video' ? ' is-strip' : ''}`} onPointerDown={(e) => { if ((e.target as HTMLElement).tagName === 'I') begin(e, 'volume', c.id) }}>
+            <i style={{ bottom: `${Math.min(1, dbToGain(c.decibel)) * 100}%` }} title={`${c.decibel ?? 0} dB`} />
+          </span>
+        )}
         <span className="cr-tl-clip-name">{name} {timecode(c.duration)}{c.speed ? ` · ${c.speed}x` : ''}{c.embedAudioMuted && <IconSoundOff size={12} />}</span>
         <span className="cr-tl-edge is-left" onPointerDown={(e) => begin(e, 'left', c.id)} />
         <span className="cr-tl-edge is-right" onPointerDown={(e) => begin(e, 'right', c.id)} />
@@ -295,7 +355,7 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
     <div className="cr-tl">
       <TrackHeads rows={rows} width={HEAD} ruler={RULER} />
       <div className="cr-tl-scroll" ref={scroller} onScroll={(e) => { left.current = e.currentTarget.scrollLeft }}>
-        <div className="cr-tl-inner" ref={inner} style={{ width }} onPointerMove={onMove} onPointerUp={onUp} onPointerDown={(e) => { select([]); begin(e, 'seek', '') }}>
+        <div className="cr-tl-inner" ref={inner} style={{ width }} onPointerMove={onMove} onPointerUp={onUp} onPointerDown={(e) => begin(e, 'seek', '')}>
           <div className="cr-tl-ruler" style={{ height: RULER }}>
             {Array.from({ length: Math.ceil(tl.totalDuration / major) + 2 }, (_, i) => (
               <div key={i} className="cr-tl-tick" style={{ left: i * major * scale, width: major * scale }}>
@@ -317,6 +377,7 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
                   style={{ left: c.startTime * scale, width: c.transitionIn ? Math.max(16, c.transitionIn.duration * scale) : 16 }}
                   title={c.transitionIn ? t(`edit.transition.${c.transitionIn.type}`) : t('edit.addTransition')}
                   onPointerDown={(e) => { e.stopPropagation(); selectCut(c.id) }}
+                  onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); if (c.transitionIn) setCutMenu({ id: c.id, x: e.clientX, y: e.clientY }) }}
                 >
                   <IconTransition size={12} />
                 </button>
@@ -324,6 +385,15 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
               {r.kind === 'video' && r.index === main && !mainClips(tl).length && <div className="cr-tl-hint">{t('edit.noVideo')}</div>}
             </div>
           ))}
+          {cutMenu && (
+            <>
+              <div className="cr-tl-menu-mask" onPointerDown={(e) => { e.stopPropagation(); setCutMenu(null) }} />
+              <div className="cr-zoom-menu cr-tl-cutmenu" style={{ left: cutMenu.x, top: cutMenu.y }} onPointerDown={(e) => e.stopPropagation()}>
+                <button onClick={() => { selectCut(cutMenu.id); setPanel('transition'); setCutMenu(null) }}>{t('edit.changeTransition')}</button>
+                <button className="is-danger" onClick={() => { commit(setTransition(tl, [cutMenu.id], undefined)); setCutMenu(null) }}>{t('edit.removeTransition')}</button>
+              </div>
+            </>
+          )}
           {guide !== null && Math.abs(guide - time) > 1e-6 && <div className="cr-tl-snapline" style={{ left: guide * scale, top: RULER }} />}
           <div className={`cr-tl-playhead${guide !== null && Math.abs(guide - time) <= 1e-6 ? ' is-snapped' : ''}`} style={{ left: time * scale }} />
         </div>

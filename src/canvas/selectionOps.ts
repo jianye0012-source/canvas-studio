@@ -1,3 +1,5 @@
+import type { XYPosition } from '@xyflow/react'
+
 import { admitLink } from '../generation/refs'
 import type { Kind } from '../generation/models'
 import { addSubjects, type Subject } from '../library/library'
@@ -31,13 +33,13 @@ export function downloadAll(nodes: ReelNode[]) {
   downloadable(nodes).forEach((src, i) => setTimeout(() => download(src), i * STAGGER))
 }
 
-export function generateFrom(kind: Kind, nodes: ReelNode[]): string {
+export function generateFrom(kind: Kind, nodes: ReelNode[], at?: XYPosition): string {
   const { nodes: all } = useReel.getState()
   const list = loose(nodes)
   const boxes = list.map((n) => { const p = absolute(n, all); const [w, h] = size(n); return { ...p, w, h } })
   const x = Math.max(...boxes.map((b) => b.x + b.w)) + GAP
   const y = Math.min(...boxes.map((b) => b.y))
-  const id = useReel.getState().addNode(kind, freeSpot({ x, y }, BASE, BASE))
+  const id = useReel.getState().addNode(kind, at ?? freeSpot({ x, y }, BASE, BASE))
   for (const n of [...list].sort((a, b) => absolute(a, all).y - absolute(b, all).y)) if (admitLink(n.id, id)) useReel.getState().link(n.id, id)
   return id
 }

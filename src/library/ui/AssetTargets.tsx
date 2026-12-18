@@ -2,9 +2,11 @@ import { useState, type ReactNode } from 'react'
 
 import { addTag, depthOf, KIND_FOLDERS, tagSubjects, useFolders, within } from '../assetFolders'
 import { t } from '../../platform/i18n'
-import { useLibrary } from '../library'
+import { useLibrary, type SubjectKind } from '../library'
 import { IconFolder } from '../../ui/assetIcons'
 import { IconCheck, IconPlus } from '../../ui/icons'
+
+export const folderName = (id: string) => (KIND_FOLDERS.includes(id as SubjectKind) ? t(`library.kind.${id}`) : useFolders.getState().folders.find((f) => f.id === id)?.name ?? id)
 
 export function FolderTargets({ moving = [], onPick }: { moving?: string[]; onPick: (id: string | undefined) => void }) {
   const folders = useFolders((s) => s.folders)

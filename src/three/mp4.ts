@@ -28,14 +28,17 @@ function box(type: string, ...parts: Part[]): Bytes {
 
 const full = (type: string, version: number, flags: number, ...parts: Part[]) => box(type, u8(version), [(flags >> 16) & 255, (flags >> 8) & 255, flags & 255], ...parts)
 
-const MATRIX = [...u32(0x10000), ...u32(0), ...u32(0), ...u32(0), ...u32(0x10000), ...u32(0), ...u32(0), ...u32(0), ...u32(0x40000000)]
+/** BT.709 primaries and matrix, sRGB transfer, limited range: what the browser encoder makes of a canvas, tagged as the original's files are. */
+const COLR = box('colr', ascii('nclx'), u16(1), u16(13), u16(1), u8(0))
+
+const MATRIX =[...u32(0x10000), ...u32(0), ...u32(0), ...u32(0), ...u32(0x10000), ...u32(0), ...u32(0), ...u32(0), ...u32(0x40000000)]
 
 function moov(samples: Sample[], avcc: Bytes, width: number, height: number, fps: number, offset: number): Bytes {
   const delta = Math.round(TIMESCALE / fps)
   const duration = delta * samples.length
   const ms = Math.round((duration / TIMESCALE) * 1000)
   const keys = samples.flatMap((s, i) => (s.key ? [i + 1] : []))
-  const avc1 = box('avc1', zeros(6), u16(1), zeros(16), u16(width), u16(height), u32(0x480000), u32(0x480000), u32(0), u16(1), zeros(32), u16(24), u16(0xffff), box('avcC', avcc))
+  const avc1 = box('avc1', zeros(6), u16(1), zeros(16), u16(width), u16(height), u32(0x480000), u32(0x480000), u32(0), u16(1), zeros(32), u16(24), u16(0xffff), box('avcC', avcc), COLR)
   const stbl = box('stbl',
     full('stsd', 0, 0, u32(1), avc1),
     full('stts', 0, 0, u32(1), u32(samples.length), u32(delta)),

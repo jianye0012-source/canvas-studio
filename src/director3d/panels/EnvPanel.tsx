@@ -1,8 +1,7 @@
 import { t } from '../../platform/i18n'
 import { IconTrash } from '../../ui/icons'
-import { connectedPanorama, unlinkPanorama } from '../canvas'
 import { setLighting } from '../commands'
-import { commit } from '../edit'
+import { commit, panoramaOf, removePanorama } from '../edit'
 import type { Environment } from '../model'
 import { scene, useDirector } from '../store'
 import { Field, SliderRow, TextField, Toggle, Vec3Field } from './fields'
@@ -14,7 +13,7 @@ export function EnvPanel() {
   if (!composition || !nodeId) return null
   const env = composition.environment
   const set = (patch: Partial<Environment>, transient = false) => commit({ ...scene(), environment: { ...scene().environment, ...patch } }, transient)
-  const panorama = connectedPanorama(nodeId)
+  const panorama = panoramaOf(composition, nodeId)
   const hex = (v: string) => (/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v) ? (v.startsWith('#') ? v : `#${v}`) : null)
   return (
     <div className="d3-props d3-env">
@@ -28,8 +27,8 @@ export function EnvPanel() {
         <Field label={t('d3.connectedPanorama')}>
           {panorama ? (
             <div className="d3-pano-card">
-              <img src={panorama.url} />
-              <button title={t('d3.unlinkPanorama')} onClick={() => unlinkPanorama(nodeId)}><IconTrash size={14} /></button>
+              <img src={panorama} />
+              <button title={t('d3.unlinkPanorama')} onClick={() => removePanorama(nodeId)}><IconTrash size={14} /></button>
             </div>
           ) : <div className="d3-pano-hint">{t('d3.connectPanoramaHint')}</div>}
         </Field>
@@ -55,7 +54,7 @@ export function EnvPanel() {
         </Field>
       </div>
       <LightingSection value={env.lighting} onChange={setLighting} />
-      <SpaceSection nodeId={nodeId} environment={env} panorama={panorama?.url || env.panoramaUrl} onChange={set} />
+      <SpaceSection nodeId={nodeId} environment={env} panorama={panorama} onChange={set} />
       <div className="d3-row-toggle">{t('d3.characterLabels')}<Toggle on={labels} onChange={(on) => useDirector.setState({ labels: on })} /></div>
       <div className="d3-row-toggle">{t('d3.gridSnap')}<Toggle on={snap} onChange={(on) => useDirector.setState({ snap: on })} /></div>
       <div className="d3-section">

@@ -46,24 +46,27 @@ export function modeBlocked(mode: VideoMode, counts: MediaCounts): string | null
   return null
 }
 
-export function modeIgnored(mode: VideoMode, counts: MediaCounts): string | null {
+export function ignoredMedia(mode: VideoMode, counts: MediaCounts): ('images' | 'videos')[] {
   const own = mode === 'talking' ? 'images' : RANGES[mode]?.[0]
-  if (!own) return null
-  const ignored = (['images', 'videos'] as const).filter((m) => counts[m] && m !== own)
+  return own ? (['images', 'videos'] as const).filter((m) => counts[m] && m !== own) : []
+}
+
+export function modeIgnored(mode: VideoMode, counts: MediaCounts): string | null {
+  const ignored = ignoredMedia(mode, counts)
   return ignored.length ? t('vm.ignored', ignored.map((m) => t(`gen.media.${LABEL[m]}`)).join(t('vm.and'))) : null
 }
 
 const FALLBACK: VideoMode[] = ['image', 'frames', 'imageRef', 'videoRef', 'audioRef', 'talking']
 
-function bestMode(counts: MediaCounts): VideoMode {
+export function bestMode(counts: MediaCounts, modes?: VideoMode[]): VideoMode {
   const { images, videos, audios } = counts
   if (!images && !videos && !audios) return 'text'
-  const open = (mode: VideoMode) => !modeBlocked(mode, counts)
+  const open = (mode: VideoMode) => (!modes || modes.includes(mode)) && !modeBlocked(mode, counts)
   if (videos && open(images ? 'reference' : 'videoRef')) return images ? 'reference' : 'videoRef'
   if (open('reference')) return 'reference'
   return FALLBACK.find(open) ?? 'text'
 }
 
-export function effectiveMode(mode: VideoMode | undefined, counts: MediaCounts): VideoMode {
-  return mode && !modeBlocked(mode, counts) ? mode : bestMode(counts)
+export function effectiveMode(mode: VideoMode | undefined, counts: MediaCounts, modes?: VideoMode[]): VideoMode {
+  return mode && (!modes || modes.includes(mode)) && !modeBlocked(mode, counts) ? mode : bestMode(counts, modes)
 }

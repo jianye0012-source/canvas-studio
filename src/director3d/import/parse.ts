@@ -105,7 +105,7 @@ export function applyImport(current: Composition, data: SceneImport, mode: Impor
   }
   if (!c.cameras.some((cam) => cam.id === MAIN_CAMERA_ID) && c.cameras.length) c = { ...c, cameras: c.cameras.map((cam, i) => (i ? cam : { ...cam, id: MAIN_CAMERA_ID })) }
   const groups: Group[] = data.groups.map((g, i) => ({
-    id: newId(), label: g.label || t('d3.characterGroupLabel', c.characterGroups.length + i + 1),
+    id: newId(), label: g.label || t('d3.groupLabel', c.characterGroups.length + i + 1),
     members: g.members.map((m) => ({ kind: 'character' as const, id: ids[m] })), characterIds: g.members.map((m) => ids[m]),
   }))
   c = { ...c, characterGroups: [...c.characterGroups, ...groups], characterSources: [...(mode === 'insert' ? current.characterSources ?? [] : []), ...sources] }

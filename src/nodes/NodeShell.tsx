@@ -1,12 +1,13 @@
 import { Handle, Position } from '@xyflow/react'
-import { useState, type ReactNode } from 'react'
-import { shownName } from '../canvas/derive'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { ShotNo } from '../script/ui/ShotNo'
-import { useReel, type ReelNode } from '../canvas/store'
+import type { ReelNode } from '../canvas/store'
 import { openHandleMenu } from '../canvas/handleMenu'
 import { KIND_ICONS } from '../ui/icons'
 import { JobRing } from './JobStatus'
+import { useLinkHover } from '../canvas/ui/LinkFeedback'
+import { NodeName } from './NodeName'
 
 const HandleDot = () => (
   <span className="cr-handle-hit">
@@ -27,24 +28,16 @@ interface Props {
 }
 
 export function NodeShell({ node, width, height, info, source, children }: Props) {
-  const [editing, setEditing] = useState(false)
-  const patch = useReel((s) => s.patch)
   const Icon = KIND_ICONS[node.type!]
+  const link = useLinkHover((s) => (s.target === node.id ? (s.invalid ? 'is-link-invalid' : 'is-link-target') : s.blocked.includes(node.id) ? 'is-link-blocked' : ''))
+  const tilt = useLinkHover((s) => (s.target === node.id && !s.invalid ? s.tilt.join(',') : ''))
+  const [rx, ry] = tilt ? tilt.split(',') : []
+  const style = tilt ? ({ transform: `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg)` } as CSSProperties) : undefined
   return (
-    <div className={`cr-node${node.selected ? ' is-selected' : ''}`}>
+    <div className={`cr-node${node.selected ? ' is-selected' : ''}${link ? ` ${link}` : ''}`} style={style}>
       <div className="cr-node-title" style={{ width }}>
         <Icon size={14} />
-        {editing ? (
-          <input
-            className="cr-node-title-input nodrag"
-            autoFocus
-            defaultValue={shownName(node.data)}
-            onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== shownName(node.data)) patch(node.id, { name, nameKey: undefined }); setEditing(false) }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur() }}
-          />
-        ) : (
-          <span title={shownName(node.data)} onDoubleClick={() => setEditing(true)}>{shownName(node.data)}</span>
-        )}
+        <NodeName node={node} />
         {info && <small className="cr-node-info">{info}</small>}
       </div>
       <div className="cr-node-surface" style={{ width, height }}>

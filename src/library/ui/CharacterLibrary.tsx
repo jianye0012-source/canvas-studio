@@ -6,6 +6,7 @@ import { ATTR_KEYS, matchesAttrs, type Attrs } from '../characterAttrs'
 import { running, useCreation } from '../../charstudio/create'
 import { loadSubjects, removeSubject, stateImage, useLibrary, type Slot, type Subject } from '../library'
 import { copyToLibrary, isBuiltin, loadCast, useCast } from '../builtinCast'
+import { recentFirst } from '../recent'
 import { toast } from '../../ui/Toast'
 import { confirmDelete } from '../../ui/ask'
 import { ErrorBoundary } from '../../ui/ErrorBoundary'
@@ -66,7 +67,7 @@ export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) =>
   useEscape(() => (gallery ? setGallery(false) : viewing ? setViewing(false) : editing ? setEditing(null) : creating ? setCreating(false) : close()))
   const q = query.trim().toLowerCase()
   const shown = (s: Subject) => s.kind === 'character' && matchesAttrs(s.attrs, filter) && (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q))
-  const list = subjects.filter(shown)
+  const list = recentFirst(subjects.filter(shown))
   const builtins = cast.filter(shown)
   const current = [...list, ...builtins].find((s) => s.id === picked) ?? null
   const readOnly = !!current && isBuiltin(current.id)

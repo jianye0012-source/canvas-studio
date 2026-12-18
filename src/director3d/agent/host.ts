@@ -5,7 +5,7 @@ import { freeSpot } from '../../canvas/placement'
 import { currentOutput, kindNode, nodeById, useReel } from '../../canvas/store'
 import { DirectorEngine, shotSize } from '../engine'
 import { ASPECT_RATIOS, addChild, recordAnimation, shortSide, videoToCanvas } from '../exportVideo'
-import { newCamera, newComposition, normalizeComposition, type Camera, type Composition, type Vec3 } from '../model'
+import { newCamera, newComposition, newId, normalizeComposition, type Camera, type Composition, type Vec3 } from '../model'
 import { Playback } from '../playback'
 import { useDirector } from '../store'
 import { sampleComposition } from '../timeline'
@@ -91,7 +91,7 @@ function hostFor(target: string, created: (id: string) => void): DirectorHost {
         Playback.of(engine).seek(0)
         for (const { view, camera } of views(cam, plan.views === 'current' ? 1 : Number(plan.views))) {
           if (camera !== cam) engine.applyComposition({ ...c, cameras: [...c.cameras, camera] })
-          const blob = await engine.renderImage(camera.id, width, height)
+          const blob = await engine.shots.image(camera.id, width, height)
           const url = await uploadFile(blob, `${cam.label}.jpg`).catch(() => null)
           if (!url) {
             warn(t('d3t.captureFailed', view))
@@ -106,7 +106,7 @@ function hostFor(target: string, created: (id: string) => void): DirectorHost {
               ? {
                   ...e,
                   screenshots: [...shots, {
-                    id: `shot-${crypto.randomUUID().slice(0, 8)}`,
+                    id: `shot-${newId()}`,
                     label,
                     imageUrl: url,
                     createdAt: Date.now(),

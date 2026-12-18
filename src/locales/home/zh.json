@@ -13,6 +13,7 @@
   "home.restore": "恢复",
   "home.purge": "彻底删除",
   "home.purgeConfirm": "彻底删除选中的 {0} 个项目（{1}）？删除后无法恢复。",
+  "home.listSep": "、",
   "home.purged": "已彻底删除 {0} 项",
   "home.more": "更多",
   "home.open": "打开",

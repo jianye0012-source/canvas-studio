@@ -5,10 +5,10 @@ import { fill } from '../platform/prompt'
 import cameraMove from './prompts/camera-move.md?raw'
 import { extractJson } from './import/parse'
 import { JSON_ONLY_SYSTEM } from './import/prompt'
-import type { CameraKey, CameraTrack, Composition, Interpolation, Vec3 } from './model'
+import { mainCamera, type CameraKey, type CameraTrack, type Composition, type Interpolation, type Vec3 } from './model'
 import { sceneRevision, summarizeScene } from './revision'
 import { scene, useDirector } from './store'
-import { ensureTrack } from './trackEdit'
+import { ensureTrack, replaceTrack, withTimeline } from './trackEdit'
 import { upsertKey } from './timeline'
 
 export const RULES = fill(cameraMove)
@@ -17,8 +17,8 @@ const vec = (v: unknown): Vec3 | null => (Array.isArray(v) && v.length === 3 && 
 const r3 = (n: number) => Math.round(n * 1000) / 1000
 const rv = (v: Vec3): Vec3 => ({ x: r3(v.x), y: r3(Math.max(0.3, v.y)), z: r3(v.z) })
 
-function sceneData(c: Composition, cameraId: string) {
-  const cam = c.cameras.find((e) => e.id === cameraId)!
+function sceneData(c: Composition) {
+  const cam = mainCamera(c)!
   return {
     ...summarizeScene(c),
     target_camera: { id: cam.id, label: cam.label, position: [cam.position.x, cam.position.y, cam.position.z], look_at: [cam.lookAt.x, cam.lookAt.y, cam.lookAt.z], fov: cam.fov },
@@ -39,20 +39,20 @@ function parseKeys(text: string, duration: number): { keys: CameraKey[]; interpo
   return { keys, interpolation: raw?.interpolation === 'linear' ? 'linear' : 'catmullRom' }
 }
 
-export async function aiCameraMove(cameraId: string, prompt: string, cameraName: string) {
+/** The move is written into the main camera's track, the scene's one camera track. */
+export async function aiCameraMove(prompt: string, cameraName: string) {
   const { engine, commit } = useDirector.getState()
   const before = scene()
   const revision = sceneRevision(before)
-  const shot = await engine!.renderImage('__editor__', 1024, 576)
+  const shot = await engine!.shots.image('__editor__', 1024, 576)
   const url = await uploadFile(shot, `director-ai-camera-${Date.now()}.jpg`)
-  const text = `${prompt}\n\n场景数据：\n${JSON.stringify(sceneData(before, cameraId))}`
+  const text = `${prompt}\n\n场景数据：\n${JSON.stringify(sceneData(before))}`
   const { keys, interpolation } = parseKeys(await ask(`${RULES}\n\n运镜描述：${text}`, JSON_ONLY_SYSTEM, [url]), before.animation.duration)
   const current = scene()
   if (sceneRevision(current) !== revision) throw new Error(t('d3m.ai.sceneChanged'))
-  const made = ensureTrack(current, cameraId, cameraName)!
-  const [base, { track }] = made
+  const [base, { track }] = ensureTrack(current, mainCamera(current)!.id, cameraName)!
   let keyframes: CameraKey[] = []
   for (const k of keys) keyframes = upsertKey(keyframes, k)
   const next: CameraTrack = { ...(track as CameraTrack), keyframes, interpolation, motionPathId: undefined, motionPath: undefined }
-  commit({ ...base, animation: { ...base.animation, cameraTracks: base.animation.cameraTracks.map((tr) => (tr.id === next.id ? next : tr)), activeCameraTrackId: next.id } })
+  commit(replaceTrack(withTimeline(base, { motionPaths: base.animation.motionPaths.filter((p) => p.id !== track.motionPathId) }), 'camera', next))
 }

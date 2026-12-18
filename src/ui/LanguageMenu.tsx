@@ -19,6 +19,19 @@ export function LanguageChoices() {
   )
 }
 
+export function LanguageSeg() {
+  return (
+    <>
+      <div className="cr-menu-title">{t('lang.title')}</div>
+      <div className="cr-menu-seg" role="radiogroup" aria-label={t('lang.title')}>
+        {LANGS.map((value) => (
+          <button key={value} role="radio" aria-checked={lang === value} className={lang === value ? 'is-active' : ''} onClick={() => value !== lang && setLang(value)}>{t(`lang.${value}`)}</button>
+        ))}
+      </div>
+    </>
+  )
+}
+
 export function LanguageNav() {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)

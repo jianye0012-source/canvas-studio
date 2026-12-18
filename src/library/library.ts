@@ -22,6 +22,7 @@ export interface Subject extends StateLook {
   kind: SubjectKind
   description: string
   created: number
+  used?: number
   states?: SubjectState[]
   attrs?: Attrs
   folder?: string
@@ -110,7 +111,7 @@ export async function loadSubjects() {
   useLibrary.setState({ subjects: list.map(subjectOf) })
 }
 
-async function saveSubjects(subjects: Subject[]) {
+export async function saveSubjects(subjects: Subject[]) {
   const before = useLibrary.getState().subjects
   useLibrary.setState({ subjects })
   await syncItems('subjects', before, subjects)
@@ -119,7 +120,7 @@ async function saveSubjects(subjects: Subject[]) {
 export async function addSubjects(parts: Omit<Subject, 'id' | 'created'>[]): Promise<string[]> {
   await loadSubjects()
   const now = Date.now()
-  const added = parts.map((part) => ({ ...part, id: shortId(), created: now }))
+  const added = parts.map(({ used: _, ...part }) => ({ ...part, id: shortId(), created: now }))
   await saveSubjects([...added, ...useLibrary.getState().subjects])
   return added.map((s) => s.id)
 }

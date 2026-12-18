@@ -10,7 +10,6 @@ import { rememberSize, sizeOf } from '../canvas/mediaSize'
 import { previewUrl } from '../canvas/thumbs'
 import { useZoomStep } from '../canvas/ui/useZoomStep'
 import { audioToVideo, framesToVideo, imageToImage, upscaleImage } from '../generation/quickActions'
-import { rate, ratingOf } from '../canvas/rating'
 import { currentOutput, isEdit, nodeById, useReel, type NodeOf, type ReelNode } from '../canvas/store'
 import { pickFiles, type Picked } from '../ui/files'
 import { IconAudio, IconLayers, IconMic, IconSound, IconSpark, IconUpload, IconVideo, IconWand, KIND_ICONS } from '../ui/icons'
@@ -18,15 +17,19 @@ import { AUDIO_STARTS, startAs } from '../generation/modelSwitch'
 import { longPreset } from '../generation/longVideo'
 import { IconLong, LongProcessButton } from '../generation/ui/LongVideo'
 import { MarkLayer } from '../generation/ui/Mark'
+import { MissingSource, useSourceState } from './MissingSource'
 import { IconHd } from '../tools/ui/icons'
 import { useActiveTool } from '../tools/mode'
 import { MODES } from '../tools/ui/tools'
 import { ReplaceButton } from '../tools/image/ui/Replace'
-import { EditCard } from '../timeline/EditCard'
+import { CompareOriginal } from './CompareOriginal'
+import { useUploads } from '../canvas/paste'
+import { EditCard, FOLLOW_WIDTH, useFollowHeight } from '../timeline/EditCard'
 import { AudioWave } from './AudioWave'
 import { Failure, Running, Stale } from './JobStatus'
 import { NodeShell } from './NodeShell'
 import { Pager } from './Pager'
+import { ResultStack } from './ResultStack'
 import { VideoPlayer } from './VideoPlayer'
 import '../styles/audio.css'
 import '../styles/canvas.css'
@@ -93,13 +96,24 @@ function Output({ node, src, width, onDims }: { node: ReelNode; src: string; wid
 
 function Picture({ src, width, onSize }: { src: string; width: number; onSize: (w: number, h: number) => void }) {
   const step = useZoomStep((s) => s.step)
-  const shown = previewUrl(src, width, step, devicePixelRatio)
+  const [source, failed] = useSourceState(src)
+  const shown = source === 'noPreview' ? src : previewUrl(src, width, step, devicePixelRatio)
   const loaded = (img: HTMLImageElement) => {
     if (shown !== src) return void sizeOf(src).then((size) => size && onSize(...size))
     rememberSize(src, img.naturalWidth, img.naturalHeight)
     onSize(img.naturalWidth, img.naturalHeight)
   }
-  return <img className="cr-media" src={shown} loading="lazy" decoding="async" draggable={false} onLoad={(e) => loaded(e.currentTarget)} />
+  if (source === 'missing') return <MissingSource />
+  return <img className="cr-media" src={shown} loading="lazy" decoding="async" draggable={false} onLoad={(e) => loaded(e.currentTarget)} onError={() => source === 'ok' && failed()} />
+}
+
+function Uploading({ src, kind }: { src: string; kind: string }) {
+  return (
+    <div className="cr-uploading">
+      {kind === 'image' ? <img className="cr-media" src={src} /> : kind === 'video' ? <video className="cr-media" src={src} muted /> : null}
+      <span><i className="cr-spinner cr-spinner-sm" />{t('upload.busy')}</span>
+    </div>
+  )
 }
 
 function ToolLayer({ node, src }: { node: ReelNode; src: string }) {
@@ -113,8 +127,10 @@ export function MediaNode(props: NodeProps<NodeOf<'image' | 'video' | 'audio'>>)
   const src = currentOutput(node)
   const [w, h] = nodeSize(node, src ? node.data.aspect ?? null : null)
   const [dims, setDims] = useState<{ src: string; size: string } | null>(null)
+  const local = useUploads((s) => s[node.id])
+  const follow = useFollowHeight(node.id)
   if (isEdit(node)) {
-    const [ew, eh] = nodeSize(node, null)
+    const [ew, eh] = follow ? [FOLLOW_WIDTH, follow] : nodeSize(node, null)
     return (
       <NodeShell node={node} width={ew} height={eh}>
         <EditCard node={node} />
@@ -125,22 +141,18 @@ export function MediaNode(props: NodeProps<NodeOf<'image' | 'video' | 'audio'>>)
   }
   return (
     <NodeShell node={node} width={w} height={h} info={dims?.src === src ? dims.size : undefined}>
-      {src ? <Output node={node} src={src} width={w} onDims={(dw, dh) => setDims({ src, size: `${dw} × ${dh}` })} /> : !node.data.job && !node.data.error && <Empty node={node} />}
+      {src
+        ? <Output node={node} src={src} width={w} onDims={(dw, dh) => setDims({ src, size: `${dw} × ${dh}` })} />
+        : local ? <Uploading {...local} /> : !node.data.job && !node.data.error && <Empty node={node} />}
       {src && !node.data.job && <ToolLayer node={node} src={src} />}
       {src && node.type === 'image' && <MarkLayer node={node} />}
       {src && !node.data.job && !node.data.op && <ReplaceButton node={node} />}
+      {src && <CompareOriginal node={node} src={src} />}
       <Running node={node} />
-      {!(node.type === 'audio' && node.data.clips) && <Pager node={node} />}
+      {node.type === 'audio' ? !node.data.clips && <Pager node={node} /> : <ResultStack node={node as NodeOf<'image' | 'video'>} />}
       <Failure node={node} covered={!!src} />
       {node.type === 'video' && node.data.long && <LongProcessButton node={node} />}
       <Stale node={node} />
-      {src && !node.data.job && (
-        <div className={`cr-rating nodrag${ratingOf(node) ? ' is-rated' : ''}${node.type === 'video' ? ' is-top' : ''}`}>
-          {[1, 2, 3, 4, 5].map((v) => (
-            <button key={v} className={v <= ratingOf(node) ? 'is-on' : ''} onClick={() => rate(node, v)}>★</button>
-          ))}
-        </div>
-      )}
     </NodeShell>
   )
 }

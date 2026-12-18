@@ -13,6 +13,7 @@
   "home.restore": "Restore",
   "home.purge": "Delete forever",
   "home.purgeConfirm": "Delete the {0} selected projects ({1}) forever? This cannot be undone.",
+  "home.listSep": ", ",
   "home.purged": "{0} items deleted forever",
   "home.more": "More",
   "home.open": "Open",

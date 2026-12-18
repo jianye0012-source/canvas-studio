@@ -9,7 +9,7 @@ export interface SkillFile { path: string; content: string }
 export interface Skill { ref: string; id: string; builtin: boolean; folder: boolean; meta: Record<string, string>; body: string; files: SkillFile[] }
 
 export const PRIMARY = 'SKILL.md'
-export const LIMITS = { name: 24, description: 200, content: 20000, use_scenario: 200, how_to_use: 200, output: 200 }
+export const LIMITS = { name: 24, description: 200, use_scenario: 200, how_to_use: 200, output: 200 }
 export const MAX_FILES = 50
 export const MAX_BYTES = 1048576
 export const TYPES = ['image', 'video', 'audio', 'text'] as const

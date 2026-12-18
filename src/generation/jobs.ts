@@ -8,7 +8,7 @@ import { shortId } from '../platform/id'
 import { recordHistory } from '../library/library'
 import { tasksOf, type Built } from './ops'
 import { chainDef } from './chains'
-import { regenerated } from '../script/script'
+import { regenerated, scriptError } from '../script/script'
 import { isEdit, isKind, newNodeId, nodeById, useReel, type ChainPlan, type Job, type ReelNode } from '../canvas/store'
 import { flush, pull } from '../canvas/sync'
 import { finishRender } from '../timeline/export'
@@ -17,6 +17,9 @@ import { clearPreview, setExecuting, showPreview } from './previews'
 import { failure } from './failure'
 import { askAgain } from '../platform/llm'
 import { t } from '../platform/i18n'
+import { rememberUse } from './lastUsed'
+import { pendingAsset, rerunAsset } from '../charstudio/assets'
+import { linkedCharacters, markUsed } from '../library/recent'
 
 const AGENT_JOB = 'agent-'
 
@@ -208,7 +211,8 @@ async function compose(nodeId: string, jobId: string, again = false) {
     const versions = isKind(node, 'text') ? node.data.versions ?? [] : []
     patch(nodeId, isKind(node, 'script') ? { script: regenerated(node, text), job: null, error: '' } : { text, versions: [...new Set([...versions, ...kept, text])], job: null, error: '' })
   } catch (e) {
-    if (nodeById(nodeId)?.data.job?.id === jobId) patch(nodeId, { job: null, error: e instanceof Error ? e.message : String(e) })
+    const node = nodeById(nodeId)
+    if (node?.data.job?.id === jobId) patch(nodeId, { job: null, error: isKind(node, 'script') ? scriptError(e) : e instanceof Error ? e.message : String(e) })
   }
 }
 
@@ -356,9 +360,13 @@ export async function runOn(nodeId: string, on?: string) {
 
 async function start(nodeId: string, on?: string) {
   const node = nodeById(nodeId)
-  if (!node || node.data.job || !canGenerate(node)) return
+  if (!node || node.data.job) return
+  const asset = pendingAsset(node)
+  if (asset) return void rerunAsset(asset)
+  if (!canGenerate(node)) return
   const kind = kinds.find((k) => k.owns(node))
   if (kind) return void kind.run(nodeId)
+  if (!node.data.op) rememberUse(node.type, { model: node.data.model, ratio: (node.data.settings as { ratio?: string }).ratio })
   const { patch } = useReel.getState()
   patch(nodeId, { error: '', errorDetail: undefined, retryOn: undefined, failedJob: undefined })
   try {
@@ -388,6 +396,7 @@ async function start(nodeId: string, on?: string) {
     }
     patch(nodeId, { job: { id: ids[0], started: Date.now(), result: '', queue: ids.slice(1), ...(isEdit(node) ? { target: newNodeId('video') } : {}) }, genKey })
     ids.forEach((id) => void follow(nodeId, id, ''))
+    void markUsed(linkedCharacters(node))
   } catch (e) {
     patch(nodeId, await failure(e))
   }

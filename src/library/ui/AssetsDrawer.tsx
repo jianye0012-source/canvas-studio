@@ -1,11 +1,13 @@
 import { useReactFlow } from '@xyflow/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
-import { absolute, duplicate } from '../../canvas/commands'
+import { duplicate } from '../../canvas/commands'
 import { t } from '../../platform/i18n'
 import { ratingOf } from '../../canvas/rating'
 import { isViewUrl, previewUrl } from '../../canvas/thumbs'
+import { renameNode } from '../../canvas/rename'
 import { currentOutput, kindOf, useReel, type ReelNode } from '../../canvas/store'
+import { focusNodes } from '../../canvas/ui/viewMoves'
 import { IconCollapseAll, IconCollapseLeft, IconExpandAll, IconFolder, IconListView, IconLocate } from '../../ui/assetIcons'
 import { AssetLibrary } from './AssetLibrary'
 import { useEscape } from '../../ui/escape'
@@ -13,6 +15,11 @@ import { IconFilter, IconGrid, IconStar, IconStarFilled } from '../../generation
 import { IconCheck, IconChevron, IconClose, IconMore, IconSearch, KIND_ICONS } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
+import { download } from '../../platform/download'
+import { deleteFromMenu } from '../../canvas/ui/nodeActions'
+import { attach } from '../../agent/modes'
+import { nodeItem } from '../../agent/ui/AgentComposer'
+import { useBot } from '../../agent/bot'
 import { useTool } from '../../tools/mode'
 import { CanvasTitle, LogoMenu } from '../../canvas/ui/TopBar'
 import { useUi } from '../../canvas/ui/uiState'
@@ -21,17 +28,12 @@ import '../../styles/library.css'
 const KINDS = ['all', 'text', 'image', 'video', 'edit', 'audio', 'script'] as const
 type KindFilter = (typeof KINDS)[number]
 
-const DRAWER_W = 320
-
 export function useFocusNode() {
   const rf = useReactFlow()
   return (node: ReelNode) => {
     const { nodes, edges, setGraph } = useReel.getState()
     setGraph(nodes.map((n) => ({ ...n, selected: n.id === node.id })), edges)
-    const p = absolute(node, nodes)
-    const w = node.measured?.width ?? node.width ?? 350
-    const h = node.measured?.height ?? node.height ?? 350
-    void rf.setCenter(p.x + w / 2, p.y + h / 2 + 100, { zoom: Math.max(rf.getZoom(), 0.6), duration: 300 })
+    focusNodes(rf, [node.id])
   }
 }
 
@@ -65,12 +67,6 @@ export function AssetsDrawer() {
   const ratingRef = useRef<HTMLButtonElement>(null)
   const viewRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
-    const shift = (dx: number) => { const vp = rf.getViewport(); void rf.setViewport({ ...vp, x: vp.x + dx }) }
-    shift(DRAWER_W)
-    return () => shift(-DRAWER_W)
-  }, [rf])
-
   const q = query.trim().toLowerCase()
   const filtering = kind !== 'all' || ratings.length > 0 || !!q || favs
   const passes = (n: ReelNode) => (!favs || !!n.data.favorite) && (kind === 'all' || kindOf(n) === kind) && (!ratings.length || ratings.includes(ratingOf(n)))
@@ -89,7 +85,7 @@ export function AssetsDrawer() {
   const toggleGroup = (id: string) => setCollapsed(collapsed.includes(id) ? collapsed.filter((x) => x !== id) : [...collapsed, id])
   const rename = (n: ReelNode, value: string) => {
     setRenaming(null)
-    if (value.trim()) useReel.getState().patch(n.id, { name: value.trim() })
+    renameNode(n.id, value.trim())
   }
   const act = (fn: (n: ReelNode) => void) => { if (menu) fn(menu.node); setMenu(null) }
   const star = (n: ReelNode) => {
@@ -108,7 +104,8 @@ export function AssetsDrawer() {
         className="cr-tree-rename"
         autoFocus
         defaultValue={n.data.name}
-        maxLength={40}
+        maxLength={120}
+        onFocus={(e) => e.currentTarget.select()}
         onClick={(e) => e.stopPropagation()}
         onBlur={(e) => rename(n, e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenaming(null) } }}
@@ -262,8 +259,10 @@ export function AssetsDrawer() {
         <button onClick={() => act((n) => setRenaming(n.id))}>{t('home.rename')}</button>
         <button onClick={() => act(copy)}>{t('assets.copy')}</button>
         <button onClick={() => act(star)}>{t(menu?.node.data.favorite ? 'favs.unfavorite' : 'favs.favorite')}</button>
+        {menu && menu.node.type !== 'text' && menu.node.type !== 'script' && currentOutput(menu.node) && <button onClick={() => act((n) => download(currentOutput(n)!))}>{t('tools.download')}</button>}
+        <button onClick={() => act((n) => { attach(nodeItem(n)); useBot.setState({ open: true }) })}>{t('assets.toAgent')}</button>
         <div className="cr-menu-sep" />
-        <button className="is-danger" onClick={() => act((n) => void rf.deleteElements({ nodes: [n] }))}>{t('home.delete')}</button>
+        <button className="is-danger" onClick={() => act((n) => void deleteFromMenu(n, (nodes) => rf.deleteElements({ nodes })))}>{t('home.delete')}</button>
       </Popover>
     </aside>
   )

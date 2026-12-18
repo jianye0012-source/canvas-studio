@@ -36,6 +36,7 @@
 .cr-home-cover img, .cr-home-cover video { width: 100%; height: 100%; object-fit: cover; }
 .cr-home-meta { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
 .cr-home-meta b { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-home-name { cursor: text; }
 .cr-home-meta span { color: var(--white-60); font-size: 12px; }
 .cr-home-more { position: absolute; right: 12px; top: 12px; width: 28px; height: 28px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--muted); opacity: 0; pointer-events: none; }
 .cr-home-card:hover .cr-home-more, .cr-proj-card:hover .cr-home-more, .cr-home-more:focus-visible, .cr-home-more[aria-expanded="true"] { opacity: 1; pointer-events: auto; }

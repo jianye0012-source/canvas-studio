@@ -2,7 +2,7 @@ import { useReactFlow, useStore } from '@xyflow/react'
 import { useRef, useState } from 'react'
 
 import { useBot } from '../../agent/bot'
-import { revertTidy, tidy, useTidy } from '../commands'
+import { fitMain, revertTidy, tidyCanvas, useTidy } from '../tidy'
 import { t } from '../../platform/i18n'
 import { MIN_ZOOM } from '../layout'
 import { IconCharacter } from '../../ui/assetIcons'
@@ -65,10 +65,14 @@ export function CanvasControls() {
   const tidyRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const tidied = useTidy((s) => !!s.before)
-  const act = (fn: () => unknown) => { void fn(); setOpen(false) }
+  const [typed, setTyped] = useState<string | null>(null)
+  const applyZoom = () => {
+    const v = Number(typed)
+    setTyped(null)
+    if (typed && v > 0) void rf.zoomTo(Math.max(MIN_ZOOM, Math.min(8, v / 100)), { duration: 200 })
+  }
   const tidyUp = () => {
-    if (!tidy()) return toast(t('arrange.noChange'))
-    setTimeout(() => rf.fitView({ duration: 300, padding: 0.15 }), 50)
+    void tidyCanvas(rf.fitView).then((ok) => { if (!ok) toast(t('arrange.noChange')) })
   }
   return (
     <div className={`cr-zoom${ui.panel === 'assets' ? ' is-docked' : ''}`}>
@@ -86,24 +90,21 @@ export function CanvasControls() {
       <button className={`cr-ctl${ui.hideEdges ? ' is-active' : ''}`} title={t('controls.hideEdges')} onClick={() => ui.toggle('hideEdges')}><IconLinks /></button>
       <button className={`cr-ctl${ui.snap ? ' is-active' : ''}`} title={t('controls.snap')} onClick={() => ui.toggle('snap')}><IconMagnet /></button>
       <button ref={ref} className="cr-zoom-btn" onClick={() => setOpen(!open)}>{Math.round(zoom * 100)}%</button>
-      <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-zoom-menu">
+      <Popover anchor={ref.current} open={open} onClose={() => { applyZoom(); setOpen(false) }} className="cr-zoom-menu">
         <input
           className="cr-zoom-input"
-          key={Math.round(zoom * 100)}
-          defaultValue={`${Math.round(zoom * 100)}%`}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
-            const v = parseFloat(e.currentTarget.value)
-            if (Number.isFinite(v)) act(() => rf.zoomTo(Math.max(MIN_ZOOM,Math.min(8, v / 100)), { duration: 200 }))
-          }}
+          value={typed ?? `${Math.round(zoom * 100)}%`}
+          onChange={(e) => setTyped(e.target.value.replace(/[^\d]/g, ''))}
+          onBlur={applyZoom}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
         />
-        <button onClick={() => act(() => rf.zoomIn({ duration: 200 }))}>{t('zoom.in')}<kbd>Ctrl +</kbd></button>
-        <button onClick={() => act(() => rf.zoomOut({ duration: 200 }))}>{t('zoom.out')}<kbd>Ctrl -</kbd></button>
-        <button onClick={() => act(() => rf.zoomTo(0.5, { duration: 200 }))}>{t('zoom.to', 50)}</button>
-        <button onClick={() => act(() => rf.zoomTo(1, { duration: 200 }))}>{t('zoom.actual')}<kbd>Ctrl 1</kbd></button>
-        <button onClick={() => act(() => rf.zoomTo(2, { duration: 200 }))}>{t('zoom.to', 200)}</button>
-        <button onClick={() => act(() => rf.zoomTo(8, { duration: 200 }))}>{t('zoom.to', 800)}</button>
-        <button onClick={() => act(() => rf.fitView({ duration: 300, padding: 0.15 }))}>{t('zoom.fit')}<kbd>Ctrl 0</kbd></button>
+        <button onClick={() => void (rf.zoomIn({ duration: 200 }))}>{t('zoom.in')}<kbd>Ctrl +</kbd></button>
+        <button onClick={() => void (rf.zoomOut({ duration: 200 }))}>{t('zoom.out')}<kbd>Ctrl -</kbd></button>
+        <button onClick={() => fitMain(rf.fitView)}>{t('zoom.fit')}<kbd>Ctrl 0</kbd></button>
+        <hr />
+        <button onClick={() => void (rf.zoomTo(0.5, { duration: 200 }))}>{t('zoom.to', 50)}</button>
+        <button onClick={() => void (rf.zoomTo(1, { duration: 200 }))}>{t('zoom.to', 100)}</button>
+        <button onClick={() => void (rf.zoomTo(8, { duration: 200 }))}>{t('zoom.to', 800)}</button>
       </Popover>
     </div>
   )

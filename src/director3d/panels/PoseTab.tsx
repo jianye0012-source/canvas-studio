@@ -11,6 +11,7 @@ export function PoseTab({ character }: { character: Character }) {
     patchSelected<Character>('character', (c) => ({ jointAngles: { ...cloneAngles(c.jointAngles), [joint]: { ...c.jointAngles[joint], [key]: value } }, pose: 'custom' }), transient)
   }
   const preset = (id: keyof typeof POSES) => patchSelected<Character>('character', () => ({ jointAngles: cloneAngles(POSES[id]), pose: id }))
+  if (character.samSkinnedMesh) return <div className="d3-pose"><BoneControls character={character} /></div>
   return (
     <div className="d3-pose">
       <div className="d3-section">

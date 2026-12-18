@@ -19,7 +19,7 @@ import { systemFor } from '../generation/ui/DirectorStyle'
 import { TRANSLATE_SYSTEM } from '../generation/ui/PromptTools'
 import { DESCRIBE } from '../library/ui/SubjectDialog'
 import { ask, OPTIMIZE_SYSTEM, WRITER_SYSTEM } from '../platform/llm'
-import { COMPOSE_SYSTEM } from '../script/compose'
+import { composeSystem } from '../script/compose'
 import { askAbout, handoff, quoteToChat, storyboard } from '../script/screenplay'
 import { scriptSystem } from '../script/script'
 import { presetBrief, SCRIPT_PRESETS } from '../script/scriptPresets'
@@ -71,7 +71,7 @@ describe('system prompts', () => {
     ['camera move', CAMERA_RULES],
     ['json only', JSON_ONLY_SYSTEM],
     ['scene import', SCENE_ANALYSIS_PROMPT],
-    ['compose', COMPOSE_SYSTEM],
+    ['compose', composeSystem()],
     ['skill optimize', SKILL_SYSTEM],
     ['subject name', SUBJECT_SYSTEM],
     ['ocr', OCR_PROMPT],

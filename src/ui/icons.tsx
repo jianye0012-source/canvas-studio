@@ -169,3 +169,11 @@ export const IconFilm = ({ size = 16 }: P) => stroke(size, <><rect x="3" y="4" w
 export const IconLocate = ({ size = 14 }: P) => stroke(size, <><circle cx="10" cy="10" r="5" /><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3" /></>)
 export const IconHelp = ({ size = 18 }: P) => stroke(size, <><circle cx="10" cy="10" r="7" /><path d="M8 8a2 2 0 113 1.7c-.6.4-1 .8-1 1.6M10 13.8v.2" /></>)
 export const IconGrid = ({ size = 16 }: P) => stroke(size, <><rect x="3" y="3" width="14" height="14" rx="2" /><path d="M7.7 3v14M12.3 3v14M3 7.7h14M3 12.3h14" /></>)
+export const IconCollapse = ({ size = 16 }: P) => stroke(size, <path d="M16.5 3.5L12 8M12 4v4h4M3.5 16.5L8 12M8 16v-4H4" />)
+export const IconDropper = ({ size = 18 }: P) => stroke(size, <path d="M13 3.5l3.5 3.5-2 2-3.5-3.5zM11.8 6.8L5 13.6V15h1.4l6.8-6.8M4 16l1-1" />)
+export const IconMouse = ({ size = 22, wheel = false }: P & { wheel?: boolean }) => stroke(size, (
+  <>
+    <rect x="5.5" y="2.5" width="9" height="15" rx="4.5" />
+    <path d={wheel ? 'M10 5v3.5' : 'M10 2.5v5.5M5.5 8h9'} strokeWidth={wheel ? 2 : 1.5} />
+  </>
+))

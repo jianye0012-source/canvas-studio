@@ -4,13 +4,13 @@ import { t } from '../platform/i18n'
 import { run } from '../generation/jobs'
 import { sizeFor } from '../canvas/layout'
 import { castVoice, loadVoices, useVoices } from '../library/library'
-import { cloneModel, modelsFor, ratioOf, textVoice } from '../generation/models'
+import { ANY_DURATION, cloneModel, modelsFor, ratioOf, textVoice } from '../generation/models'
 import { defaultVideoResolution } from '../generation/defaults'
 import { defaultSettings } from '../generation/settings'
-import { anchorRefs, assetGroups, refAssets } from './entityRefs'
+import { assetGroups, refAssets } from './entityRefs'
 import { rightOf } from '../canvas/placement'
 import { assetNode, boundShot, COL, groupLabel, sameName, scriptOf, scriptRatio, shotKey, shotNode, spokenLines, type Asset, type Script, type Shot } from './script'
-import { currentOutput, isMedia, useReel, type NodeOf, type ReelNode } from '../canvas/store'
+import { currentOutput, isMedia, upstream, useReel, type NodeOf, type ReelNode } from '../canvas/store'
 import { lookNodesOf } from '../generation/styleNode'
 
 export const REF_LIMIT = 9
@@ -25,11 +25,10 @@ type Field = 'imagePrompt' | 'videoPrompt'
 
 function anchored(script: Script, shot: Shot, field: Field, refs: Asset[]): string {
   const text = shot[field] || shot.plot
-  const hit = new Set(anchorRefs(script, shot, field).filter((r) => text.includes(r.text)).map((r) => r.asset))
-  const named = refs.filter((a) => a.name.trim() && hit.has(a.id))
+  const named = refs.filter((a) => a.name.trim())
   if (!named.length) return text
   const lines = named.map((a) => t('sp.anchorLine', t(`sp.role.${roleOf(script, a)}`), a.name.trim(), `@${a.name.trim()}`))
-  return `${t('sp.anchorTitle')}\n${lines.join('\n')}\n\n${text}`
+  return `${t('sp.anchorTitle')}\n${lines.join('\n')}\n${t('sp.anchorSheets')}\n\n${text}`
 }
 
 function shotRefs(node: NodeOf<'script'>, shot: Shot, field: Field = 'imagePrompt'): { asset: Asset; node: ReelNode }[] {
@@ -43,7 +42,14 @@ export const readyRefs = (node: NodeOf<'script'>, shot: Shot, field: Field = 'im
 
 export const shotPrompt = (node: NodeOf<'script'>, shot: Shot) => anchored(node.data.script!, shot, 'imagePrompt', shotRefs(node, shot).map((r) => r.asset))
 
-export const clipPrompt = (node: NodeOf<'script'>, shot: Shot) => anchored(node.data.script!, shot, 'videoPrompt', shotRefs(node, shot, 'videoPrompt').slice(0, REF_LIMIT).map((r) => r.asset))
+export function shotFrame(node: NodeOf<'script'>, shot: Shot): ReelNode | undefined {
+  const frame = shotNode(useReel.getState().nodes, node.id, shot)
+  return frame && (currentOutput(frame) || frame.data.job) ? frame : undefined
+}
+
+export const clipPrompt = (node: NodeOf<'script'>, shot: Shot) => shotFrame(node, shot)
+  ? shot.videoPrompt || shot.plot
+  : anchored(node.data.script!, shot, 'videoPrompt', shotRefs(node, shot, 'videoPrompt').slice(0, REF_LIMIT).map((r) => r.asset))
 
 const GROUP_KIND = /:(shots|videos|assets)(@\w+)?$/
 
@@ -84,7 +90,7 @@ export function generateShots(node: NodeOf<'script'>, keys: string[]): string[] 
 }
 
 export function videoRange(): [number, number] {
-  return modelsFor('video')[0]?.durations ?? [5, 15]
+  return modelsFor('video')[0]?.durations ?? ANY_DURATION
 }
 
 export function generateShotVideos(node: NodeOf<'script'>, keys: string[], durations: Record<string, number> = {}): string[] {
@@ -100,14 +106,16 @@ export function generateShotVideos(node: NodeOf<'script'>, keys: string[], durat
   const x0 = groupSpot(node)
   const y0 = node.position.y + GROUP_TOP
   const ids = shots.map((shot, i) => {
-    const refs = shotRefs(node, shot, 'videoPrompt').slice(0, REF_LIMIT)
+    const frame = shotFrame(node, shot)
+    const refs = frame ? [] : shotRefs(node, shot, 'videoPrompt').slice(0, REF_LIMIT)
     const duration = Math.min(max, Math.max(min, durations[shotKey(shot)] ?? shot.duration))
     const id = addNode('video', { x: x0 + (i % cols) * (w + COL), y: y0 + Math.floor(i / cols) * (h + COL) }, {
       name: t('sp.videoName', shot.number),
       prompt: clipPrompt(node, shot),
       scriptRef: `${node.id}:video${shotKey(shot)}`,
-      settings: { ratio, quality: 'fast', resolution: defaultVideoResolution(), count: 1, duration, mode: refs.length ? 'reference' : 'text' },
+      settings: { ratio, quality: 'fast', resolution: defaultVideoResolution(), count: 1, duration, mode: frame ? 'image' : refs.length ? 'reference' : 'text' },
     })
+    if (frame) link(frame.id, id)
     refs.forEach((r) => link(r.node.id, id))
     for (const look of looks) link(look.id, id)
     return id
@@ -130,8 +138,9 @@ export function whenIdle(ids: string[]): Promise<void> {
 
 export function startAfterAssets(scriptId: string, ids: string[]): string[] {
   const script = scriptOf(scriptId)
-  const pending = script ? assetGroups(script).flatMap(([, list]) => list).map((a) => assetNode(scriptId, a.id)?.id).filter((id): id is string => !!id) : []
-  void whenIdle(pending).then(() => ids.forEach((id) => void run(id)))
+  const assets = script ? assetGroups(script).flatMap(([, list]) => list).map((a) => assetNode(scriptId, a.id)?.id).filter((id): id is string => !!id) : []
+  const frames = ids.flatMap((id) => upstream(id)).filter((n) => boundShot(n.data.scriptRef)?.kind === 'shot').map((n) => n.id)
+  void whenIdle([...assets, ...frames]).then(() => ids.forEach((id) => void run(id)))
   return ids
 }
 

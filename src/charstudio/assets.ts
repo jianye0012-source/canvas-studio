@@ -6,12 +6,12 @@ import { create } from 'zustand'
 import { queuePrompt, waitForFiles } from '../platform/gateway/queue'
 import { findFaces } from '../tools/image/facePick'
 import { t } from '../platform/i18n'
-import { patchState, stateOf, subjectLink, useLibrary, type Slot } from '../library/library'
+import { loadSubjects, patchState, stateOf, subjectLink, useLibrary, type Slot } from '../library/library'
 import { loadImage, uploadCanvas } from '../platform/media'
 import { defaultSettings } from '../generation/settings'
 import { scenePrompt } from '../generation/scenes'
 import { imageSize } from '../generation/size'
-import { isMedia, useReel } from '../canvas/store'
+import { isMedia, useReel, type ReelNode } from '../canvas/store'
 import { editImage } from './edit'
 
 export type AssetKind = 'avatar' | 'expression' | 'turnaround'
@@ -95,3 +95,15 @@ async function runAsset(subject: string, state: string | null, kind: AssetKind) 
 }
 
 export const queueAssets = (subject: string, state: string | null, kinds: AssetKind[]) => Promise.all(kinds.map((k) => runAsset(subject, state, k)))
+
+/** The character sheet a canvas node is still waiting for, which generating it makes again instead of a picture from its prompt. */
+export function pendingAsset(node: ReelNode): { subject: string; state: string | null; kind: AssetKind } | null {
+  const link = isMedia(node) && !node.data.outputs.length ? node.data.subject : undefined
+  const kind = ASSET_KINDS.find((k) => k === link?.slot)
+  return link && kind ? { subject: link.id, state: link.state ?? null, kind } : null
+}
+
+export async function rerunAsset({ subject, state, kind }: { subject: string; state: string | null; kind: AssetKind }) {
+  if (!useLibrary.getState().subjects.some((s) => s.id === subject)) await loadSubjects()
+  await runAsset(subject, state, kind)
+}

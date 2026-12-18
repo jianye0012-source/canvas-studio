@@ -27,6 +27,14 @@ describe('lighting', () => {
     expect(scene.children.find((o): o is THREE.AmbientLight => o instanceof THREE.AmbientLight)!.intensity).toBeCloseTo(0.525)
   })
 
+  it('places the sun and its shadow box as the original does', () => {
+    const scene = new THREE.Scene()
+    new SceneLights(scene)
+    const sun = scene.children.find((o): o is THREE.DirectionalLight => o instanceof THREE.DirectionalLight && o.castShadow)!
+    expect(sun.position.toArray().map((v) => Math.round(v * 10) / 10)).toEqual([5, 10, 5])
+    expect([sun.shadow.camera.near, sun.shadow.camera.far, sun.shadow.camera.left, sun.shadow.camera.top]).toEqual([0.5, 50, -5, 5])
+  })
+
   it('builds a spotlight aimed along the prop and scales its strength with the scene', () => {
     const group = buildLight('light_spot', new THREE.MeshBasicMaterial())
     updateLight(group, prop({ color: '#00ff00', intensity: 4, spotAngle: 20 }), 2)

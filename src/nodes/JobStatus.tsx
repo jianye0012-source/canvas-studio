@@ -31,9 +31,10 @@ export async function stopJob(node: ReelNode) {
   const job = node.data.job
   if (!job) return
   const progress = useReel.getState().progress[job.id]
+  const phase = usePhase.getState()[job.id]
   const pct = `${Math.round((progress ?? 0) * 100)}%`
-  const title = progress ? t(progress >= NEARLY_DONE ? 'job.cancelAt' : 'job.cancelProgress', pct) : node.type === 'video' ? t('job.cancelVideo') : ''
-  if (!title || await ask({ title, message: t('job.cancelMessage'), confirm: t('job.cancelStop'), danger: true })) await cancel(node.id)
+  const title = phase && 'ahead' in phase ? '' : progress ? t(progress >= NEARLY_DONE ? 'job.cancelAt' : 'job.cancelProgress', pct) : node.type === 'video' ? t('job.cancelVideo') : ''
+  if (!title || await ask({ title, message: t('job.cancelMessage'), confirm: t('job.cancelStop'), cancel: t('job.keepGenerating'), danger: true })) await cancel(node.id)
 }
 
 /** around the node frame: fills with the progress, sweeps while none is known (queued, loading models) */

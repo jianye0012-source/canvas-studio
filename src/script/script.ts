@@ -6,8 +6,10 @@ import type { SubjectLink } from '../library/library'
 import { rightOf } from '../canvas/placement'
 import { presetBrief, presetOf } from './scriptPresets'
 import storyboard from './prompts/storyboard.md?raw'
+import storyboardGuide from './prompts/storyboard-guide.md?raw'
 import { currentOutput, isKind, isMedia, kindNode, upstream, useReel, type NodeOf, type ReelNode } from '../canvas/store'
-import { defaultResolution } from '../generation/defaults'
+import { assetSettings, assetSetup } from './assetSetup'
+import { toolPrompt } from '../generation/toolPrompts'
 
 export type AssetKind = 'character' | 'scene' | 'prop'
 
@@ -58,11 +60,12 @@ export interface Script {
 export const SHOT_MIN = 5
 export const SHOT_MAX = 15
 
-export const SCRIPT_SYSTEM = fill(storyboard, { min: SHOT_MIN, max: SHOT_MAX })
+export const STORYBOARD_GUIDE = fill(storyboardGuide)
 
 export function scriptSystem(id?: string) {
+  const system = fill(storyboard, { guide: fill(toolPrompt('script.storyboard', STORYBOARD_GUIDE), { min: SHOT_MIN, max: SHOT_MAX }) })
   const p = presetOf(id)
-  return p ? `${SCRIPT_SYSTEM}\n\n${presetBrief(p)}` : SCRIPT_SYSTEM
+  return p ? `${system}\n\n${presetBrief(p)}` : system
 }
 
 export const SHOT_SIZES: [string, string][] = [
@@ -145,8 +148,23 @@ function cited(shots: Shot[]) {
   }
 }
 
+const cutOff = (text: string) => text.split('{').length > text.split('}').length
+
+export function scriptError(e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e)
+  return /output token/i.test(text) ? t('script.tooLong') : text
+}
+
+function scriptJson(text: string) {
+  try {
+    return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+  } catch (e) {
+    throw cutOff(text) ? new Error(t('script.tooLong')) : e
+  }
+}
+
 export function parseScript(text: string): Script {
-  const script = scriptFrom(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)))
+  const script = scriptFrom(scriptJson(text))
   const keep = cited(script.shots)
   return { ...script, characters: script.characters.filter(keep), scenes: script.scenes.filter(keep), props: script.props?.filter(keep) }
 }
@@ -187,7 +205,7 @@ export function scriptFrom(raw: any): Script {
   }
   const zh = isChinese(script)
   script.shots = shots.map((s) => {
-    const shot = { ...s, shotSize: sizeLabel(s.shotSize, zh), ...(s.lines && !s.dialogue ? { dialogue: dialogueOf(script, s.lines).dialogue } : {}) }
+    const shot = { ...s, shotSize: sizeLabel(s.shotSize, zh), ...(s.lines && !s.dialogue ? { dialogue: dialogueOf(script, s.lines, zh).dialogue } : {}) }
     return shot.imagePrompt ? { ...shot, composed: signature(shot) } : shot
   })
   return script
@@ -303,7 +321,7 @@ export const groupLabel = (node: NodeOf<'script'>) => node.data.script?.title ||
 
 export const scriptOf = (id: string) => kindNode(id, 'script')?.data.script
 
-const SHEETS: Record<AssetKind, string> = {
+export const SHEETS: Record<AssetKind, string> = {
   character: 'Professional character design sheet, landscape composition, pure white background, neutral studio lighting, flat even light. ' +
     'Layout: front half-body close-up + full-body front view in the center + left side view + back view. ' +
     'Empty hands, neutral expression, no props, no other characters, no background. ' +
@@ -317,12 +335,8 @@ const SHEETS: Record<AssetKind, string> = {
     'No people, hands or other objects, no text, watermark or logo.',
 }
 
-export const ASSET_RATIO = '2:1'
-
-export const assetSettings = () => ({ ratio: ASSET_RATIO, quality: 'standard', resolution: defaultResolution(), count: 1, duration: 5 })
-
 export function assetPrompt(kind: AssetKind, a: Asset, style: string): string {
-  return [`${a.name}: ${a.description}`, SHEETS[kind], style && `[Visual style: ${style}]`].filter(Boolean).join(' ')
+  return [`${a.name}: ${a.description}`, toolPrompt(`script.sheet.${kind}`, SHEETS[kind]), style && `[Visual style: ${style}]`].filter(Boolean).join(' ')
 }
 
 function placeAssetNode(node: NodeOf<'script'>, kind: AssetKind, a: Asset, outputs: string[] = [], subject?: SubjectLink): string {
@@ -331,7 +345,7 @@ function placeAssetNode(node: NodeOf<'script'>, kind: AssetKind, a: Asset, outpu
     name: a.name,
     prompt: assetPrompt(kind, a, node.data.script?.style ?? ''),
     scriptRef: assetRef(node.id, a.id),
-    settings: assetSettings(),
+    settings: assetSettings(assetSetup()),
     outputs,
     subject,
   })
@@ -343,7 +357,7 @@ export const shotNode = (nodes: ReelNode[], scriptId: string, shot: Shot, kind: 
   .filter((n) => n.data.scriptRef === `${scriptId}:${kind}${shotKey(shot)}`)
   .pop()
 
-const SPEAKER = /(^|[\s"“”「」。！？.!?])([A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*){0,2}|[㐀-鿿]{1,6})(\s*[（(][^）)]*[）)])?\s*[:：]\s*/g
+const SPEAKER = /(^|[\s"“”「」。！？.!?])((?:[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*){0,2}|[㐀-鿿]{1,6})(?: ?[·・] ?(?:[A-Za-z][A-Za-z'-]*(?: [A-Za-z][A-Za-z'-]*)?|[㐀-鿿]{1,6}))?)(\s*[（(][^）)]*[）)])?\s*[:：]\s*/g
 
 export function spokenLines(dialogue: string): { speaker: string; text: string }[] {
   const out: { speaker: string; text: string }[] = []

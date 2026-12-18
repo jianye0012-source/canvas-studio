@@ -31,7 +31,7 @@
 
 .cr-node .cr-node-surface:has(> .cr-me) { overflow: visible; z-index: 30; }
 .cr-node .cr-node-surface:has(> .cr-me) .cr-media { border-radius: 11px; }
-.cr-node .cr-node-surface:has(> .cr-me) :is(.cr-replace, .cr-rating, .cr-stale, .cr-pager) { display: none; }
+.cr-node .cr-node-surface:has(> .cr-me) :is(.cr-replace, .cr-stale, .cr-pager) { display: none; }
 
 .cr-me { position: absolute; inset: 0; z-index: 6; touch-action: none; cursor: crosshair; }
 .cr-me.is-point { cursor: pointer; }
@@ -141,7 +141,7 @@ textarea.cr-tp-input { height: auto; resize: none; padding: 6px 10px; line-heigh
 .cr-me-corner.is-tr { left: 100%; top: 0; cursor: nesw-resize; }
 .cr-me-corner.is-bl { left: 0; top: 100%; cursor: nesw-resize; }
 .cr-me-corner.is-br { left: 100%; top: 100%; }
-.cr-node .cr-node-surface:has(> .cr-ls) :is(.cr-replace, .cr-rating, .cr-stale, .cr-pager) { display: none; }
+.cr-node .cr-node-surface:has(> .cr-ls) :is(.cr-replace, .cr-stale, .cr-pager) { display: none; }
 .cr-ls { position: absolute; inset: 0; z-index: 6; cursor: crosshair; touch-action: none; overflow: hidden; border-radius: 11px; }
 .cr-ls svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cr-ls-box { position: absolute; border: 1px solid var(--white); cursor: default; }
@@ -191,7 +191,7 @@ textarea.cr-tp-input { height: auto; resize: none; padding: 6px 10px; line-heigh
 
 .cr-node .cr-node-surface:has(> .cr-xp) { overflow: visible; z-index: 30; }
 .cr-node .cr-node-surface:has(> .cr-xp) .cr-media { border-radius: 11px; }
-.cr-node .cr-node-surface:has(> .cr-xp) :is(.cr-replace, .cr-rating, .cr-stale, .cr-pager) { display: none; }
+.cr-node .cr-node-surface:has(> .cr-xp) :is(.cr-replace, .cr-stale, .cr-pager) { display: none; }
 
 .cr-xp { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .cr-xp-frame { position: absolute; border: 1px solid var(--white-20); border-radius: var(--radius-xs); }
@@ -286,3 +286,6 @@ textarea.cr-tp-input { height: auto; resize: none; padding: 6px 10px; line-heigh
 .cr-mockup-grid .cr-mockup-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--muted); border-style: dashed; }
 .cr-mockup-add b { font-size: 20px; font-weight: 300; }
 .cr-mockup-add:hover { color: var(--white); }
+.cr-crop-layer { position: absolute; inset: 0; z-index: 5; }
+.cr-tb-btn.is-active { background: var(--white-20); }
+.cr-tb-btn.cr-nt-apply, .cr-tb-btn.cr-nt-apply:hover:not(:disabled) { padding: 0 12px; background: var(--white); color: var(--gray-14); }

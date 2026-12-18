@@ -16,7 +16,7 @@ function Row({ title, hint, values, value, onPick }: { title: string; hint: stri
   )
 }
 
-/** The default image and video resolutions, as rows in the logo menu: new nodes and the tool panels start from them. */
+/** The default image and video resolutions, as rows in the settings dialog: new nodes and the tool panels start from them. */
 export function DefaultResolution() {
   const { resolution, videoResolution } = useGenDefaults()
   return (

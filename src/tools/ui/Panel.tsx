@@ -1,32 +1,13 @@
-import { useReactFlow } from '@xyflow/react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { t } from '../../platform/i18n'
 import { IconClose } from '../../ui/icons'
 import { useTool } from '../mode'
 
-const DOCK = 96
-const TOP = 72
-
 export function Panel({ title, className = '', children }: { title: string; className?: string; children: ReactNode }) {
   const close = useTool((s) => s.close)
-  const ref = useRef<HTMLDivElement>(null)
-  const flow = useReactFlow()
-  useEffect(() => {
-    const el = ref.current!
-    const fit = () => {
-      const r = el.getBoundingClientRect()
-      const over = Math.min(r.bottom - (window.innerHeight - DOCK), r.top - TOP)
-      if (over <= 0) return
-      const { x, y, zoom } = flow.getViewport()
-      void flow.setViewport({ x, y: y - over, zoom }, { duration: 200 })
-    }
-    const watch = new ResizeObserver(fit)
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [flow])
   return (
-    <div ref={ref} className={`cr-tp ${className}`}>
+    <div className={`cr-tp ${className}`}>
       <header><b>{title}</b><button title={t('tb.close')} onClick={close}><IconClose size={16} /></button></header>
       {children}
     </div>

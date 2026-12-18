@@ -24,7 +24,7 @@ function status(n: ReelNode | undefined) {
   if (isEdit(n)) return editStatus(n)
   if (n.data.job) return { id: n.id, status: 'running', progress: useReel.getState().progress[n.data.job.id] }
   if (n.data.error) return { id: n.id, status: 'error', error: errorOf(n) }
-  if (n.type === 'text') return { id: n.id, status: 'done', text: n.data.text.slice(0, TEXT_LIMIT) }
+  if (n.type === 'text') return { id: n.id, status: 'done', text: n.data.text.slice(0, TEXT_LIMIT), text_length: n.data.text.length > TEXT_LIMIT ? n.data.text.length : undefined }
   if (n.type === 'script') return { id: n.id, status: n.data.script ? 'done' : 'idle', shots: n.data.script?.shots.length }
   return { id: n.id, status: n.data.outputs.length ? 'done' : 'idle', outputs: n.data.outputs.slice(0, 4) }
 }

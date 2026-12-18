@@ -1,10 +1,7 @@
-import { useRef } from 'react'
-
 import { setAutoLink, useAutoLink, type Hit } from '../autoLink'
 import { t } from '../../platform/i18n'
 import type { ReelNode } from '../../canvas/store'
 import { stroke } from '../../ui/icons'
-import { usePanIntoView } from '../../ui/panIntoView'
 import { GenParams, SeedParam } from './GenParams'
 import '../../styles/generation.css'
 
@@ -23,10 +20,8 @@ export const IconSliders = ({ size = 16 }: { size?: number }) => stroke(size, <>
 
 export function AdvancedSettings({ node }: { node: ReelNode }) {
   const on = useAutoLink((s) => s.on)
-  const ref = useRef<HTMLDivElement>(null)
-  usePanIntoView(ref, true)
   return (
-    <div ref={ref} className="cr-gen-adv">
+    <div className="cr-gen-adv">
       <h4>{t('autolink.advanced')}</h4>
       {node.type === 'image' && <GenParams node={node} />}
       {node.type === 'video' && <SeedParam node={node} />}

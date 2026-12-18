@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 
+import { disposeObject, shared } from '../three/dispose'
 import { cameraPose } from './cameraPose'
 import { isLight, updateLight } from './lighting'
 import { formatOf, loadModel, loadScene } from './loaders'
-import { cameraMarker, disposeObject, emptyMarker, jointDot, makeLabel, selectionRing, updateFrustum } from './markers'
+import { CAMERA_COLOR, cameraMarker, emptyMarker, jointDot, makeLabel, ringAround, selectionRing, updateFrustum } from './markers'
 import type { BoneAdjustments, Camera, Character, Composition, EmptyObject, JointAngles, Prop, Vec3 } from './model'
 import { bodyPreset, DEFAULT_PROP_COLOR } from './presets'
 import { buildProp } from './props'
@@ -11,10 +12,12 @@ import { loadHuman, Rig } from './rig'
 import { seatUnder } from './seating'
 
 const D2R = THREE.MathUtils.DEG2RAD
+/** Above the head of a 1.75 m figure, in the character's own units, so the name grows with the character. */
+const LABEL_HEIGHT = 1.75 + 0.14
 
-interface Entry { id: string; key: string; group: THREE.Group }
+interface Entry { id: string; key: string; group: THREE.Group; ring?: THREE.Mesh }
 interface CharacterEntry extends Entry {
-  rig: Rig | null; label: THREE.Sprite | null; ring: THREE.Mesh; angles: JointAngles; bones?: BoneAdjustments; color: string; posed: boolean
+  rig: Rig | null; label: THREE.Sprite | null; ring: THREE.Mesh; angles: JointAngles; bones?: BoneAdjustments; color: string; posed: boolean; shadow: boolean
   /** The seat top under a sitting character, in its own units. */
   seat?: number
 }
@@ -25,6 +28,7 @@ const place = (o: THREE.Object3D, p: Vec3, r?: Vec3, s?: Vec3, k = 1) => {
   if (r) o.rotation.set(r.x * D2R, r.y * D2R, r.z * D2R)
   if (s) o.scale.set(s.x * k, s.y * k, s.z * k)
 }
+
 
 export class SceneSync {
   readonly characters = new Map<string, CharacterEntry>()
@@ -39,7 +43,7 @@ export class SceneSync {
   private dots: THREE.Mesh[] = []
   private posing: string | null = null
 
-  constructor(private root: THREE.Object3D, private changed: () => void) {}
+  constructor(private root: THREE.Object3D, private changed: () => void, private failed: () => void) {}
 
   apply(c: Composition) {
     this.composition = c
@@ -93,9 +97,12 @@ export class SceneSync {
     const ring = selectionRing(0.45)
     ring.visible = false
     group.add(ring)
-    const entry: CharacterEntry = { id: e.id, key, group, rig: null, label: null, ring, angles: e.jointAngles, bones: e.boneAdjustments, color: e.color, posed: !e.samSkinnedMesh }
+    const entry: CharacterEntry = {
+      id: e.id, key, group, rig: null, label: null, ring, angles: e.jointAngles, bones: e.boneAdjustments, color: e.color, posed: !e.samSkinnedMesh, shadow: e.shadowEnabled,
+    }
     const uploaded = e.modelUrl && !e.samSkinnedMesh ? e.modelUrl : e.samSkinnedMesh?.url
-    const template = uploaded ? loadScene(uploaded, e.samSkinnedMesh?.format ?? (formatOf(e.modelName ?? uploaded) || 'glb')).catch(() => null) : loadHuman(bodyPreset(e.bodyType).model)
+    const format = e.samSkinnedMesh?.format ?? (formatOf(e.modelName ?? uploaded ?? '') || 'glb')
+    const template = uploaded ? loadScene(uploaded, format).catch(() => { this.failed(); return null }) : loadHuman(bodyPreset(e.bodyType).model)
     const loaded = template.then((t) => {
       if (this.characters.get(e.id) !== entry) return
       entry.rig = new Rig(t, uploaded ? { ...bodyPreset('mannequin'), model: '' } : bodyPreset(e.bodyType), !uploaded, entry.posed)
@@ -103,6 +110,7 @@ export class SceneSync {
       this.repose(entry)
       entry.rig.object.userData.entityId = e.id
       group.add(entry.rig.object)
+      this.shade(entry)
       if (this.posing === e.id) this.showJoints(e.id)
       this.changed()
     })
@@ -124,16 +132,21 @@ export class SceneSync {
       entry.seat = seat
       this.repose(entry)
     }
-    entry.group.traverse((o) => { o.castShadow = (o as THREE.Mesh).isMesh && e.shadowEnabled })
+    if (entry.shadow !== e.shadowEnabled) {
+      entry.shadow = e.shadowEnabled
+      this.shade(entry)
+    }
     if (entry.label?.userData.text !== e.label) {
       if (entry.label) disposeObject(entry.label.removeFromParent())
       entry.label = makeLabel(e.label)
-      entry.label.position.y = 2.05
+      entry.label.position.y = LABEL_HEIGHT
       entry.group.add(entry.label)
     }
     entry.label.visible = this.labels
-    const base = entry.label.userData.size as THREE.Vector2
-    entry.label.scale.set(base.x / entry.group.scale.x, base.y / entry.group.scale.y, 1)
+  }
+
+  private shade(entry: CharacterEntry) {
+    entry.group.traverse((o) => { o.castShadow = (o as THREE.Mesh).isMesh && entry.shadow })
   }
 
   setPose(id: string, angles: JointAngles) {
@@ -158,13 +171,19 @@ export class SceneSync {
     group.userData.material = material
     const texture = e.assetId === 'image_board' && e.imageUrl ? this.texture(e.imageUrl) : undefined
     group.add(buildProp(e.assetId, material, texture))
+    const entry = { id: e.id, key, group }
     if (e.modelUrl) {
       void loadModel(e.modelUrl, formatOf(e.modelName ?? e.modelUrl)).then((model) => {
+        if (this.props.get(e.id) !== entry) return disposeObject(model)
         group.add(model)
         this.changed()
-      }, () => group.add(buildProp('mesh_cube', material)))
+      }, () => {
+        if (this.props.get(e.id) !== entry) return
+        group.add(buildProp('mesh_cube', material))
+        this.failed()
+      })
     }
-    return { id: e.id, key, group }
+    return entry
   }
 
   private texture(url: string): THREE.Texture {
@@ -172,6 +191,7 @@ export class SceneSync {
     if (!t) {
       t = new THREE.TextureLoader().load(url, () => this.changed())
       t.colorSpace = THREE.SRGBColorSpace
+      shared.add(t)
       this.textures.set(url, t)
     }
     return t
@@ -194,10 +214,12 @@ export class SceneSync {
     const group = new THREE.Group()
     const camera = new THREE.PerspectiveCamera(e.fov, this.aspect, 0.05, 2000)
     const marker = cameraMarker()
-    const label = makeLabel(e.label, 0.012, true)
-    label.position.y = 0.2
+    // the original's camera name: small, pale blue on a dark backing, just over the camera
+    const label = makeLabel(e.label, 0.14, '#aaddff')
+    label.position.y = 0.48
     marker.add(label)
     label.layers.set(1)
+    label.visible = this.labels
     group.add(camera, marker)
     return { id: e.id, key, group, camera, marker, label }
   }
@@ -220,15 +242,19 @@ export class SceneSync {
 
   setSelected(ids: string[]) {
     for (const [id, entry] of this.characters) entry.ring.visible = ids.includes(id)
+    for (const [id, entry] of [...this.props, ...this.empties]) {
+      if (ids.includes(id)) entry.ring = ringAround(entry.group, entry.ring)
+      else if (entry.ring) entry.ring.visible = false
+    }
     for (const [id, entry] of this.cameras) {
       const m = (entry.marker.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial
-      m.color.set(ids.includes(id) ? '#5ddcff' : '#9ec5ff')
+      m.color.set(ids.includes(id) ? '#5ddcff' : CAMERA_COLOR)
     }
   }
 
   setLabels(on: boolean) {
     this.labels = on
-    for (const entry of this.characters.values()) if (entry.label) entry.label.visible = on
+    for (const entry of [...this.characters.values(), ...this.cameras.values()]) if (entry.label) entry.label.visible = on
   }
 
   showJoints(id: string | null) {

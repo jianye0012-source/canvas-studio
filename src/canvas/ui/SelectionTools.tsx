@@ -8,8 +8,9 @@ import { attempt } from '../../ui/Toast'
 import { downloadable, downloadAll, generateFrom, savable } from '../selectionOps'
 import type { ReelNode } from '../store'
 import { Drop } from './BoardTools'
-import { IconArrange, IconLayoutColumn, IconLayoutGrid, IconLayoutRow } from './groupIcons'
+import { IconArrange, IconBoard, IconLayoutColumn, IconLayoutGrid, IconLayoutRow } from './groupIcons'
 import { mergeSelected, saveSelection } from './MenuExtras'
+import { boardable, boardSelection } from '../groupOps'
 import { IconChevron, IconCopy, IconDownload, IconPlus, KIND_ICONS } from '../../ui/icons'
 
 const ARRANGE_ICONS: Record<Arrange, ReactNode> = { grid: <IconLayoutGrid />, horizontal: <IconLayoutRow />, vertical: <IconLayoutColumn /> }
@@ -36,6 +37,9 @@ export function SelectionTools({ nodes }: { nodes: ReelNode[] }) {
       )}
       <button className="cr-nt-btn" title={t('selection.copyHint')} onClick={() => duplicate()}><IconCopy />{t('selection.copy')}</button>
       {loose.length > 1 && <button className="cr-nt-btn" onClick={groupSelection}><KIND_ICONS.group size={16} />{t('context.group')}</button>}
+      {loose.length > 1 && !groups && (
+        <button className="cr-nt-btn" disabled={!boardable(nodes)} title={t('groupOps.boardTip')} onClick={() => boardSelection()}><IconBoard size={16} />{t('groupOps.board')}</button>
+      )}
       {groups > 1 && <button className="cr-nt-btn" title={t('groupOps.mergeTip')} onClick={mergeSelected}><KIND_ICONS.group size={16} />{t('groupOps.merge')}</button>}
       {savable(nodes).length > 0 && <button className="cr-nt-btn" onClick={() => attempt(saveSelection(nodes))}>{t('selectionOps.save')}</button>}
       {files > 0 && (

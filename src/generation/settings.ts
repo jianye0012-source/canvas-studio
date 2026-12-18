@@ -41,7 +41,6 @@ export interface VideoSettings extends Framed {
   /** The draft video node this one is the final cut of. */
   finalOf?: string
   /** First and last frame mode: the second picture is the first frame. */
-  swapFrames?: boolean
   /** How firmly a connected motion control (depth or pose video) steers the video, 0.1 to 1. */
   controlStrength?: number
   /** A long-video take of one continuous shot longer than a single run: made in one pass with context windows, up to 30 s. */
@@ -128,7 +127,7 @@ const SPEECH = ['voice', 'voiceRef', 'speed', 'emotion', 'intensity', 'pitch', '
 export const SETTING_KEYS: { [K in Kind]: readonly (keyof SettingsOf[K])[] } = {
   text: [],
   image: [...FRAMED, 'background', 'direction', 'seed', 'steps', 'size', 'loras'],
-  video: [...FRAMED, 'duration', 'mode', 'cameras', 'effect', 'attachment', 'direction', 'seed', 'shots', 'keyframes', 'loras', 'swapFrames'],
+  video: [...FRAMED, 'duration', 'mode', 'cameras', 'effect', 'attachment', 'direction', 'seed', 'shots', 'keyframes', 'loras'],
   audio: [...SPEECH, 'duration', 'lyrics'],
   script: ['ratio', 'preset'],
   group: ['ratio'],

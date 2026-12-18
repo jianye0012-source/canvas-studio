@@ -180,19 +180,10 @@ export type LibraryMotion = 'walk' | 'run' | 'wave'
 
 export interface MotionClip {
   id: string
-  motion: LibraryMotion | 'mocap'
-  source?: string
+  motion: LibraryMotion
   start: number
   end: number
   speed?: number
-  reverse?: boolean
-  sourceIn?: number
-  sourceOut?: number
-  offset?: number
-  layer?: number
-  loop?: boolean
-  completion?: 'hold' | 'reset'
-  locked?: boolean
 }
 
 export interface CharacterTrack extends TrackBase {
@@ -254,6 +245,7 @@ export const CHARACTER_COLORS = ['#4F8EF7', '#F75353', '#34C759', '#FF9F0A', '#A
 export const ASPECTS: (number | null)[] = [null, 21 / 9, 16 / 9, 4 / 3, 1, 3 / 4, 9 / 16]
 
 export const vec = (x = 0, y = 0, z = 0): Vec3 => ({ x, y, z })
+export const mainCamera = (c: Pick<Composition, 'cameras'>): Camera | undefined => c.cameras.find((e) => e.id === MAIN_CAMERA_ID) ?? c.cameras[0]
 export const newId = () => shortId().slice(0, 8)
 
 export const DEFAULT_JOINT_ANGLES: JointAngles = {
@@ -309,6 +301,13 @@ function normalizeAngles(a: Partial<Record<Joint, Record<string, number>>> | und
   return out
 }
 
+/** As the original, the scene keeps one camera track, on the main camera: the active track, else the main camera's, else the first. */
+function oneCameraTrack(cameras: Camera[], tl: SceneTimeline): SceneTimeline {
+  const main = mainCamera({ cameras })!
+  const track = tl.cameraTracks.find((tr) => tr.id === tl.activeCameraTrackId) ?? tl.cameraTracks.find((tr) => tr.targetId === main.id) ?? tl.cameraTracks[0]
+  return track ? { ...tl, cameraTracks: [{ ...track, targetId: main.id }], activeCameraTrackId: track.id } : { ...tl, activeCameraTrackId: null }
+}
+
 export function normalizeComposition(raw: Partial<Composition> | undefined, cameraLabel: string): Composition {
   const base = newComposition(cameraLabel)
   if (!raw) return base
@@ -335,7 +334,7 @@ export function normalizeComposition(raw: Partial<Composition> | undefined, came
     cameras,
     emptyObjects: (raw.emptyObjects ?? []).map((e) => ({ ...e, position: asVec(e.position, 0) })),
     characterGroups: raw.characterGroups ?? [],
-    animation: { ...emptyTimeline(), ...raw.animation },
+    animation: oneCameraTrack(cameras, { ...emptyTimeline(), ...raw.animation }),
     environment: { ...env, sceneTranslation: asVec(env.sceneTranslation, 0), sceneRotation: asVec(env.sceneRotation, 0) },
     aspectRatio: raw.aspectRatio ?? null,
   }

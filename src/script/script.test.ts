@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { findAsset } from './entityRefs'
 import { t } from '../platform/i18n'
-import { blankShot, boundShot, clampDuration, isChinese, parseScript, scriptFrom, signature, spokenLines, SHOT_MAX, SHOT_MIN } from './script'
+import { blankShot, boundShot, clampDuration, isChinese, parseScript, scriptFrom, signature, scriptError, spokenLines, SHOT_MAX, SHOT_MIN } from './script'
 
 const raw = (shot: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ title: 'T', shots: [shot], ...extra })
 
@@ -53,7 +53,7 @@ describe('scriptFrom', () => {
 
   it('builds dialogue from dialogue lines when missing', () => {
     const s = scriptFrom(raw({ plot: 'a', dialogue_lines: [{ text: 'Hi', character_ref: 'c1' }] }, { characters: [{ id: 'c1', name: 'Ann' }] }))
-    expect(s.shots[0].dialogue).toBe('Ann：Hi')
+    expect(s.shots[0].dialogue).toBe('Ann: Hi')
   })
 
   it('marks shots with an image prompt as composed', () => {
@@ -66,6 +66,19 @@ describe('parseScript', () => {
   it('extracts the JSON object from surrounding text and keeps only cited assets', () => {
     const text = `Here:\n${JSON.stringify(raw({ plot: 'a', characters: ['c1'] }, { characters: [{ id: 'c1', name: 'Ann' }, { id: 'c2', name: 'Bob' }] }))}\nDone`
     expect(parseScript(text).characters.map((c) => c.id)).toEqual(['c1'])
+  })
+
+  it('points a cut-off reply to the episodes route', () => {
+    const text = JSON.stringify(raw({ plot: 'a' }, { characters: [{ id: 'c1', name: 'Ann' }] }))
+    expect(() => parseScript(text.slice(0, -20))).toThrow(t('script.tooLong'))
+    expect(() => parseScript('{"shots": [}')).toThrow(SyntaxError)
+  })
+})
+
+describe('scriptError', () => {
+  it('rewords an output token limit error', () => {
+    expect(scriptError(new Error("Claude Code: API Error: Claude's response exceeded the 32000 output token maximum."))).toBe(t('script.tooLong'))
+    expect(scriptError(new Error('boom'))).toBe('boom')
   })
 })
 
@@ -100,6 +113,11 @@ describe('spokenLines', () => {
 
   it('handles Chinese colons and parentheticals', () => {
     expect(spokenLines('小雨（低声）：别走')).toEqual([{ speaker: '小雨', text: '别走' }])
+  })
+
+  it('keeps a character sheet name joined by a middle dot', () => {
+    expect(spokenLines('老邮差 · 头像：信到了。小雨：谢谢')).toEqual([{ speaker: '老邮差 · 头像', text: '信到了。' }, { speaker: '小雨', text: '谢谢' }])
+    expect(spokenLines('Old Postman · Full body: Mail.')).toEqual([{ speaker: 'Old Postman · Full body', text: 'Mail.' }])
   })
 
   it('keeps unlabelled text with an empty speaker', () => {

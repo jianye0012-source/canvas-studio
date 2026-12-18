@@ -1,8 +1,9 @@
 import { cameraMove, type CameraMove } from '../cameraMoves'
-import { MAIN_CAMERA_ID, MAIN_CAMERA_TRACK_ID, MAX_DURATION, newId, type CameraKey, type CameraTrack, type Character, type Composition, type TransformKey } from '../model'
+import { t } from '../../platform/i18n'
+import { MAIN_CAMERA_TRACK_ID, MAX_DURATION, mainCamera, newId, type CameraKey, type CameraTrack, type Character, type Composition, type TransformKey } from '../model'
 import { shapePoints, type PathShape } from '../paths'
 import { applyMotion } from '../posecode'
-import { sampleComposition, upsertKey } from '../timeline'
+import { newCameraTrack, sampleComposition, upsertKey } from '../timeline'
 import { facingRotation, mainCameraPos, placeCamera, poseAngles, r3, rv, stageToWorld, type Scope } from './placement'
 import type { CameraKeyCmd, CharacterKey, Command } from './validate'
 
@@ -64,16 +65,12 @@ function keyframed(scope: Scope, cmd: Command, i: number) {
   tl.characterTracks = existing ? tl.characterTracks.map((tr) => (tr.id === existing.id ? track : tr)) : [...tl.characterTracks, track]
 }
 
-function activeTrack(c: Composition): CameraTrack {
-  const tl = c.animation
-  const main = c.cameras.find((cam) => cam.id === MAIN_CAMERA_ID) ?? c.cameras[0]
-  let track = tl.cameraTracks.find((tr) => tr.id === tl.activeCameraTrackId) ?? tl.cameraTracks[0]
-  if (!track) {
-    const taken = tl.cameraTracks.some((tr) => tr.id === MAIN_CAMERA_TRACK_ID)
-    track = { id: taken ? newId() : MAIN_CAMERA_TRACK_ID, name: 'agent-camera', targetId: main.id, keyframes: [], interpolation: 'linear' }
-    tl.cameraTracks.push(track)
-  }
-  track.targetId = main.id
+/** As the original: the scene's one camera track (the active one, else the first) moves onto the main camera; with none a new one is made. */
+function cameraTrack(c: Composition): CameraTrack {
+  const [tl, main] = [c.animation, mainCamera(c)!.id]
+  const track = tl.cameraTracks.find((tr) => tr.id === tl.activeCameraTrackId) ?? tl.cameraTracks[0] ?? newCameraTrack(main, t('d3t.mainCamera'), MAIN_CAMERA_TRACK_ID)
+  track.targetId = main
+  tl.cameraTracks = [track]
   tl.activeCameraTrackId = track.id
   return track
 }
@@ -82,7 +79,7 @@ export function animateCamera(scope: Scope, cmd: Command, i: number) {
   const c = scope.c
   const camId = scope.resolve(cmd.ref!, i, 'camera').id
   const cam = c.cameras.find((e) => e.id === camId)!
-  const track = activeTrack(c)
+  const track = cameraTrack(c)
   let keys: CameraKey[] = cmd.keyframes?.length ? [] : [...track.keyframes]
   let interpolation = track.interpolation
   const poseAt = (time: number) => {
@@ -108,7 +105,7 @@ export function animateCamera(scope: Scope, cmd: Command, i: number) {
     }
     const anchor = followId ? head(m.from_sec) : undefined
     if (anchor) start.lookAt = anchor
-    const move = cameraMove(MOVE_IDS[m.preset], start, m.from_sec, m.to_sec - m.from_sec, () => ({ position: start.lookAt, yaw: 0 }))
+    const move = cameraMove(MOVE_IDS[m.preset], start, m.from_sec, m.to_sec - m.from_sec)
     for (const k of move.keyframes) {
       if (!anchor) keys = upsertKey(keys, k)
       else {
@@ -118,6 +115,10 @@ export function animateCamera(scope: Scope, cmd: Command, i: number) {
     }
     interpolation = move.interpolation
   }
-  track.keyframes = keys
-  track.interpolation = interpolation
+  const segments = track.speedCurveSegments?.filter((s) => s.propertyKey !== 'position')
+  c.animation.motionPaths = c.animation.motionPaths.filter((p) => p.id !== track.motionPathId)
+  Object.assign(track, {
+    keyframes: keys, interpolation, speedCurveSegments: segments?.length ? segments : undefined,
+    motionPathId: undefined, motionPathStart: undefined, motionPathEnd: undefined, motionPathOffset: undefined, motionPath: undefined,
+  })
 }

@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 
 import { t } from '../../platform/i18n'
-import { modelOf } from '../models'
+import { durationsOf } from '../models'
 import { SHOT_MIN, SHOT_STEP, SHOTS_MAX, shotsProblem, shotsTotal, type Shot } from '../shots'
 import { kindNode, useReel, type NodeOf } from '../../canvas/store'
 import { IconChevron, IconTrash, stroke } from '../../ui/icons'
@@ -41,7 +41,7 @@ export function ShotsChip({ node }: { node: NodeOf<'video'> }) {
   const [draft, setDraft] = useState<Shot[] | null>(null)
   const saved = node.data.settings.shots ?? []
   const shots = saved.length ? saved : draft ?? []
-  const max = modelOf(node.data.model)?.durations?.[1] ?? 15
+  const max = durationsOf(node.data.model)[1]
   const total = shotsTotal(shots)
   const problem = saved.length ? shotsProblem(saved, max) : null
   const save = (next: Shot[] | undefined) => {

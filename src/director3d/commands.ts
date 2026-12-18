@@ -2,7 +2,7 @@ import { focusOn } from '../canvas/focus'
 import { upstream } from '../canvas/store'
 import { t } from '../platform/i18n'
 import { addPropHere, commit, patchEntity, spotAt, viewToCamera } from './edit'
-import { clearOfAll } from './ops'
+import { clearOfLights } from './ops'
 import { shotSize } from './engine'
 import { focalToFov } from './lens'
 import { isLight, LIGHT_ASSETS, LIGHT_DEFAULTS } from './lighting'
@@ -23,7 +23,7 @@ export function addLight(kind: LightKind, patch: Partial<Prop> = {}): string {
   const off = LIGHT_DEFAULTS[kind].position!
   // lights are kept apart by where they hang, so a new one is not put inside the last one
   const hung = { ...scene(), props: scene().props.map((p) => (isLight(p.assetId) ? { ...p, position: { ...p.position, x: p.position.x - off.x, z: p.position.z - off.z } } : p)) }
-  const at = clearOfAll(hung, spotAt(), true)
+  const at = clearOfLights(hung, spotAt())
   addPropHere(kind, { ...LIGHT_DEFAULTS[kind], position: { x: at.x + off.x, y: off.y, z: at.z + off.z }, ...patch })
   return useDirector.getState().selected[0]
 }

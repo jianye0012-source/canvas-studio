@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g
+const INLINE = /(\*\*[^*]+\*\*|\*[^*\s](?:[^*]*[^*\s])?\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g
 
 /** Turns plain text runs into something richer (node chips in agent replies); returns the text itself when it has nothing to change. */
 export type Plain = (text: string) => ReactNode
@@ -10,6 +10,7 @@ const same: Plain = (s) => s
 function inline(text: string, plain: Plain = same): ReactNode[] {
   return text.split(INLINE).map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={i}>{plain(part.slice(2, -2))}</strong>
+    if (/^\*[^*\s]/.test(part) && part.endsWith('*') && part.length > 2) return <em key={i}>{plain(part.slice(1, -1))}</em>
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       const rich = plain(part.slice(1, -1))
       return typeof rich === 'string' ? <code key={i}>{rich}</code> : <span key={i}>{rich}</span>
@@ -43,6 +44,13 @@ export function Markdown({ text, rich }: { text: string; rich?: Plain }) {
           <tbody>{rows.map((r, j) => <tr key={j}>{r.map((c, k) => (j ? <td key={k}>{inline(c, rich)}</td> : <th key={k}>{inline(c, rich)}</th>))}</tr>)}</tbody>
         </table>,
       )
+      continue
+    }
+    if (/^\s*>/.test(line)) {
+      const quoted: string[] = []
+      for (; i < lines.length && /^\s*>/.test(lines[i]); i++) quoted.push(lines[i].replace(/^\s*>\s?/, ''))
+      i--
+      out.push(<blockquote key={i}>{quoted.filter((q) => q.trim()).map((q, j) => <p key={j}>{inline(q, rich)}</p>)}</blockquote>)
       continue
     }
     const list = /^\s*(?:[-*]|\d+\.)\s+/.exec(line)

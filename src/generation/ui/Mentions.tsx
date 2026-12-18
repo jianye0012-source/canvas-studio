@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { sizeOf } from '../../canvas/mediaSize'
 import { previewUrl } from '../../canvas/thumbs'
@@ -17,7 +17,7 @@ type Kind = typeof KINDS[number]
 
 export interface Candidate { node: ReelNode; kind: Kind; linked: boolean; block: 'limit' | 'unsupported' | null }
 
-export function mentionCandidates(target: ReelNode, nodes: ReelNode[], query: string): Candidate[] {
+function mentionCandidates(target: ReelNode, nodes: ReelNode[], query: string): Candidate[] {
   const ups = new Set(upstream(target.id).map((n) => n.id))
   const q = query.trim().toLowerCase()
   const all = nodes
@@ -30,7 +30,7 @@ export function mentionCandidates(target: ReelNode, nodes: ReelNode[], query: st
   return [...all.filter((c) => c.linked), ...KINDS.flatMap((k) => all.filter((c) => !c.linked && c.kind === k))]
 }
 
-export const selectable = (list: Candidate[]) => list.filter((c) => !c.block)
+const selectable = (list: Candidate[]) => list.filter((c) => !c.block)
 
 const THUMB_PX = 64
 
@@ -68,15 +68,37 @@ function Row({ c, active, onPick }: { c: Candidate; active: boolean; onPick: (n:
   )
 }
 
-export function MentionMenu({ anchor, list, active, onPick, onClose }: { anchor: HTMLElement | null; list: Candidate[]; active: number; onPick: (n: ReelNode) => void; onClose: () => void }) {
+export function MentionMenu({ anchor, target, onPick, onClose }: { anchor: HTMLElement | null; target: ReelNode; onPick: (n: ReelNode) => void; onClose: () => void }) {
   useReel((s) => s.edges)
+  const nodes = useReel((s) => s.nodes)
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(-1)
   const [more, setMore] = useState(false)
+  const search = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const id = setTimeout(() => search.current?.focus({ preventScroll: true }))
+    return () => clearTimeout(id)
+  }, [])
+  const list = mentionCandidates(target, nodes, query)
+  const picks = selectable(list)
   const linked = list.filter((c) => c.linked)
-  const shownLinked = more ? linked : linked.slice(0, LINKED_SHOWN)
-  const activeId = selectable(list)[active]?.node.id
+  const shownLinked = more || query ? linked : linked.slice(0, LINKED_SHOWN)
+  const activeId = picks[active]?.node.id
   const row = (c: Candidate) => <Row key={c.node.id} c={c} active={c.node.id === activeId} onPick={onPick} />
+  const key = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActive(e.key === 'ArrowDown' ? Math.min(active + 1, picks.length - 1) : Math.max(-1, active - 1))
+    } else if (e.key === 'Enter' && picks[active]) {
+      e.preventDefault()
+      onPick(picks[active].node)
+    }
+    if (e.key !== 'Escape') e.stopPropagation()
+  }
   return (
     <Popover anchor={anchor} open onClose={onClose} className="cr-zoom-menu cr-mention">
+      <input ref={search} className="cr-add-search" placeholder={t('add.search')} value={query} onChange={(e) => { setQuery(e.target.value); setActive(-1) }} onKeyDown={key} />
       {list.length === 0 && <div className="cr-mention-empty">{t('parity.mention.empty')}</div>}
       {linked.length > 0 && <h5>{t('parity.mention.linked')}</h5>}
       {shownLinked.map(row)}

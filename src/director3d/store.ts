@@ -2,6 +2,7 @@ import { create } from 'zustand'
 
 import type { DirectorEngine, TransformMode } from './engine'
 import { findEntity, type Composition, type EntityRef } from './model'
+import { useTimeline } from './timelineState'
 
 const HISTORY = 50
 
@@ -28,6 +29,8 @@ interface DirectorState {
   toastAction: { label: string; run: () => void } | null
   /** Progress of a render to the canvas (0 to 1) while one runs; a second one waits for it. */
   rendering: number | null
+  /** A shot is being rendered and uploaded; the editor stays open until it lands. */
+  uploading: boolean
   engine: DirectorEngine | null
   open: (nodeId: string, composition: Composition) => void
   close: () => void
@@ -35,10 +38,20 @@ interface DirectorState {
   undo: () => void
   redo: () => void
   select: (ids: string[]) => void
+  /** An empty object only moves, so it keeps the move tool while it leads the selection. */
+  setMode: (mode: TransformMode) => void
   notify: (text: string, action?: { label: string; run: () => void }) => void
 }
 
 let toastTimer = 0
+
+/** The object the panel shows when several are selected: the last one picked, as in the original. */
+export const leadOf = (ids: string[]) => ids[ids.length - 1]
+
+const emptyFirst = (c: Composition | null, ids: string[]) => !!c && c.emptyObjects.some((e) => e.id === leadOf(ids))
+
+const onCamera = (c: Composition, s: DirectorState) =>
+  c.cameras.some((e) => e.id === s.activeCamera) ? {} : { activeCamera: c.cameras[0]?.id ?? null, view: c.cameras.length ? s.view : ('director' as const) }
 
 export const useDirector = create<DirectorState>((set, get) => ({
   nodeId: null,
@@ -58,25 +71,30 @@ export const useDirector = create<DirectorState>((set, get) => ({
   toast: '',
   toastAction: null,
   rendering: null,
+  uploading: false,
   engine: null,
   open: (nodeId, composition) => set({ nodeId, composition, past: [], future: [], dragging: false, selected: [], view: 'director', activeCamera: composition.cameras[0]?.id ?? null, tab: 'attrs' }),
   close: () => set({ nodeId: null, composition: null, past: [], future: [], selected: [], engine: null }),
   commit: (next, transient = false) => {
     const { composition, dragging, past } = get()
     if (!composition || next === composition) return
-    set({ composition: next, past: dragging ? past : [...past, composition].slice(-HISTORY), future: [], dragging: transient })
+    set({ composition: next, past: dragging ? past : [...past, composition].slice(-HISTORY), future: [], dragging: transient, ...onCamera(next, get()) })
   },
   undo: () => {
     const { past, composition, future } = get()
     if (!past.length || !composition) return
-    set({ composition: past[past.length - 1], past: past.slice(0, -1), future: [composition, ...future], dragging: false })
+    set({ composition: past[past.length - 1], past: past.slice(0, -1), future: [composition, ...future], dragging: false, ...onCamera(past[past.length - 1], get()) })
   },
   redo: () => {
     const { past, composition, future } = get()
     if (!future.length || !composition) return
-    set({ composition: future[0], past: [...past, composition], future: future.slice(1), dragging: false })
+    set({ composition: future[0], past: [...past, composition], future: future.slice(1), dragging: false, ...onCamera(future[0], get()) })
   },
-  select: (selected) => set({ selected, tab: 'attrs' }),
+  select: (selected) => {
+    useTimeline.getState().set({ picked: null })
+    set({ selected, tab: 'attrs', ...(emptyFirst(get().composition, selected) && { mode: 'translate' as const }) })
+  },
+  setMode: (mode) => set({ mode: emptyFirst(get().composition, get().selected) ? 'translate' : mode }),
   notify: (toast, action) => {
     clearTimeout(toastTimer)
     set({ toast, toastAction: action ?? null })
@@ -90,3 +108,15 @@ export function selectedRefs(): EntityRef[] {
 }
 
 export const scene = () => useDirector.getState().composition!
+
+/** The original selects the camera it looks through, and lets go of a selected camera on the way back to the director's view. */
+export function switchView(kind: ViewKind) {
+  const { composition, selected, activeCamera, select } = useDirector.getState()
+  const cameras = composition?.cameras ?? []
+  const lead = cameras.find((c) => c.id === leadOf(selected))?.id
+  const pick = lead ?? (cameras.some((c) => c.id === activeCamera) ? activeCamera : cameras[0]?.id)
+  if (kind === 'camera' && !pick) return
+  if (kind === 'camera') select([pick!])
+  else if (lead) select([])
+  useDirector.setState({ view: kind, activeCamera: pick ?? null })
+}

@@ -8,6 +8,8 @@ import { AREA_PROMPT, H3_PROMPT, WHOLE_PROMPT } from '../tools/video/clipEdit/pr
 import { FIRST_FRAME_PROMPT } from '../tools/video/firstFrame/op'
 import { MODIFY_PROMPT } from '../tools/video/subjectVace'
 import { RESHOOT_PROMPT } from '../tools/video/videoEdit'
+import { COMPOSE_GUIDE } from '../script/compose'
+import { SHEETS, STORYBOARD_GUIDE } from '../script/script'
 
 /** A fixed prompt a tool sends, as listed in the Custom workflows dialog. `tool` is the route id of the row it shows under. */
 export interface PromptEntry { id: string; tool: string; label: string; builtin: string }
@@ -45,5 +47,8 @@ export function toolPromptList(): PromptEntry[] {
     one('reshoot', RESHOOT_PROMPT, t('toolPrompt.reshootNote')),
     ...scenes,
     ...VIEW_IDS.map((v) => one(`views.${v}`, VIEW_PROMPTS[v], t(`subj.viewName.${v}`), 'subjectViews')),
+    one('script.storyboard', STORYBOARD_GUIDE, t('toolPrompt.storyboard'), 'script'),
+    one('script.compose', COMPOSE_GUIDE, t('toolPrompt.compose'), 'script'),
+    ...(['character', 'scene', 'prop'] as const).map((k) => one(`script.sheet.${k}`, SHEETS[k], t(`toolPrompt.sheet.${k}`), 'script')),
   ]
 }

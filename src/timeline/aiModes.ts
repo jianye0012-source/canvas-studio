@@ -2,6 +2,7 @@ import { t } from '../platform/i18n'
 import { defaultVideoResolution } from '../generation/defaults'
 import { cappedSize, largestOf, ratioSize } from './outSize'
 import { currentOutput, upstream, type EditNode, type ReelNode } from '../canvas/store'
+import { AUTO_RATIO } from '../generation/models'
 
 export type AiMode = 'free' | 'trailer' | 'cutdown' | 'interview' | 'musicCut' | 'voiceover'
 export interface AiEditParams { mode: AiMode; ratio: string; duration: number; resolution: string; fit?: 'cover' | 'contain' }
@@ -18,10 +19,10 @@ export const AI_MODES: { id: AiMode; skill: string | null; slots: Slot[] }[] = [
   { id: 'voiceover', skill: 'builtin:explainer-video', slots: [{ key: 'script', kind: 'text', min: 1, max: 10 }, { key: 'narration', kind: 'audio', min: 0, max: 1 }] },
 ]
 
-export const AI_RATIOS = ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4']
+export const AI_RATIOS = [AUTO_RATIO, '21:9', '16:9', '9:16', '1:1', '4:3', '3:4']
 export const AI_RESOLUTIONS = ['480P', '720P', '1080P']
 export const MAX_DURATION = 300
-const DEFAULTS: Omit<AiEditParams, 'resolution'> = { mode: 'free', ratio: '16:9', duration: 30 }
+const DEFAULTS: Omit<AiEditParams, 'resolution'> = { mode: 'free', ratio: AUTO_RATIO, duration: 30 }
 export const PRESET_PARAMS: Partial<Record<AiMode, Partial<AiEditParams>>> = { trailer: { duration: 30 }, cutdown: { duration: 15 }, interview: { duration: 0 } }
 const STALE_MS = 3600_000
 
@@ -35,7 +36,10 @@ export const cutSize = (p: AiEditParams, sources: [number, number][]): [number, 
   return largest && (ratioSize(p.ratio, largest, parseInt(p.resolution)) ?? cappedSize(largest, parseInt(p.resolution)))
 }
 
-export const summary = (p: AiEditParams, size: [number, number] | null = null) => [p.ratio, size ? size.join('×') : p.resolution, p.duration ? `${p.duration}s` : t('aiEdit.auto')].join(' · ')
+export const ratioLabel = (ratio: string) => (ratio === AUTO_RATIO ? t('gen.ratioAuto') : ratio)
+
+export const summary = (p: AiEditParams, size: [number, number] | null = null) =>
+  [ratioLabel(p.ratio), size ? size.join('×') : p.resolution, p.duration ? `${p.duration}s` : t('aiEdit.auto')].join(' · ')
 
 const ready = (n: ReelNode) => (n.type === 'text' ? !!n.data.text.trim() : !!currentOutput(n))
 

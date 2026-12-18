@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 
 import { t } from '../../platform/i18n'
-import { LIMITS, MAX_BYTES, MAX_FILES, parseSkill, PRIMARY, type SkillFile } from '../skills'
+import { MAX_BYTES, MAX_FILES, parseSkill, PRIMARY, type SkillFile } from '../skills'
 import { ask } from '../../ui/ask'
 import { IconChevron, IconExpand, IconEye, IconUpload, stroke } from '../../ui/icons'
 import { diffStat, SkillDiff } from './SkillDiff'
@@ -143,7 +143,6 @@ export function SkillFilesField({ label, files, onChange, onMeta, context, onlin
     await merge(read.map((f) => stripMeta(f, onMeta)))
   }
 
-  const over = !!current && current.content.length > LIMITS.content
   const diffing = mode === 'diff' && !!online
   const deleted = diffing ? new Set(Object.keys(online).filter((p) => !files.some((f) => f.path === p))) : undefined
   const stats = diffing ? changes(online, files, deleted!) : undefined
@@ -208,7 +207,7 @@ export function SkillFilesField({ label, files, onChange, onMeta, context, onlin
                 />
               </Suspense>
             )}
-          {(focused || over) && <span className={`cr-skill-count${over ? ' is-over' : ''}`}>{current.content.length}/{LIMITS.content}</span>}
+          {focused && <span className="cr-skill-count">{current.content.length}</span>}
         </div>
       ) : <div className="cr-skill-hint">{t('skills.selectFile')}</div>}
     </div>

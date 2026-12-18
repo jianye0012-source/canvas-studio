@@ -4,7 +4,7 @@ import { t } from '../platform/i18n'
 import { Options, OptionSlider } from '../generation/ui/Options'
 import { IconAudio, IconChevron, IconFilm, IconFrame, IconMic, IconScissors, IconScript } from '../ui/icons'
 import { Popover } from '../ui/Popover'
-import { AI_MODES, AI_RATIOS, AI_RESOLUTIONS, cutSize, MAX_DURATION, summary, type AiEditParams, type AiMode } from './aiModes'
+import { AI_MODES, AI_RATIOS, AI_RESOLUTIONS, cutSize, MAX_DURATION, ratioLabel, summary, type AiEditParams, type AiMode } from './aiModes'
 import { currentOutput, upstream, type ReelNode } from '../canvas/store'
 import { mediaInfo } from '../platform/mediaInfo'
 
@@ -58,7 +58,7 @@ export function AiParamsPicker({ node, params, disabled, onChange }: { node: Ree
         <IconFrame />{summary(params, size)}<IconChevron />
       </button>
       <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-settings">
-        <Options title={t('aiEdit.ratio')} values={AI_RATIOS} value={params.ratio} label={(v) => v} onPick={(ratio) => onChange({ ratio })} grid />
+        <Options title={t('aiEdit.ratio')} values={AI_RATIOS} value={params.ratio} label={ratioLabel} onPick={(ratio) => onChange({ ratio })} grid />
         <OptionSlider title={t('aiEdit.length')} min={0} max={MAX_DURATION} step={1} value={params.duration} unit="s" onChange={(duration) => onChange({ duration })} />
         <Options title={t('aiEdit.resolution')} values={AI_RESOLUTIONS} value={params.resolution} label={(v) => v} onPick={(resolution) => onChange({ resolution })} />
         <Options title={t('aiEdit.fit')} values={['cover', 'contain'] as const} value={params.fit ?? 'cover'} label={(v) => t(`aiEdit.fit.${v}`)} onPick={(fit) => onChange({ fit })} />

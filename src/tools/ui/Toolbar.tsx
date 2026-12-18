@@ -8,6 +8,7 @@ import { download } from '../../platform/download'
 import { t } from '../../platform/i18n'
 import { imageDims, videoDims } from '../../platform/media'
 import { IconDownload, IconExpand } from '../../ui/icons'
+import { playback } from '../../nodes/VideoPlayer'
 import { Lightbox } from '../../ui/Lightbox'
 import { useTool } from '../mode'
 import { opOutput } from '../ops'
@@ -83,7 +84,15 @@ export function Toolbar({ node, src }: { node: ReelNode; src: string }) {
           : <Btn key={`${s.slot}${e.order}`} icon={item.icon} label={item.label} title={item.title} disabled={item.disabled} onClick={item.act} />))
       })}
       <IconBtn icon={<IconDownload />} title={t('tools.download')} onClick={() => download(src)} />
-      {kind !== 'audio' && <IconBtn icon={<IconExpand />} title={t('tools.fullscreen')} onClick={() => show(<Lightbox src={src} kind={kind} onClose={() => show(null)} />)} />}
+      {kind !== 'audio' && <IconBtn icon={<IconExpand />} title={t('tools.fullscreen')} onClick={() => {
+        const card = document.querySelector<HTMLVideoElement>(`.react-flow__node[data-id="${node.id}"] video`)
+        card?.pause()
+        const resume = (time: number) => {
+          playback.set(node.id, { ...playback.get(node.id), time })
+          if (card) card.currentTime = time
+        }
+        show(<Lightbox src={src} kind={kind} list={node.data.outputs} startAt={card?.currentTime ?? playback.get(node.id)?.time} onTime={resume} onClose={() => show(null)} />)
+      }} />}
       <IconBtn icon={<IconCustomize />} title={t('tbc.title')} onClick={() => show(<CustomizeBar kind={kind} onClose={() => show(null)} />)} />
       {overlay}
     </>

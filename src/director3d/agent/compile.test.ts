@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MAIN_CAMERA_ID, MAIN_CAMERA_TRACK_ID, newComposition, type Composition } from '../model'
+import { attachPath } from '../pathBind'
+import { sampleComposition } from '../timeline'
 import { compile, type Media } from './compile'
 import { DirectorError, validate } from './validate'
 
@@ -181,6 +183,37 @@ describe('compile: animation', () => {
     const tl = out.composition.animation
     expect(tl.activeCameraTrackId).toBe(MAIN_CAMERA_TRACK_ID)
     expect(tl.cameraTracks).toMatchSnapshot()
+  })
+
+  it('puts the moves of a named camera on the main camera track, as the original', () => {
+    const out = run([
+      ...CAST,
+      { op: 'set_duration', seconds: 6 },
+      { op: 'add_camera', ref: 'cam1', shot_size: 'medium', look_at: 'hero' },
+      { op: 'animate_camera', ref: 'cam1', moves: [{ preset: 'push_in', from_sec: 0, to_sec: 6, follow: 'hero' }] },
+    ])
+    const { composition: c } = out
+    const tl = c.animation
+    expect(tl.cameraTracks.map((tr) => [tr.id, tr.targetId])).toEqual([[MAIN_CAMERA_TRACK_ID, MAIN_CAMERA_ID]])
+    expect(tl.activeCameraTrackId).toBe(tl.cameraTracks[0].id)
+    expect(tl.cameraTracks[0].keyframes.length).toBeGreaterThan(1)
+  })
+
+  it('unbinds the camera from its path when it writes new camera keys', () => {
+    const base = attachPath(run([...CAST, { op: 'set_duration', seconds: 6 }]).composition, MAIN_CAMERA_ID, 'ring', undefined, 'Main', 'Orbit')
+    const curve = { preset: 'easeIn' as const, x1: 0.4, y1: 0, x2: 1, y2: 1 }
+    base.animation.cameraTracks[0].speedCurveSegments = [{ propertyKey: 'position', start: 0, end: 6, curve }, { propertyKey: 'fov', start: 0, end: 6, curve }]
+    const pathId = base.animation.cameraTracks[0].motionPathId
+    const keyframes = [{ at_sec: 0, shot_size: 'full', look_at: 'hero' }, { at_sec: 3, shot_size: 'close', look_at: 'friend' }, { at_sec: 6, shot_size: 'long' }]
+    const out = run([{ op: 'animate_camera', ref: MAIN_CAMERA_ID, keyframes }], base).composition
+    const [track] = out.animation.cameraTracks
+    expect(track.motionPathId).toBeUndefined()
+    expect(track.motionPath).toBeUndefined()
+    expect(track.speedCurveSegments?.map((s) => s.propertyKey)).toEqual(['fov'])
+    expect(out.animation.motionPaths.map((p) => p.id)).not.toContain(pathId)
+    const at = (c: Composition) => sampleComposition(c, 3).cameras.find((e) => e.id === MAIN_CAMERA_ID)!.position
+    expect(at(out)).toEqual(track.keyframes.find((k) => k.time === 3)!.position)
+    expect(at(out)).not.toEqual(at(base))
   })
 
   it('rejects keys past the final duration', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { backfill, dedupe, dialogueOf, mentions, parseLines, parseRefs, parseVideoRef, reconcile, refable, remapShot, spokenText } from './entityRefs'
+import { backfill, dedupe, dialogueOf, mentions, parseLines, parseRefs, parseVideoRef, reconcile, remapShot, spokenText } from './entityRefs'
 import { blankShot, type Script } from './script'
 
 const script = (): Script => ({
@@ -10,15 +10,6 @@ const script = (): Script => ({
   scenes: [{ id: 's1', name: '咖啡馆', description: '' }],
   props: [{ id: 'p1', name: '雨伞', description: '' }],
   shots: [blankShot(1)],
-})
-
-describe('refable', () => {
-  it('needs two CJK characters or three ASCII characters', () => {
-    expect(refable('雨')).toBe(false)
-    expect(refable('雨伞')).toBe(true)
-    expect(refable('Al')).toBe(false)
-    expect(refable('Tom')).toBe(true)
-  })
 })
 
 describe('dedupe', () => {
@@ -88,7 +79,11 @@ describe('spokenText', () => {
 
 describe('dialogueOf', () => {
   it('splits speech and voice-over', () => {
-    expect(dialogueOf(script(), [{ text: '你好', speaker: 'c1', kind: 'speech' }, { text: '旁白', kind: 'voiceover' }, { text: '嗯', kind: 'speech' }])).toEqual({ dialogue: '林小雨：你好\n嗯', voiceover: '旁白' })
+    expect(dialogueOf(script(), [{ text: '你好', speaker: 'c1', kind: 'speech' }, { text: '旁白', kind: 'voiceover' }, { text: '嗯', kind: 'speech' }], true)).toEqual({ dialogue: '林小雨：你好\n嗯', voiceover: '旁白' })
+  })
+
+  it('puts an English colon and a space after the speaker in English', () => {
+    expect(dialogueOf(script(), [{ text: 'Go on… fly!', speaker: 'c2', kind: 'speech' }], false).dialogue).toBe('Tom: Go on… fly!')
   })
 })
 

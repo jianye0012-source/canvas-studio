@@ -2,32 +2,19 @@ import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
 import { proceduralHuman } from './fallbackHuman'
+import type { Sway } from './gait'
 import { loadScene } from './loaders'
 import type { BoneAdjustments, Joint, JointAngles } from './model'
 import type { BodyPreset, Proportions } from './presets'
+import { JOINT_BONES, LIMB_CHILD, LIMB_OF, partSizes, SHARE } from './rigParts'
 
 const SCENE3D = '/comfyreel/scene3d'
 const HUMAN_HEIGHT = 1.75
 
-const JOINT_BONES: Record<Joint, string[][]> = {
-  body: [['pelvis'], ['hips'], ['hip'], ['root']],
-  torso: [['spine_01', 'spine_02', 'spine_03'], ['upperchest'], ['chest'], ['spine2'], ['spine1'], ['spine']],
-  head: [['neck_01', 'head'], ['head']],
-  l_arm: [['upperarm_l'], ['leftupperarm'], ['leftarm'], ['lupperarm'], ['larm'], ['upperarml'], ['arml']],
-  r_arm: [['upperarm_r'], ['rightupperarm'], ['rightarm'], ['rupperarm'], ['rarm'], ['upperarmr'], ['armr']],
-  l_elbow: [['lowerarm_l'], ['leftforearm'], ['leftlowerarm'], ['lforearm'], ['llowerarm'], ['forearml'], ['lowerarml']],
-  r_elbow: [['lowerarm_r'], ['rightforearm'], ['rightlowerarm'], ['rforearm'], ['rlowerarm'], ['forearmr'], ['lowerarmr']],
-  l_leg: [['thigh_l'], ['leftupleg'], ['leftupperleg'], ['leftthigh'], ['lupleg'], ['lupperleg'], ['lthigh'], ['uplegl'], ['upperlegl'], ['thighl']],
-  r_leg: [['thigh_r'], ['rightupleg'], ['rightupperleg'], ['rightthigh'], ['rupleg'], ['rupperleg'], ['rthigh'], ['uplegr'], ['upperlegr'], ['thighr']],
-  l_knee: [['calf_l'], ['leftleg'], ['leftlowerleg'], ['leftcalf'], ['lleg'], ['llowerleg'], ['lcalf'], ['legl'], ['lowerlegl'], ['calfl']],
-  r_knee: [['calf_r'], ['rightleg'], ['rightlowerleg'], ['rightcalf'], ['rleg'], ['rlowerleg'], ['rcalf'], ['legr'], ['lowerlegr'], ['calfr']],
-}
-const SHARE: Partial<Record<Joint, number[]>> = { torso: [0.35, 0.35, 0.3], head: [0.4, 0.6] }
-const LIMB_CHILD = { l_arm: 'l_elbow', r_arm: 'r_elbow', l_leg: 'l_knee', r_leg: 'r_knee' } as const
-const LIMB_OF: Partial<Record<Joint, keyof typeof LIMB_CHILD>> = { l_elbow: 'l_arm', r_elbow: 'r_arm', l_knee: 'l_leg', r_knee: 'r_leg' }
 const FEET = ['foot_l', 'foot_r', 'ball_l', 'ball_r', 'ball_leaf_l', 'ball_leaf_r']
 const CONTACTS: Record<string, number> = { calf_l: 0.06, calf_r: 0.06, hand_l: 0.04, hand_r: 0.04, pelvis: 0.1, head: 0.12 }
 const HEAD_REST = 8
+const JOINT_SHADE = 0.6
 const HIPS = ['thigh_l', 'thigh_r']
 const HIP_DEPTH = 0.1
 const ARM_CLEARANCE = 4
@@ -39,21 +26,6 @@ const D2R = THREE.MathUtils.DEG2RAD
 const norm = (name: string) => name.toLowerCase().replace(/[^a-z0-9_]/g, '')
 
 const SAME: Proportions = { head: 1, neck: 1, torso: 1, chest: 1, arms: 1, legs: 1, thick: 1, hands: 1, feet: 1 }
-
-/** Each part's own size along its own axes (y runs along the bone). */
-function partSizes(p: Proportions): [string[], THREE.Vector3][] {
-  const v = (x: number, y: number, z = x) => new THREE.Vector3(x, y, z)
-  return [
-    [['spine_01', 'spine_02', 'spine_03'], v(p.chest, p.torso)],
-    [['neck_01'], v(Math.max(p.thick, 1), p.neck)],
-    [['head'], v(p.head, p.head)],
-    [['clavicle_l', 'clavicle_r'], v(1, p.chest)],
-    [['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r'], v(p.thick, p.arms)],
-    [['hand_l', 'hand_r'], v(p.hands, p.hands)],
-    [['thigh_l', 'thigh_r', 'calf_l', 'calf_r'], v(p.thick, p.legs)],
-    [['foot_l', 'foot_r'], v(p.feet, p.feet)],
-  ]
-}
 
 export const assets = { missing: false }
 
@@ -74,6 +46,7 @@ export class Rig {
   private align = new Map<Joint, THREE.Quaternion>()
   private contacts: { bone: THREE.Bone; clearance: number }[] = []
   private materials: THREE.MeshStandardMaterial[] = []
+  private jointMaterials = new Set<THREE.MeshStandardMaterial>()
   private rest = new Map<string, { bone: THREE.Bone; q: THREE.Quaternion; p: THREE.Vector3 }>()
   private base = 0
   /** How far below the hip joints the seat of a sitting body is, in the rig's own units (a 1.75 m body). */
@@ -89,7 +62,6 @@ export class Rig {
       }
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
-      mesh.castShadow = true
       mesh.frustumCulled = false
       if (!tint) return
       if (/eye/i.test(mesh.name)) {
@@ -98,6 +70,7 @@ export class Rig {
       }
       const material = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05 })
       this.materials.push(material)
+      if (/joint/i.test(mesh.name)) this.jointMaterials.add(material)
       mesh.material = material
     })
     this.object.add(this.model)
@@ -194,7 +167,7 @@ export class Rig {
   }
 
   setColor(color: string) {
-    for (const m of this.materials) m.color.set(color)
+    for (const m of this.materials) m.color.set(color).multiplyScalar(this.jointMaterials.has(m) ? JOINT_SHADE : 1)
   }
 
   private rotation(joint: Joint, a: JointAngles): THREE.Quaternion {
@@ -257,6 +230,11 @@ export class Rig {
     this.object.updateMatrixWorld(true)
     const sink = seat - (Math.min(...hips.map((b) => this.localY(b))) - this.hipDepth)
     if (sink > 0) this.model.position.y += sink
+  }
+
+  sway(s: Sway = { lift: 0, pitch: 0, roll: 0 }) {
+    this.object.position.y = s.lift / (this.object.parent?.scale.y || 1)
+    this.object.rotation.set(s.pitch * D2R, 0, s.roll * D2R)
   }
 
   jointBones(): THREE.Bone[] {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { create } from 'zustand'
 
-import { gridBoard } from '../../../canvas/board'
+import { gridBoard, gridGroup } from '../../../canvas/board'
 import { cropGrid } from '../transform'
 import { t } from '../../../platform/i18n'
 import { run as runJob } from '../../../generation/jobs'
@@ -195,12 +195,14 @@ export function GridPicker({ onPick }: { onPick: (cols: number, rows: number) =>
   )
 }
 
-function Factor({ value, onPick }: { value: 2 | 4; onPick: (f: 2 | 4) => void }) {
+function HdButton({ value, busy, disabled, onPick }: { value: 2 | 4; busy: boolean; disabled: boolean; onPick: (f: 2 | 4) => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button ref={ref} className={`cr-tb-btn cr-grid-factor${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)}><span>{t('p2.grid.times', value)}</span><IconChevron /></button>
+      <button ref={ref} className={`cr-tb-btn cr-grid-factor${open ? ' is-open' : ''}`} disabled={disabled} title={t('grid.hdTip')} onClick={() => setOpen(!open)}>
+        <IconHd /><span>{busy ? t('p2.grid.busy') : t('p2.grid.hdGo')}</span><IconChevron />
+      </button>
       <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} placement="bottom" className="cr-me-menu">
         {FACTORS.map((f) => (
           <button key={f} className={`cr-menu-item${f === value ? ' is-active' : ''}`} onClick={() => { onPick(f); setOpen(false) }}>
@@ -215,10 +217,23 @@ function Factor({ value, onPick }: { value: 2 | 4; onPick: (f: 2 | 4) => void })
 export function GridBar({ node, src }: { node: ReelNode; src: string }) {
   const { xs, ys, picked, preset } = useGrid()
   const close = useTool((s) => s.close)
-  const [busy, setBusy] = useState<'group' | 'hd' | null>(null)
+  const [busy, setBusy] = useState<'group' | 'hd' | 'canvas' | null>(null)
   const [factor, setFactor] = useState(readFactor)
   const [cols, rows] = [xs.length - 1, ys.length - 1]
-  const run = async (hd: boolean) => {
+  const send = async () => {
+    setBusy('canvas')
+    try {
+      const cells = [...picked].sort((a, b) => a - b)
+      const ids = gridGroup(node, (await cropGrid(src, xs, ys, cells)).parts, ({ r, c }) => t('grid.sentCell', r + 1, c + 1))
+      toast(t('grid.sent', ids.length))
+      close()
+    } catch (e) {
+      toast(e instanceof Error ? e.message : t('p2.grid.groupFailed'), true)
+    } finally {
+      setBusy(null)
+    }
+  }
+  const run = async (hd: boolean, factor: 2 | 4 = 2) => {
     setBusy(hd ? 'hd' : 'group')
     toast(t(hd ? 'p2.grid.hdBusy' : 'p2.grid.groupBusy'))
     try {
@@ -247,12 +262,11 @@ export function GridBar({ node, src }: { node: ReelNode; src: string }) {
         <IconSplitGrid />
         <span>{busy === 'group' ? t('p2.grid.busy') : t('grid.groupGo')}</span>
       </button>
-      <Sep />
-      <button className="cr-tb-btn" disabled={!picked.length || busy === 'hd'} title={t('grid.hdTip')} onClick={() => void run(true)}>
-        <IconHd />
-        <span>{busy === 'hd' ? t('p2.grid.busy') : t('p2.grid.hdGo')}</span>
+      <button className="cr-tb-btn" disabled={!picked.length || !!busy} title={t('grid.sendTip')} onClick={() => void send()}>
+        <span>{busy === 'canvas' ? t('p2.grid.busy') : t('grid.send')}</span>
       </button>
-      <Factor value={factor} onPick={(f) => { setFactor(f); saveFactor(f) }} />
+      <Sep />
+      <HdButton value={factor} busy={busy === 'hd'} disabled={!picked.length || !!busy} onPick={(f) => { setFactor(f); saveFactor(f); void run(true, f) }} />
     </>
   )
 }

@@ -44,7 +44,7 @@ import {
   type Clip,
   type Timeline,
 } from './model'
-import { ClipPanel, TransitionPanel } from './Panels'
+import { ClipPanel, TransitionLibrary, TransitionPanel } from './Panels'
 import { TextPanel } from './TextPanel'
 import { Preview } from './Preview'
 import { SfxDialog } from './SfxDialog'
@@ -73,10 +73,12 @@ function forgetUnused(before: Timeline, after: Timeline): Timeline {
   return { ...after, videoSourceNodeIds: after.videoSourceNodeIds.filter((id) => !gone.includes(id)), audioSourceNodeIds: after.audioSourceNodeIds.filter((id) => !gone.includes(id)) }
 }
 
+const END_SLACK = 0.05
+
 export function Editor() {
   const state = useEdit()
   const { nodeId, tl, time, playing, selected, selectedText, selectedCut, panel, snap, expanded } = state
-  const { commit, undo, redo, seek, setPlaying, select, selectText, selectCut, setPanel, toggleSnap, toggleExpanded, close, notify } = state
+  const { commit, undo, redo, seek, setPlaying, select, selectText, setPanel, toggleSnap, toggleExpanded, close, notify } = state
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; clip: Clip } | null>(null)
   const [exporting, setExporting] = useState(false)
   const clipboard = useRef<Clip | null>(null)
@@ -106,7 +108,7 @@ export function Editor() {
     void connectedSources(node).then((sources) => {
       if (!alive) return
       const cur = useEdit.getState().tl
-      const next = syncSources(cur, sources)
+      const next = syncSources(cur, sources, cur.clips.length ? useEdit.getState().time : undefined)
       const changed = JSON.stringify(next.clips) !== JSON.stringify(cur.clips)
         || next.videoSourceNodeIds.join() !== cur.videoSourceNodeIds.join()
         || next.audioSourceNodeIds.join() !== cur.audioSourceNodeIds.join()
@@ -119,6 +121,23 @@ export function Editor() {
   const splittable = !!target && canSplit(target, time)
 
   const apply = (next: Timeline) => commit(forgetUnused(tl, next))
+  const splitHere = () => {
+    if (!target) return
+    const next = split(tl, target.id, time)
+    const right = next.clips.find((c) => !tl.clips.some((o) => o.id === c.id) && c.sourceNodeId === target.sourceNodeId && c.startTime > target.startTime)
+    apply(next)
+    setPlaying(false)
+    if (right) useEdit.getState().select([right.id])
+  }
+  const cutHere = (side: 'left' | 'right') => {
+    if (!target) return
+    const next = cutAt(tl, target.id, time, side)
+    commit(next)
+    const kept = next.clips.find((c) => c.id === target.id)
+    if (side !== 'left' || !kept) return
+    useEdit.getState().select([kept.id])
+    seek(kept.startTime)
+  }
 
   const deleteSelection = () => {
     if (selectedText) {
@@ -133,11 +152,8 @@ export function Editor() {
   }
 
   const addTransition = () => {
-    const main = mainClips(tl)
-    const sel = main.find((c) => c.id === selected[0]) ?? main.find((c) => c.startTime <= time && time < endOf(c))
-    const pick = sel && main.indexOf(sel) === 0 ? main[1] : sel
-    if (pick) selectCut(pick.id)
-    else useEdit.setState({ panel: 'transition' })
+    if (panel !== 'transition' && !expanded) toggleExpanded()
+    setPanel('transition')
   }
 
   const copyClip = () => {
@@ -173,7 +189,11 @@ export function Editor() {
       const mod = e.ctrlKey || e.metaKey
       const s = useEdit.getState()
       const stop = () => { e.preventDefault(); e.stopPropagation() }
-      if (key === 'Space') { stop(); return s.setPlaying(!s.playing) }
+      if (key === 'Space') {
+        stop()
+        if (!s.playing && s.time >= videoEnd(s.tl) - END_SLACK) s.seek(0)
+        return s.setPlaying(!s.playing)
+      }
       if (key === 'Escape') {
         stop()
         if (exporting) return setExporting(false)
@@ -222,6 +242,15 @@ export function Editor() {
         </header>
       )}
       <div className="cr-tl-main">
+        {panel === 'transition' && (
+          <aside className="cr-tl-side is-library">
+            <header>
+              <b>{t('edit.transitionLibrary')}</b>
+              <button title={t('edit.closePanel')} onClick={() => setPanel(null)}><IconClose size={14} /></button>
+            </header>
+            <TransitionLibrary />
+          </aside>
+        )}
         {expanded ? <div className="cr-tl-stage"><Preview /></div> : <span className="cr-gen-fill" />}
         {panel && (
           <aside className="cr-tl-side">
@@ -230,7 +259,7 @@ export function Editor() {
                 <b>{t(`edit.panel.${panel === 'clip' && tl.clips.find((c) => c.id === selected[0])?.type === 'audio' ? 'audio' : panel}`)}</b>
                 <span className="cr-gen-fill" />
                 {panel === 'text' && selectedText && <button title={t('home.delete')} onClick={deleteSelection}><IconTrash size={14} /></button>}
-                <button title={t('edit.closePanel')} onClick={() => setPanel(null)}><IconClose size={14} /></button>
+                {panel !== 'transition' && <button title={t('edit.closePanel')} onClick={() => setPanel(null)}><IconClose size={14} /></button>}
               </header>
             )}
             {panel === 'clip' && <ClipPanel />}
@@ -253,7 +282,7 @@ export function Editor() {
           <div className="cr-tl-group">
             <button title={t('edit.undo')} disabled={!state.past.length} onClick={undo}><IconUndo /></button>
             <button title={t('edit.redo')} disabled={!state.future.length} onClick={redo}><IconRedo /></button>
-            <button title={splittable ? t('edit.split') : t('edit.splitHint')} disabled={!splittable} onClick={() => target && apply(split(tl, target.id, time))}><IconSplit /></button>
+            <button title={splittable ? t('edit.split') : t('edit.splitHint')} disabled={!splittable} onClick={splitHere}><IconSplit /></button>
             {(['left', 'right'] as const).map((side) => {
               const ok = !!target && canCut(target, time, side)
               const Icon = side === 'left' ? IconTrimLeft : IconTrimRight
@@ -262,7 +291,7 @@ export function Editor() {
                   key={side}
                   title={ok ? t(side === 'left' ? 'edit.cutLeft' : 'edit.cutRight') : t('edit.cutHint')}
                   disabled={!ok}
-                  onClick={() => target && commit(cutAt(tl, target.id, time, side))}
+                  onClick={() => cutHere(side)}
                 >
                   <Icon />
                 </button>
@@ -277,7 +306,7 @@ export function Editor() {
             <button
               className="cr-tl-play"
               title={playing ? t('edit.pause') : t('edit.play')}
-              onClick={() => { if (time >= total) seek(0); setPlaying(!playing) }}
+              onClick={() => { if (!playing && time >= total - END_SLACK) seek(0); setPlaying(!playing) }}
             >
               {playing ? <IconPause /> : <IconPlay />}
             </button>
@@ -307,7 +336,6 @@ export function Editor() {
       {menu && (
         <div className="cr-tl-menu-back" onPointerDown={() => setMenu(null)}>
           <div className="cr-zoom-menu cr-tl-menu" style={{ left: menu.at.x, top: menu.at.y }} onPointerDown={(e) => e.stopPropagation()}>
-            <button onClick={() => { useEdit.setState({ panel: 'clip' }); setMenu(null) }}>{t('edit.properties')}</button>
             {menu.clip.type === 'video' && !menu.clip.embedAudioMuted && (
               <>
                 <div className="cr-tl-sub">
@@ -317,7 +345,7 @@ export function Editor() {
                     <button disabled={!!noSfx} title={noSfx} onClick={() => { setSfxClip(menu.clip); setMenu(null) }}>{t('edit.keep.sfx')}</button>
                   </div>
                 </div>
-                <button onClick={() => { commit(detachAudio(tl, menu.clip.id)); setMenu(null) }}>{t('edit.detachAudio')}<small>Ctrl Shift S</small></button>
+                <button onClick={() => { commit(detachAudio(tl, menu.clip.id)); setMenu(null) }}>{t('edit.detachAudio')}</button>
               </>
             )}
             <button

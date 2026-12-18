@@ -5,67 +5,89 @@ import { IconCheck, IconChevron } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import type { Vec3 } from '../model'
 
-const fmt = (n: number, digits = 2) => String(Math.round(n * 10 ** digits) / 10 ** digits)
+const round = (n: number, digits: number) => String(Math.round(n * 10 ** digits) / 10 ** digits)
 
-export function NumberBox({ value, onChange, step = 0.1, digits = 2, prefix, suffix, onDrag }: {
-  value: number; onChange: (v: number) => void; step?: number; digits?: number; prefix?: string; suffix?: string; onDrag?: (v: number, transient: boolean) => void
+export const dragValue = (start: number, dx: number, step: number, shift: boolean, alt: boolean) => Number((start + dx * step * (shift ? 10 : alt ? 0.1 : 1)).toFixed(2))
+
+export function NumberBox({ value, onChange, step = 0.1, digits = 2, fixed, prefix, suffix, onDrag, keyButton }: {
+  value: number; onChange: (v: number) => void; step?: number; digits?: number; fixed?: boolean; prefix?: string; suffix?: string
+  onDrag?: (v: number, transient: boolean) => void; keyButton?: ReactNode
 }) {
+  const display = fixed ? value.toFixed(digits) : round(value, digits)
   const [text, setText] = useState<string | null>(null)
+  const shown = useRef('')
+  const cancelled = useRef(false)
   const commit = () => {
     const n = Number(text)
-    if (text !== null && text.trim() !== '' && Number.isFinite(n)) onChange(n)
+    if (!cancelled.current && text !== null && text !== shown.current && text.trim() !== '' && Number.isFinite(n)) onChange(n)
+    cancelled.current = false
     setText(null)
   }
-  const drag = (e: React.PointerEvent) => {
-    if (!onDrag) return
+  const dragging = useRef<{ id: number; x: number; start: number; last: number } | null>(null)
+  const down = (e: React.PointerEvent) => {
+    if (!onDrag || e.button !== 0) return
     e.preventDefault()
-    const start = { x: e.clientX, value }
-    let last = value
-    const move = (ev: PointerEvent) => {
-      last = Math.round((start.value + (ev.clientX - start.x) * step) / step) * step
-      onDrag(last, true)
-    }
-    const up = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      onDrag(last, false)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
+    // the keys go back to the editor, not to whatever box had them before (blurring alone leaves them on the page, where undo never arrives)
+    const home = e.currentTarget.parentElement?.closest<HTMLElement>('[tabindex]')
+    if (home) home.focus()
+    else (document.activeElement as HTMLElement | null)?.blur()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragging.current = { id: e.pointerId, x: e.clientX, start: value, last: value }
+  }
+  const move = (e: React.PointerEvent) => {
+    const d = dragging.current
+    if (!d || d.id !== e.pointerId) return
+    const v = dragValue(d.start, e.clientX - d.x, step, e.shiftKey, e.altKey)
+    if (v === d.last) return
+    d.last = v
+    onDrag?.(v, true)
+  }
+  const up = (e: React.PointerEvent) => {
+    const d = dragging.current
+    if (!d || d.id !== e.pointerId) return
+    dragging.current = null
+    if (d.last !== d.start) onDrag?.(d.last, false)
   }
   return (
     <label className="d3-num">
-      {prefix && <span className={onDrag ? 'd3-num-axis is-drag' : 'd3-num-axis'} onPointerDown={drag} aria-label={onDrag ? t('d3.axisDrag', prefix) : undefined}>{prefix}</span>}
+      {prefix && (
+        <span className={onDrag ? 'd3-num-axis is-drag' : 'd3-num-axis'} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}
+          onClick={onDrag && ((e) => e.preventDefault())} aria-label={onDrag ? t('d3.axisDrag', prefix) : undefined}>{prefix}</span>
+      )}
       <input
-        value={text ?? fmt(value, digits) + (suffix ?? '')}
-        onFocus={(e) => { setText(fmt(value, digits)); requestAnimationFrame(() => e.target.select()) }}
+        value={text ?? display + (suffix ?? '')}
+        onFocus={(e) => { shown.current = display; setText(shown.current); requestAnimationFrame(() => e.target.select()) }}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur()
-          if (e.key === 'Escape') { setText(null); e.currentTarget.blur() }
+          if (e.key === 'Escape') { cancelled.current = true; e.currentTarget.blur() }
         }}
       />
+      {keyButton}
     </label>
   )
 }
 
-export function Vec3Field({ label, value, onChange, step = 0.1, digits = 2 }: { label: string; value: Vec3; onChange: (v: Vec3, transient: boolean) => void; step?: number; digits?: number }) {
+export function Vec3Field({ label, value, onChange, step = 0.1, digits = 2, keyButton }: {
+  label: string; value: Vec3; onChange: (v: Vec3, transient: boolean) => void; step?: number; digits?: number; keyButton?: ReactNode
+}) {
   return (
     <div className="d3-field">
       <div className="d3-label">{label}</div>
       <div className="d3-vec">
         {(['x', 'y', 'z'] as const).map((k) => (
           <NumberBox key={k} prefix={k.toUpperCase()} value={value[k]} step={step} digits={digits}
-            onChange={(n) => onChange({ ...value, [k]: n }, false)} onDrag={(n, transient) => onChange({ ...value, [k]: n }, transient)} />
+            onChange={(n) => onChange({ ...value, [k]: n }, false)} onDrag={(n, transient) => onChange({ ...value, [k]: n }, transient)} keyButton={keyButton} />
         ))}
       </div>
     </div>
   )
 }
 
-export function SliderRow({ label, value, min, max, step = 1, digits = 0, suffix, onChange, wide }: {
-  label?: string; value: number; min: number; max: number; step?: number; digits?: number; suffix?: string; wide?: boolean; onChange: (v: number, transient: boolean) => void
+export function SliderRow({ label, value, min, max, step = 1, digits = 0, suffix, onChange, wide, keyButton }: {
+  label?: string; value: number; min: number; max: number; step?: number; digits?: number; suffix?: string; wide?: boolean
+  onChange: (v: number, transient: boolean) => void; keyButton?: ReactNode
 }) {
   const pct = ((value - min) / (max - min)) * 100
   return (
@@ -74,7 +96,7 @@ export function SliderRow({ label, value, min, max, step = 1, digits = 0, suffix
       <input type="range" min={min} max={max} step={step} value={value} style={{ '--pct': `${pct}%` } as React.CSSProperties}
         onChange={(e) => onChange(Number(e.target.value), true)} onPointerUp={(e) => onChange(Number((e.target as HTMLInputElement).value), false)}
         onKeyUp={(e) => onChange(Number((e.target as HTMLInputElement).value), false)} />
-      <NumberBox value={value} digits={digits} suffix={suffix} onChange={(n) => onChange(Math.min(max, Math.max(min, n)), false)} />
+      <NumberBox value={value} digits={digits} suffix={suffix} onChange={(n) => onChange(Math.min(max, Math.max(min, n)), false)} keyButton={keyButton} />
     </div>
   )
 }
@@ -115,12 +137,21 @@ export function Field({ label, children, extra }: { label: ReactNode; children: 
 export function TextField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [text, setText] = useState(value)
   const focused = useRef(false)
+  const cancelled = useRef(false)
   useEffect(() => { if (!focused.current) setText(value) }, [value])
   return (
     <input className="d3-text" value={text} onChange={(e) => setText(e.target.value)}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; if (text.trim() && text !== value) onChange(text.trim()); else setText(value) }}
-      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+      onBlur={() => {
+        focused.current = false
+        if (!cancelled.current && text.trim() && text !== value) onChange(text.trim())
+        else setText(value)
+        cancelled.current = false
+      }}
+      onKeyDown={(e) => {
+        cancelled.current = e.key === 'Escape'
+        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+      }} />
   )
 }
 

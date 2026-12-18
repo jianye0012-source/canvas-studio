@@ -19,7 +19,7 @@ function Tool({ icon, label, active, disabled, onClick }: { icon: ReactNode; lab
   return <button className={`cr-tb-icon${active ? ' is-active' : ''}`} title={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>
 }
 
-export function MaskBar({ tool }: { tool: MaskTool }) {
+export function MaskBar({ tool, name = title(tool) }: { tool: MaskTool; name?: string }) {
   const { pen, size, strokes, undone, draft, regions, busy, set } = useMask()
   const close = useTool((s) => s.close)
   const pens: Pen[] = tool === 'element' ? ['point', 'box', 'brush'] : ['brush', 'box', 'eraser']
@@ -27,7 +27,7 @@ export function MaskBar({ tool }: { tool: MaskTool }) {
   const undoable = tool === 'element' ? !!draft || regions.length > 0 : strokes.length > 0
   return (
     <>
-      <button className="cr-tb-btn" title={t('me.close', title(tool))} disabled={busy} onClick={close}><IconClose size={14} /><span>{title(tool)}</span></button>
+      <button className="cr-tb-btn" title={t('me.close', name)} disabled={busy} onClick={close}><IconClose size={14} /><span>{name}</span></button>
       <Sep />
       {pens.map((p) => <Tool key={p} icon={PEN_ICONS[p]} label={t(`me.pen.${p}`)} active={pen === p} disabled={busy} onClick={() => set({ pen: p })} />)}
       {sized && (

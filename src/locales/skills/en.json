@@ -68,7 +68,6 @@
   "skills.err.noFiles": "Please add .md files for this Skill",
   "skills.err.primary": "SKILL.md (all uppercase) is required at the root directory",
   "skills.err.emptyFile": ".md files can't be empty",
-  "skills.err.fileTooLong": "A single file can't exceed {0} characters",
   "skills.err.use_scenario": "Please enter a use case",
   "skills.err.use_scenarioLimit": "Use case cannot exceed {0} characters",
   "skills.err.how_to_use": "Please enter how to use",

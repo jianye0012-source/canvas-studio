@@ -1,0 +1,42 @@
+.cr-ref-thumbs { display: flex; gap: var(--space-md); flex-wrap: wrap; padding-top: 4px; }
+.cr-ref-thumb {
+  position: relative; width: 47px; height: 47px; border-radius: var(--radius-md); overflow: hidden; background: var(--chip);
+  border: 0.5px solid var(--white-12); display: flex; align-items: center; justify-content: center; color: var(--muted);
+}
+.cr-ref-thumb img, .cr-ref-thumb video { width: 100%; height: 100%; object-fit: cover; }
+.cr-ref-thumb[draggable="true"] { cursor: grab; }
+.cr-ref-thumb.is-dragged { opacity: 0.4; }
+.cr-ref-thumb.is-unused { opacity: 0.45; }
+.cr-ref-thumb b {
+  position: absolute; top: 3px; left: 3px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: var(--radius-pill);
+  background: var(--black-60); color: var(--white); font-size: 10px; font-weight: 600; line-height: 15px; text-align: center;
+}
+.cr-ref-thumb button {
+  position: absolute; top: 3px; right: 3px; width: 15px; height: 15px; border-radius: 50%; display: none;
+  align-items: center; justify-content: center; background: var(--black-60); color: var(--white);
+}
+.cr-ref-thumb:hover button { display: flex; }
+.cr-ref-thumb .cr-ref-at { top: auto; right: 3px; bottom: 3px; font-size: 10px; font-weight: 600; line-height: 1; }
+.cr-ref-thumb em {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0; background: var(--black-60); color: var(--white);
+  font-size: 10px; font-style: normal; line-height: 14px; text-align: center;
+}
+.cr-ref-swap {
+  align-self: center; height: 28px; padding: 0 10px; display: flex; align-items: center; gap: 4px; border-radius: var(--radius-md);
+  background: var(--chip); color: var(--muted); font-size: 12px;
+}
+.cr-ref-swap:hover { background: var(--chip-hover); color: var(--fg); }
+
+.cr-ref-media { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.cr-ref-media > i {
+  position: absolute; left: 3px; bottom: 3px; height: 12px; padding: 0 3px; border-radius: 3px; background: var(--black-60);
+  color: var(--white); font-size: 8px; font-style: normal; line-height: 12px; pointer-events: none;
+}
+.cr-ref-mark { position: absolute; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--black-50); color: var(--white); pointer-events: none; }
+.cr-ref-play { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: var(--black-25); color: var(--white); cursor: pointer; }
+.cr-ref-thumb:hover .cr-ref-play { display: flex; }
+.cr-ref-preview {
+  position: fixed; z-index: 1600; padding: 4px; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--border);
+  box-shadow: var(--shadow); pointer-events: none;
+}
+.cr-ref-preview img, .cr-ref-preview video { display: block; max-width: 160px; max-height: 160px; border-radius: var(--radius-md); }

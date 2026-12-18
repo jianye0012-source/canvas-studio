@@ -4,7 +4,6 @@ import { create } from 'zustand'
 import { useBelowTopBar } from '../../canvas/ui/belowTopBar'
 
 import { t } from '../../platform/i18n'
-import { usePanIntoView } from '../../ui/panIntoView'
 import { IconChevron } from '../../ui/icons'
 import '../../styles/canvas.css'
 
@@ -51,7 +50,6 @@ export function Shell({ id, scaled = false, bottom = false, plain = false, child
   const k = scaled ? zoom : 1
   const view = useInView(id)
   const marker = useBelowTopBar()
-  usePanIntoView(view.ref, bottom && plain)
   return (
     <NodeToolbar nodeId={id} position={bottom ? Position.Bottom : Position.Top} offset={(bottom ? 16 : scaled ? 32 : 40) * k} isVisible className="cr-tb-host nodrag nopan nowheel">
       <div ref={view.ref} style={view.style}>

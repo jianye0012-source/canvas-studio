@@ -1,22 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type RefObject } from 'react'
 
+import { REF_MIME } from '../../canvas/refDrag'
 import { cameraName, camerasDeferred, loadCameraPresets, syncCameras, useCameraPanel, useCameraPresets } from '../cameraPresets'
 import { t } from '../../platform/i18n'
 import { likeOf, isSpeech } from '../models'
-import { currentOutput, isKind, upstream, useReel, type ReelNode } from '../../canvas/store'
-import { IconClose, IconExpand } from '../../ui/icons'
+import { readsPrompt } from '../../tools/ops'
+import { currentOutput, isEdit, isKind, upstream, useReel, type ReelNode } from '../../canvas/store'
+import { IconCollapse, IconExpand } from '../../ui/icons'
 import { applyLinks, autoLinks, useAutoLink, type Hit } from '../autoLink'
 import { AutoLinkTip } from './AutoLink'
-import { mentionCandidates, MentionMenu, selectable } from './Mentions'
-import { presetOf } from './PresetPicker'
-import { placeCaret, readPrompt, renderPrompt, selectionOf, type PromptContext } from './promptDom'
+import { toggleExpanded, useExpanded } from './ExpandedPanel'
+import { MentionMenu } from './Mentions'
+import { presetOf, usePresetMenu } from './PresetPicker'
+import { chipSpan, offsetAt, placeCaret, readPrompt, renderPrompt, selectionOf, type PromptContext } from './promptDom'
+import { record, redo, undo, undoState, type Step } from './promptUndo'
 import '../../styles/generation.css'
 
-export function promptMax(node: ReelNode): number | undefined {
-  if (node.type === 'video') return 2000
-  if (node.type === 'audio') return isSpeech(node.data.model) ? 50000 : 4000
-}
+const CHIP_MIME = 'application/x-reel-chip'
 
 function placeholder(node: ReelNode): string {
   const preset = presetOf(node.data.op)
@@ -41,8 +41,10 @@ export function insertAtCaret(node: ReelNode, area: HTMLElement | null, text: st
   setTimeout(() => { if (area) { area.focus(); placeCaret(area, caret) } })
 }
 
+export const mentionable = (n: ReelNode) => !!n.data.name.trim() && ['image', 'video', 'audio', 'text'].includes(n.type!)
+
 function context(node: ReelNode): PromptContext {
-  const mentions = upstream(node.id).filter((n) => n.data.name.trim() && ['image', 'video', 'audio', 'text'].includes(n.type!))
+  const mentions = upstream(node.id).filter(mentionable)
   return {
     mentions: mentions.map((n) => ({ name: n.data.name, kind: n.type!, thumb: n.type === 'image' ? currentOutput(n) ?? undefined : undefined })),
     cameras: camerasOf(node).map(cameraName),
@@ -53,17 +55,15 @@ function context(node: ReelNode): PromptContext {
 interface AreaProps { node: ReelNode; area: RefObject<HTMLDivElement | null>; className: string; onSubmit: () => void; hint?: string; disabled?: boolean }
 
 function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaProps) {
-  const nodes = useReel((s) => s.nodes)
+  useReel((s) => s.nodes)
   useReel((s) => s.edges)
   useCameraPresets((s) => s.custom)
-  const [mention, setMention] = useState<{ start: number; query: string } | null>(null)
-  const [active, setActive] = useState(0)
+  const [mention, setMention] = useState<{ span: [number, number]; swap: boolean } | null>(null)
   const [caret, setCaret] = useState(0)
   const shown = useRef<string | null>(null)
+  const steps = useRef(undoState())
   const linking = useAutoLink((s) => s.on)
   const ups = new Set(upstream(node.id).map((n) => n.id))
-  const list = mention ? mentionCandidates(node, nodes, mention.query) : []
-  const picks = selectable(list)
   const hits = linking && !mention && (node.type === 'image' || node.type === 'video') ? autoLinks(node) : []
   const value = node.data.prompt
   const ctx = context(node)
@@ -79,39 +79,60 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
     if (focused) placeCaret(el, Math.min(at, value.length))
   })
   const move = (at: number) => setTimeout(() => { area.current?.focus(); if (area.current) placeCaret(area.current, at) }, 0)
+  const commit = (next: string, at: number, typing = false) => {
+    record(steps.current, { value, caret }, { value: next, caret: at }, typing, Date.now())
+    setPrompt(node, next)
+  }
   const replace = (from: number, to: number, text: string) => {
-    setPrompt(node, value.slice(0, from) + text + value.slice(to))
+    commit(value.slice(0, from) + text + value.slice(to), from + text.length)
     move(from + text.length)
   }
-  const track = (text: string, at: number) => {
-    const sign = text.lastIndexOf('@', at - 1)
-    const query = sign >= 0 ? text.slice(sign + 1, at) : ''
-    setMention(sign >= 0 && !/\s/.test(query) ? { start: sign, query } : null)
-    setActive(0)
+  const restore = (step?: Step) => {
+    if (!step) return
+    shown.current = null
+    setPrompt(node, step.value)
+    move(step.caret)
   }
   const edited = () => {
     const el = area.current!
-    const max = promptMax(node)
-    const text = readPrompt(el)
-    const next = max ? text.slice(0, max) : text
-    const at = selectionOf(el)?.[0] ?? next.length
-    if (next === text) shown.current = `${next}\u0000${JSON.stringify(ctx)}`
-    setPrompt(node, next)
-    track(next, at)
+    const raw = readPrompt(el)
+    const at = selectionOf(el)?.[0] ?? raw.length
+    const next = raw[at - 1] === '＠' ? `${raw.slice(0, at - 1)}@${raw.slice(at)}` : raw
+    if (node.type === 'image' && !node.data.op && next === '/') {
+      shown.current = null
+      setPrompt(node, '')
+      return usePresetMenu.setState({ node: node.id })
+    }
+    if (next === raw) shown.current = `${next}\u0000${JSON.stringify(ctx)}`
+    commit(next, at, true)
+    if (next !== raw) move(at)
+    if (next[at - 1] === '@' && next.length > value.length) setMention({ span: [at - 1, at], swap: false })
     setCaret(at)
   }
   const link = (picked: Hit[], from: number) => {
     const at = from + picked.filter((h) => h.start < from).length
-    setPrompt(node, applyLinks(value, picked))
+    commit(applyLinks(value, picked), at)
     move(at)
   }
   const pick = (target: ReelNode) => {
     if (!mention) return
-    replace(mention.start, mention.start + 1 + mention.query.length, `@${target.data.name} `)
+    replace(mention.span[0], mention.span[1], mention.swap ? `@${target.data.name}` : `@${target.data.name} `)
     if (!ups.has(target.id)) useReel.getState().link(target.id, node.id)
     setMention(null)
   }
+  const closeMention = () => {
+    if (mention && !mention.swap) setTimeout(() => { if (area.current && document.activeElement === area.current) placeCaret(area.current, mention.span[1]) })
+    setMention(null)
+  }
   const selection = () => selectionOf(area.current!) ?? [value.length, value.length]
+  const copy = (e: ClipboardEvent, cut: boolean) => {
+    const [from, to] = selection()
+    if (from === to) return
+    e.preventDefault()
+    e.clipboardData.setData('text/plain', value.slice(from, to))
+    if (cut) replace(from, to, '')
+  }
+  const leading = !!node.data.op && !isEdit(node) && readsPrompt(node.data.op)
   return (
     <>
       <div
@@ -127,58 +148,99 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
         onKeyUp={() => setCaret(selection()[0])}
         onMouseUp={() => setCaret(selection()[0])}
         onClick={(e) => {
-          const camera = (e.target as HTMLElement).closest<HTMLElement>('.cr-pchip-camera')
+          const target = e.target as HTMLElement
+          const swap = target.closest<HTMLElement>('.cr-pchip-swap')
+          if (swap) {
+            e.preventDefault()
+            return setMention({ span: chipSpan(e.currentTarget, swap.closest<HTMLElement>('.cr-pchip')!), swap: true })
+          }
+          const camera = target.closest<HTMLElement>('.cr-pchip-camera')
           if (!camera || ctx.muted) return
           e.preventDefault()
           useCameraPanel.setState({ node: node.id, replace: Number(camera.dataset.camera) })
         }}
+        onCopy={(e) => copy(e, false)}
+        onCut={(e) => copy(e, true)}
         onPaste={(e) => {
           e.preventDefault()
           const [from, to] = selection()
           replace(from, to, e.clipboardData.getData('text/plain'))
         }}
-        onDrop={(e) => e.preventDefault()}
+        onDragStart={(e) => {
+          const chip = (e.target as HTMLElement).closest?.<HTMLElement>('.cr-pchip-mention')
+          if (!chip) return
+          e.stopPropagation()
+          e.dataTransfer.effectAllowed = 'move'
+          e.dataTransfer.setData(CHIP_MIME, JSON.stringify(chipSpan(e.currentTarget, chip)))
+        }}
+        onDragOver={(e) => {
+          const types = e.dataTransfer.types
+          if (types.includes(REF_MIME) || types.includes(CHIP_MIME) || types.includes('text/plain')) { e.preventDefault(); e.stopPropagation() }
+        }}
+        onDrop={(e) => {
+          e.preventDefault()
+          const at = offsetAt(e.currentTarget, e.clientX, e.clientY) ?? value.length
+          const chip = e.dataTransfer.getData(CHIP_MIME)
+          if (chip) {
+            e.stopPropagation()
+            const [from, to] = JSON.parse(chip) as [number, number]
+            if (at >= from && at <= to) return
+            const rest = value.slice(0, from) + value.slice(to)
+            const into = at > to ? at - (to - from) : at
+            const token = value.slice(from, to)
+            commit(rest.slice(0, into) + token + rest.slice(into), into + token.length)
+            return move(into + token.length)
+          }
+          const dropped = upstream(node.id).find((n) => n.id === e.dataTransfer.getData(REF_MIME))
+          if (dropped) {
+            if (!mentionable(dropped)) return
+            e.stopPropagation()
+            return replace(at, at, `@${dropped.data.name} `)
+          }
+          const text = e.dataTransfer.getData('text/plain')
+          if (!text) return
+          e.stopPropagation()
+          replace(at, at, text)
+        }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return
-          if (mention && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setActive(e.key === 'ArrowDown' ? Math.min(active + 1, picks.length - 1) : Math.max(0, active - 1)) }
-          else if ((e.key === 'Enter' || e.key === 'Tab') && mention && picks[active]) { e.preventDefault(); pick(picks[active].node) }
-          else if (e.key === 'Escape' && mention) { e.stopPropagation(); setMention(null) }
+          const mod = (e.ctrlKey || e.metaKey) && !e.altKey
+          const [from, to] = selection()
+          if (mod && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) {
+            e.preventDefault()
+            e.stopPropagation()
+            const now = { value, caret: from }
+            restore(e.key.toLowerCase() === 'y' || e.shiftKey ? redo(steps.current, now) : undo(steps.current, now))
+          }
+          else if (leading && ((e.key === 'Backspace' && from === 0 && to === 0) || (e.key === 'Delete' && !value))) {
+            e.preventDefault()
+            e.stopPropagation()
+            useReel.getState().patch(node.id, { op: undefined })
+          }
           else if (e.key === 'Tab' && hits.length) {
             e.preventDefault()
-            const [from] = selection()
             link(e.shiftKey ? hits : [hits.filter((h) => h.start < from).pop() ?? hits[0]], from)
           }
           // Stop here: the submit can disable this box at once, and the canvas's own Ctrl+Enter would then run the selected node as well.
           else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); onSubmit() }
           else if (e.key === 'Enter') {
             e.preventDefault()
-            const [from, to] = selection()
             replace(from, to, '\n')
           }
         }}
       />
       <AutoLinkTip hits={hits} caret={caret} />
-      {mention && <MentionMenu anchor={area.current} list={list} active={active} onPick={pick} onClose={() => setMention(null)} />}
+      {mention && <MentionMenu anchor={area.current} target={node} onPick={pick} onClose={closeMention} />}
     </>
   )
 }
 
 export function PromptBox({ node, area, onSubmit, hint, disabled }: Omit<AreaProps, 'className'>) {
-  const [expanded, setExpanded] = useState(false)
-  const big = useRef<HTMLDivElement>(null)
+  const expanded = useExpanded((s) => s.node === node.id)
   return (
     <div className="cr-gen-promptwrap">
       <PromptArea node={node} area={area} className="cr-gen-prompt" onSubmit={onSubmit} hint={hint} disabled={disabled} />
-      <button className="cr-gen-expand" title={t('gen.expand')} onClick={() => { setExpanded(true); setTimeout(() => big.current?.focus()) }}><IconExpand /></button>
-      {expanded && createPortal(
-        <div className="cr-dialog-mask" onKeyDown={(e) => { if (e.key === 'Escape') setExpanded(false) }} onPointerDown={(e) => { if (e.target === e.currentTarget) setExpanded(false) }}>
-          <div className="cr-dialog cr-prompt-dialog">
-            <header>{node.data.name}<button onClick={() => setExpanded(false)}><IconClose size={16} /></button></header>
-            <PromptArea node={node} area={big} className="cr-gen-prompt cr-prompt-big" hint={hint} disabled={disabled} onSubmit={() => { setExpanded(false); onSubmit() }} />
-          </div>
-        </div>,
-        document.body,
-      )}
+      <button className="cr-gen-expand" title={t(expanded ? 'gen.collapse' : 'gen.expand')} onClick={() => toggleExpanded(node.id)}>{expanded ? <IconCollapse /> : <IconExpand />}</button>
     </div>
   )
 }

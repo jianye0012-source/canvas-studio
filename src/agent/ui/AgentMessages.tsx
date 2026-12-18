@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
-import { errorText, toolLabel, toolName, useBot, type BotBlock, type BotMessage } from '../bot'
+import { errorText, toolName, useBot, type BotBlock, type BotMessage } from '../bot'
+import { toolArg } from '../toolText'
 import { focusOn } from '../../canvas/focus'
 import { t } from '../../platform/i18n'
 import { useReel } from '../../canvas/store'
@@ -27,12 +28,6 @@ const MIN_DURATION_MS = 100
 
 export const textOf = (m: BotMessage) => m.blocks.filter((b) => b.type === 'text' && !b.interim).map((b) => b.text ?? '').join('').trim()
 
-function summary(b: BotBlock): string {
-  const input = b.input ?? {}
-  if (toolName(b.name) === 'apply_tool' && input.tool) return toolLabel(String(input.tool))
-  return String(input.url ?? input.section ?? input.name ?? input.title ?? input.prompt ?? input.text ?? input.tool ?? input.action ?? '').slice(0, 60)
-}
-
 function Step({ use, result }: { use: BotBlock; result?: BotBlock }) {
   const [open, setOpen] = useState(false)
   const failed = result?.status === 'error'
@@ -42,7 +37,7 @@ function Step({ use, result }: { use: BotBlock; result?: BotBlock }) {
       <button onClick={() => setOpen(!open)}>
         {result ? <span className="cr-step-dot" /> : <span className="cr-spinner cr-spinner-xs" />}
         <b>{stepLabel(use,!result ? 'run' : failed ? 'fail' : 'done')}</b>
-        <span className="cr-step-arg">{summary(use)}</span>
+        <span className="cr-step-arg">{toolArg(use)}</span>
         {state && <span className="cr-step-state">{state}</span>}
       </button>
       <StepExtra use={use} result={result} />
@@ -76,7 +71,7 @@ function StepGroup({ steps }: { steps: Entry[] }) {
     <div className="cr-step">
       <button onClick={() => setOpen(!open)}>
         {running ? <span className="cr-spinner cr-spinner-xs" /> : <span className="cr-step-dot" />}
-        <b className="cr-step-sum">{tools.length ? [...counts].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join('，') : t('bot.notes')}</b>
+        <b className="cr-step-sum">{tools.length ? [...counts].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join(t('bot.stepSep')) : t('bot.notes')}</b>
         <span className={`cr-plan-chevron${open ? ' is-open' : ''}`}><IconChevron /></span>
       </button>
       {open && (

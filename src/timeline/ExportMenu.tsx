@@ -60,8 +60,8 @@ export function ExportMenu({ nodeId, open, setOpen }: { nodeId: string; open: bo
         {!where ? (
           <>
             <h5>{t('edit.exportTo')}</h5>
-            <button onClick={() => setWhere('canvas')}>{t('edit.exportCanvas')}</button>
             <button onClick={() => setWhere('local')}>{t('edit.exportLocal')}</button>
+            <button onClick={() => setWhere('canvas')}>{t('edit.exportCanvas')}</button>
             <button onClick={() => project('premiere')}>{t('nle.exportPremiere')}</button>
             <button onClick={() => project('jianying')}>{t('nle.exportJianying')}</button>
           </>

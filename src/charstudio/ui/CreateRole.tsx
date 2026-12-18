@@ -4,6 +4,7 @@ import { copyRole, createCharacter, fallbackName, running, useCreation, type Cre
 import { t } from '../../platform/i18n'
 import { useLibrary, type Subject } from '../../library/library'
 import { copyToLibrary, isBuiltin, loadCast, useCast } from '../../library/builtinCast'
+import { recentFirst } from '../../library/recent'
 import { useReel } from '../../canvas/store'
 import { IconChevronRight, IconCopy, IconSpark, IconUpload } from '../../ui/icons'
 import '../../styles/charstudio.css'
@@ -18,7 +19,7 @@ function CreationProgress() {
 }
 
 export function CreateRole({ onOpen }: { onOpen: (id: string) => void }) {
-  const subjects = useLibrary((s) => s.subjects).filter((s) => s.kind === 'character')
+  const subjects = recentFirst(useLibrary((s) => s.subjects).filter((s) => s.kind === 'character'))
   const cast = useCast((s) => s.cast)
   const busy = useCreation((s) => running(s.stage))
   const [prompt, setPrompt] = useState('')

@@ -3,6 +3,8 @@ import { create } from 'zustand'
 
 export type MaskTool = 'element' | 'inpaint' | 'erase'
 
+export const ACTION_BRUSH = 'actionMask'
+
 interface ToolState {
   node: string | null
   tool: string | null

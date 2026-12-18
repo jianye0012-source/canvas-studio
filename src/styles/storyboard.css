@@ -83,6 +83,7 @@
 .cr-director.cr-sb-director { position: fixed; left: auto; right: 8px; top: 8px; transform: none; z-index: 9; height: 32px; margin: 0; background: var(--glass); border: 1px solid var(--border); }
 
 .cr-text-node { position: absolute; inset: 0; display: flex; }
+.cr-text-view { cursor: default; user-select: none; }
 .cr-rich { flex: 1; min-height: 0; overflow: auto; outline: none; padding: var(--space-2xl); font-size: 14px; line-height: 20px; color: var(--fg); cursor: text; word-break: break-word; }
 .cr-rich[data-empty="true"]::before { content: attr(data-placeholder); color: var(--subtle); pointer-events: none; }
 .cr-rich p { margin: 0; min-height: 20px; }

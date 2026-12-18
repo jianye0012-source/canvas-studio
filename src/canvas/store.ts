@@ -2,12 +2,14 @@ import { addEdge, applyEdgeChanges, applyNodeChanges, type Connection, type Edge
 import { create } from 'zustand'
 
 import type { Board } from './board'
+import { swapMention } from './mentions'
 import type { Composition, DirectorPanorama } from '../director3d/model'
 import { shortId } from '../platform/id'
 import type { PromptMark } from '../generation/marks'
 import { t } from '../platform/i18n'
 import type { SubjectLink } from '../library/library'
 import type { Kind } from '../generation/models'
+import { lastUse } from '../generation/lastUsed'
 import { defaultSettings, type Settings, type SettingsOf } from '../generation/settings'
 import type { Opening } from '../opening/store'
 import type { Op } from '../tools/ops'
@@ -42,6 +44,7 @@ type BaseData = {
   failedJob?: string
   genKey?: string
   aspect?: number
+  panelSize?: [number, number]
   op?: Op
   scriptRef?: string
   marks?: PromptMark[]
@@ -56,13 +59,13 @@ type MediaData = { subject?: SubjectLink; key?: boolean | Role }
 type EditData = { timeline?: Timeline; aiEdit?: Partial<AiEditParams>; agentEditing?: AgentEditing; exported?: string }
 
 type KindData = {
-  text: { versions?: string[]; bg?: string }
+  text: { versions?: string[]; bg?: string; size?: [number, number] }
   image: MediaData
   video: MediaData & { opening?: Opening; long?: [string, string][] }
   audio: MediaData & { clips?: boolean }
   /** cast: the screenplay's characters, scenes and props (JSON) a storyboard keeps to, sent to the model with the prompt but not shown in it */
   script: { script?: Script; accepted?: string; cast?: string }
-  group: { board?: Board; shotNumbers?: boolean; preset?: string }
+  group: { board?: Board; shotNumbers?: boolean; preset?: string; color?: string }
   director3d: { composition?: Composition; cover?: string; coverRevision?: string; panorama?: DirectorPanorama }
   memo: { size?: [number, number]; bg?: string }
   style: Record<never, never>
@@ -118,6 +121,7 @@ interface State extends Project {
   addNode: (kind: Kind, position: XYPosition, data?: NodePatch, id?: string) => string
   patch: (id: string, data: NodePatch) => void
   link: (source: string, target: string) => void
+  moveLink: (target: string, source: string, onto: string) => void
   setProgress: (promptId: string, value: number | null) => void
   setGraph: (nodes: ReelNode[], edges: Edge[]) => void
 }
@@ -136,6 +140,19 @@ function nextName(nodes: ReelNode[], kind: Kind): string {
 
 export const withData = (n: ReelNode, data: NodePatch) => ({ ...n, data: { ...n.data, ...data } }) as ReelNode
 
+function unmention(nodes: ReelNode[], edges: Edge[], gone: Edge[]): ReelNode[] {
+  const nameOf = (id: string) => nodes.find((n) => n.id === id)?.data.name ?? ''
+  return nodes.map((n) => {
+    const lost = gone.filter((e) => e.target === n.id)
+    if (!lost.length || !n.data.prompt.includes('@')) return n
+    const names = edges.filter((e) => e.target === n.id).map((e) => nameOf(e.source))
+    const prompt = lost.reduce((text, e) => swapMention(text, names, nameOf(e.source), null), n.data.prompt)
+    return prompt === n.data.prompt ? n : withData(n, { prompt })
+  })
+}
+
+export const GROUP_Z = -1001
+
 export const edgeId =(source: string, target: string) => `e-${source}-${target}`
 
 export const useReel = create<State>((set, get) => ({
@@ -153,7 +170,11 @@ export const useReel = create<State>((set, get) => ({
     for (const c of changes) if (c.type === 'select') picked = c.selected ? [...picked.filter((id) => id !== c.id), c.id] : picked.filter((id) => id !== c.id)
     set({ nodes: applyNodeChanges(changes, get().nodes), picked })
   },
-  onEdgesChange: (changes) => set({ edges: applyEdgeChanges(changes, get().edges) }),
+  onEdgesChange: (changes) => {
+    const { nodes, edges } = get()
+    const gone = changes.flatMap((c) => (c.type === 'remove' ? edges.filter((e) => e.id === c.id) : []))
+    set({ edges: applyEdgeChanges(changes, edges), ...(gone.length && { nodes: unmention(nodes, edges, gone) }) })
+  },
   onConnect: (c) => {
     if (!c.source || !c.target || c.source === c.target) return
     set({ edges: addEdge({ ...c, id: edgeId(c.source, c.target) }, get().edges) })
@@ -169,8 +190,8 @@ export const useReel = create<State>((set, get) => ({
       data: {
         name: nextName(get().nodes, kind),
         prompt: '',
-        model: kind === 'image' ? '@image' : kind === 'video' ? '@video' : kind === 'audio' ? '@speech' : '',
-        settings: defaultSettings(kind),
+        model: lastUse(kind).model || (kind === 'image' ? '@image' : kind === 'video' ? '@video' : kind === 'audio' ? '@speech' : ''),
+        settings: lastUse(kind).ratio ? { ...defaultSettings(kind), ratio: lastUse(kind).ratio } as Settings : defaultSettings(kind),
         outputs: [],
         current: 0,
         text: '',
@@ -184,6 +205,14 @@ export const useReel = create<State>((set, get) => ({
   },
   patch: (id, data) => set({ nodes: get().nodes.map((n) => (n.id === id ? withData(n, data) : n)) }),
   link: (source, target) => set({ edges: addEdge({ id: edgeId(source, target), source, target }, get().edges) }),
+  moveLink: (target, source, onto) => {
+    const edges = [...get().edges]
+    const from = edges.findIndex((e) => e.target === target && e.source === source)
+    const to = edges.findIndex((e) => e.target === target && e.source === onto)
+    if (from < 0 || to < 0 || from === to) return
+    edges.splice(to, 0, ...edges.splice(from, 1))
+    set({ edges })
+  },
   setProgress: (promptId, value) => {
     const { [promptId]: _, ...rest } = get().progress
     set({ progress: value === null ? rest : { ...rest, [promptId]: value } })
@@ -208,7 +237,6 @@ export const editData = (name = t('add.edit')): NodePatch => ({ op: { type: 'con
 export function upstream(id: string): ReelNode[] {
   const { nodes, edges } = useReel.getState()
   return edges.filter((e) => e.target === id).map((e) => nodes.find((n) => n.id === e.source)).filter((n): n is ReelNode => !!n)
-    .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
 }
 
 export function currentOutput(node: ReelNode): string | null {

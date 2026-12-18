@@ -16,7 +16,6 @@ export const IconSelect = ({ size = 20 }: P) => stroke(size, <path d="M5 3.5l10 
 export const IconRotate = ({ size = 18 }: P) => stroke(size, <><path d="M4.5 9a6 6 0 0 1 10.3-3.6L16.5 7M16.5 4v3h-3" /><rect x="6" y="10" width="6" height="6" rx="1" /></>)
 export const IconFlipH = ({ size = 18 }: P) => stroke(size, <path d="M10 2.5v15M7.5 6.5L3 10l4.5 3.5zM12.5 6.5L17 10l-4.5 3.5z" />)
 export const IconFlipV = ({ size = 18 }: P) => stroke(size, <path d="M2.5 10h15M6.5 7.5L10 3l3.5 4.5zM6.5 12.5L10 17l3.5-4.5z" />)
-export const IconDropper = ({ size = 18 }: P) => stroke(size, <path d="M13 3.5l3.5 3.5-2 2-3.5-3.5zM11.8 6.8L5 13.6V15h1.4l6.8-6.8M4 16l1-1" />)
 export const IconSpacing = ({ size = 18 }: P) => stroke(size, <><path d="M3 4v12M17 4v12" /><path d="M7 14l3-8 3 8M8.2 11h3.6" /></>)
 export const IconLineHeight = ({ size = 16 }: P) => stroke(size, <path d="M4 5l2-2 2 2M4 15l2 2 2-2M6 3v14M11 6h6M11 10h6M11 14h6" />)
 export const IconLetterSpacing = ({ size = 16 }: P) => stroke(size, <path d="M3 17h14M5 15l-2 2 2 2M15 15l2 2-2 2M6.5 12l3.5-9 3.5 9M7.8 9h4.4" />)

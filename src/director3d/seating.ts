@@ -8,9 +8,9 @@ const D2R = Math.PI / 180
  * inside the base; it sits forward so the knees clear the front edge as on a chair.
  */
 export const SEATS: Partial<Record<PropAssetId, { top: number; width: number; depth: number; front: number }>> = {
-  chair: { top: 0.48, width: 0.47, depth: 0.47, front: 0 },
-  sofa: { top: 0.4, width: 1.8, depth: 0.8, front: 0.17 },
-  bench: { top: 0.48, width: 1.6, depth: 0.45, front: 0 },
+  chair: { top: 0.5, width: 0.44, depth: 0.42, front: 0 },
+  sofa: { top: 0.46, width: 1.3, depth: 0.55, front: 0.17 },
+  bench: { top: 0.47, width: 1.4, depth: 0.4, front: 0 },
 }
 
 

@@ -7,6 +7,7 @@ import type { Kind } from '../../generation/models'
 import { freeSpot } from '../../canvas/placement'
 import { currentOutput, persisted, useReel } from '../../canvas/store'
 import { placeCharacter } from '../characterGroup'
+import { markUsed } from '../recent'
 import { IconClose } from '../../ui/icons'
 
 const GAP = 40
@@ -14,6 +15,7 @@ const GAP = 40
 export function insertSubject(s: Subject, center: { x: number; y: number }, state?: string | null, pending?: Slot[]) {
   const { addNode, link, nodes } = useReel.getState()
   const target = nodes.find((n) => n.selected && n.type !== 'group')
+  void markUsed([s.id])
   if (s.kind === 'character' && !s.video) return void placeCharacter(s, center, target?.id, state, pending)
   const media: [Kind, string][] = [[s.video ? 'video' : 'image', s.video ?? s.image], ...(s.angles ?? []).map((a): [Kind, string] => ['image', a])]
   const height = media.length * (BASE + GAP) - GAP

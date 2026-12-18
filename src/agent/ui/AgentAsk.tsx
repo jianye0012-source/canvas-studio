@@ -3,6 +3,7 @@ import { create } from 'zustand'
 
 import { answerAsk, useBot, type AskAnswer, type AskOption, type BotBlock } from '../bot'
 import { t } from '../../platform/i18n'
+import { approvalDetail } from '../toolText'
 import { PlanAsk } from './AgentCards'
 import { EPISODE_KIND, EpisodeCard, EpisodeRecord } from './AgentEpisode'
 import { GenReview, REVIEW_KIND, ReviewRecord } from './AgentReview'
@@ -52,7 +53,7 @@ function Approval({ b }: { b: BotBlock }) {
     <div className="cr-pask">
       <div className="cr-pask-q">{titleOf(b)}</div>
       {b.detail && <button className="cr-pask-link" onClick={() => setDetail(!detail)}>{t('director.approval.view')}</button>}
-      {detail && <div className="cr-pask-detail">{b.detail}</div>}
+      {detail && <div className="cr-pask-detail">{approvalDetail(b.detail!)}</div>}
       <footer>
         <label className="cr-pask-auto"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />{t('director.approval.always')}</label>
         <span className="cr-gen-fill" />

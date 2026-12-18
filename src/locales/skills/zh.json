@@ -68,7 +68,6 @@
   "skills.err.noFiles": "请为该 Skill 添加 .md 文件",
   "skills.err.primary": "根目录必须有 SKILL.md（全大写）",
   "skills.err.emptyFile": ".md 文件不能为空",
-  "skills.err.fileTooLong": "单个文件不能超过 {0} 个字符",
   "skills.err.use_scenario": "请输入使用场景",
   "skills.err.use_scenarioLimit": "使用场景不能超过 {0} 个字符",
   "skills.err.how_to_use": "请输入如何使用",

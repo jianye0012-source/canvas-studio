@@ -5,6 +5,7 @@
 }
 
 .cr-d3i {
+  outline: none;
   display: flex;
   flex-direction: column;
   width: 640px;

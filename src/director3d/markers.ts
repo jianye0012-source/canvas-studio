@@ -1,51 +1,45 @@
 import * as THREE from 'three'
 
 export const HELPER_LAYER = 1
+/** The original's cameras are orange. */
+export const CAMERA_COLOR = '#ff9f0a'
 
 export function onHelperLayer<T extends THREE.Object3D>(object: T): T {
   object.traverse((o) => o.layers.set(HELPER_LAYER))
   return object
 }
 
-export function makeLabel(text: string, height = 0.22, screen = false): THREE.Sprite {
+const LABEL_FONT = 44
+
+/** `ink` is the text colour: white on a person, the original's pale blue on a camera. */
+export function makeLabel(text: string, height = 0.18, ink = '#fff'): THREE.Sprite {
   const canvas = document.createElement('canvas')
   const g = canvas.getContext('2d')!
-  const font = 'bold 44px "PingFang SC", "Microsoft YaHei", sans-serif'
+  const font = `bold ${LABEL_FONT}px "PingFang SC", "Microsoft YaHei", sans-serif`
   g.font = font
-  canvas.width = Math.ceil(g.measureText(text).width) + 36
-  canvas.height = 64
+  canvas.width = Math.ceil(g.measureText(text).width + 0.8 * LABEL_FONT)
+  canvas.height = Math.ceil(1.5 * LABEL_FONT)
   g.font = font
-  g.fillStyle = 'rgba(40, 40, 40, 0.82)'
+  g.fillStyle = 'rgba(0, 0, 0, 0.55)'
   g.beginPath()
-  g.roundRect(0, 0, canvas.width, canvas.height, 10)
+  g.roundRect(0, 0, canvas.width, canvas.height, 0.3 * LABEL_FONT)
   g.fill()
-  g.fillStyle = '#fff'
+  g.fillStyle = ink
+  g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.fillText(text, 18, 34)
+  g.fillText(text, canvas.width / 2, canvas.height / 2)
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, sizeAttenuation: !screen }))
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true }))
   sprite.scale.set((height * canvas.width) / canvas.height, height, 1)
   sprite.renderOrder = 10
   sprite.userData.text = text
-  sprite.userData.size = new THREE.Vector2(sprite.scale.x, sprite.scale.y)
   return sprite
-}
-
-export function disposeObject(object: THREE.Object3D) {
-  object.traverse((o) => {
-    const mesh = o as THREE.Mesh
-    if (mesh.geometry) mesh.geometry.dispose()
-    for (const m of [mesh.material ?? []].flat() as THREE.Material[]) {
-      ;(m as THREE.SpriteMaterial).map?.dispose()
-      m.dispose()
-    }
-  })
 }
 
 export function cameraMarker(): THREE.Group {
   const group = new THREE.Group()
-  const material = new THREE.MeshBasicMaterial({ color: '#9ec5ff' })
+  const material = new THREE.MeshBasicMaterial({ color: CAMERA_COLOR })
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.2), material)
   body.position.z = 0.1
   const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.08, 16), material)
@@ -75,6 +69,17 @@ export function selectionRing(radius = 0.5): THREE.Mesh {
   ring.rotation.x = -Math.PI / 2
   ring.position.y = 0.01
   return onHelperLayer(ring)
+}
+
+/** Shows a selection ring on the floor of `group`, wide enough to go round what it holds. */
+export function ringAround(group: THREE.Object3D, ring = selectionRing(1)): THREE.Mesh {
+  ring.removeFromParent()
+  const size = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).divide(group.getWorldScale(new THREE.Vector3()))
+  const r = Math.max(0.3, Math.hypot(size.x, size.z) / 2 + 0.05)
+  ring.scale.set(r, r, 1)
+  ring.visible = true
+  group.add(ring)
+  return ring
 }
 
 export function jointDot(): THREE.Mesh {

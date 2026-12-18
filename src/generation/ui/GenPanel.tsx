@@ -24,9 +24,11 @@ import { presetLabel, presetOf, PresetPicker } from './PresetPicker'
 import { PromptBox } from './PromptBox'
 import { DirectorStyleButton } from './DirectorStyle'
 import { OptimizeButton } from './Optimize'
-import { CharCount, FillerChip, PauseChip, TranslateButton } from './PromptTools'
+import { FillerChip, PauseChip, TranslateButton } from './PromptTools'
 import { PromptLibraryButton } from './PromptLibrary'
 import { PickBanner, RefPicker, RefThumbs } from './RefPicker'
+import { usePick } from './pick'
+import { ExpandedPanel, useExpanded } from './ExpandedPanel'
 import { SettingsPicker } from './SettingsPicker'
 import { TextModelPicker } from './TextModelPicker'
 import { VoiceButton } from '../../audio/ui/VoiceDialog'
@@ -34,7 +36,6 @@ import { accepted } from '../refs'
 import { ModelWarning, RefNotice, StyleWarning, UnusedRefs } from './Warnings'
 import { IconArrowUp, IconClose, IconSpark, IconStop } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
-import { usePanElementIntoView } from '../../ui/panIntoView'
 import { attempt, toast } from '../../ui/Toast'
 import { ScriptPresetChip } from '../../script/ui/ScriptPresetChip'
 import { confirmRegenerate } from '../../script/ui/confirm'
@@ -108,28 +109,28 @@ function Chips({ node, area }: { node: ReelNode; area: RefObject<HTMLDivElement 
   )
 }
 
+const idleTitle = (node: ReelNode) => (notInstalled(node).length ? t('models.notInstalled', notInstalled(node)[0]) : needText(node) || t('gen.generate'))
+
 export function GenPanel({ node }: { node: ReelNode }) {
   useReel((s) => s.edges)
   const area = useRef<HTMLDivElement>(null)
-  const [marker, setMarker] = useState<HTMLSpanElement | null>(null)
-  // a node that just got selected (a new one in a free spot often sits low) shows its whole panel above the bottom toolbar
-  usePanElementIntoView(marker?.parentElement, true)
   const [advanced, setAdvanced] = useState(false)
   const running = !!node.data.job
   const cancelling = useCancelling((st) => !!st[node.id])
   const checked = useModelsChecked()
-  const ready = canGenerate(node) && checked
+  const picking = usePick((s) => s.target === node.id)
+  const ready = canGenerate(node) && checked && !picking
   const submit = () => (running ? attempt(stopJob(node)) : ready && !cancelling && void confirmRegenerate(node).then((ok) => ok && run(node.id)))
   const { op } = node.data
   const speech = node.type === 'audio' && isSpeech(node.data.model)
   const media = node.type === 'image' || node.type === 'video' || node.type === 'audio'
   const fixed = !!op && !isEdit(node) && !readsPrompt(op)
-  return (
-    <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nopan nowheel">
-      <span ref={setMarker} hidden />
+  const expanded = useExpanded((s) => s.node === node.id)
+  const body = (
+    <>
       {(node.type === 'image' || node.type === 'video') && !op && <DirectionRow node={node} />}
       <Chips node={node} area={area} />
-      <RefThumbs node={node} />
+      <RefThumbs node={node} area={isEdit(node) || fixed ? undefined : area} />
       {isEdit(node) ? <AiEdit node={node} /> : fixed ? <OpCard node={node} /> : <PromptBox node={node} area={area} onSubmit={submit} />}
       {!isEdit(node) && <div className="cr-gen-bar">
         {/* pickers on the left shorten with an ellipsis; when even that does not fit they take a row of their own above the icons and Generate */}
@@ -154,12 +155,11 @@ export function GenPanel({ node }: { node: ReelNode }) {
         {(node.type === 'image' || node.type === 'video') && !op && (
           <button className={`cr-gen-icon${advanced ? ' is-on' : ''}`} title={t('autolink.advanced')} onClick={() => setAdvanced(!advanced)}><IconSliders /></button>
         )}
-        {speech && <CharCount node={node} />}
         <button
           className={`cr-gen-go${running ? ' is-running' : ''}`}
           disabled={!running && (!ready || cancelling)}
           onClick={submit}
-          title={running ? t('gen.stop') : cancelling ? t('job.cancelling') : !checked ? t('models.checking') : notInstalled(node).length ? t('models.notInstalled', notInstalled(node)[0]) : needText(node) || t('gen.generate')}
+          title={running ? t('gen.stop') : cancelling ? t('job.cancelling') : !checked ? t('models.checking') : picking ? t('ref.pickBlocksSend') : idleTitle(node)}
         >
           {running ? <IconStop /> : checked ? <IconArrowUp /> : <span className="cr-spinner cr-spinner-xs" />}
         </button>
@@ -168,6 +168,12 @@ export function GenPanel({ node }: { node: ReelNode }) {
       {advanced && (node.type === 'image' || node.type === 'video') && !op && <AdvancedSettings node={node} />}
       <PickBanner node={node} />
       <RefNotice />
+    </>
+  )
+  if (expanded) return <ExpandedPanel node={node}>{body}</ExpandedPanel>
+  return (
+    <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nopan nowheel">
+      {body}
     </NodeToolbar>
   )
 }

@@ -101,6 +101,7 @@ export default function LightSphere({ src, direction, rim, color, front, onKey, 
       draw.current = null
       probe.current = null
       for (const x of [globeGeometry, globeMaterial, planeGeometry, texture, planeMaterial, dotGeometry, dotMaterial, bulbGeometry, keyMaterial, rimMaterial, beamGeometry, beamMaterial]) x.dispose()
+      renderer.forceContextLoss()
       renderer.dispose()
       el.removeChild(renderer.domElement)
     }

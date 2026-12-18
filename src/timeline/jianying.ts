@@ -1,10 +1,11 @@
 import { t } from '../platform/i18n'
+import { uuid } from '../platform/id'
 import { dbToGain, round, type TextItem } from './model'
 import { safeName, tracksOf, uniqueSources, type Item, type Project } from './nle'
 import type { ZipEntry } from './zip'
 
 const us = (sec: number) => Math.max(0, Math.round(sec * 1e6))
-const guid = () => crypto.randomUUID().toUpperCase()
+const guid = () => uuid().toUpperCase()
 const range = (start: number, duration: number) => ({ start: us(start), duration: us(duration) })
 const rgb = (hex: string) => [1, 3, 5].map((i) => round(parseInt(hex.slice(i, i + 2), 16) / 255))
 

@@ -7,6 +7,7 @@ import { castVoice, loadVoices, useVoices } from '../../library/library'
 import { defaultSettings } from '../../generation/settings'
 import type { Asset, AssetKind } from '../script'
 import { isMedia, useReel, type NodeOf } from '../../canvas/store'
+import { focusNodes } from '../../canvas/ui/viewMoves'
 import { VoiceDialog, voiceLabel } from '../../audio/ui/VoiceDialog'
 import { IconAudio, IconCheck, IconLink, IconMore, IconPlus } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
@@ -71,12 +72,13 @@ export function AssetView({ node, onNext, onClose }: { node: NodeOf<'script'>; o
     const { nodes: list, edges, setGraph } = useReel.getState()
     setGraph(list.map((n) => ({ ...n, selected: n.id === id })), edges)
     onClose()
-    setTimeout(() => void rf.fitView({ nodes: [{ id }], duration: 300, padding: 0.3, maxZoom: 1 }), 50)
+    setTimeout(() => focusNodes(rf, [id]), 50)
   }
 
   return (
     <div className="cr-sc-assets">
       <div className="cr-sc-assets-body">
+        {script.style.trim() && <div className="cr-sc-gstyle"><em>{t('p2.globalStyle')}</em><span>{script.style.trim()}</span></div>}
         {assetGroups(script).map(([kind, list]) => (
           <section key={kind}>
             <h4>{t(`shots.kind.${kind}`)}</h4>

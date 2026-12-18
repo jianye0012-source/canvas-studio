@@ -11,7 +11,10 @@ const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })
 export function openDirector3d(nodeId: string) {
   const node = kindNode(nodeId, 'director3d')
   if (!node || !ensureGpu('director')) return
-  useDirector.getState().open(nodeId, compositionOf(node))
+  const c = compositionOf(node)
+  useDirector.getState().open(nodeId, c)
+  // the person a first opening adds comes in selected, as in the original
+  if (!node.data.composition) useDirector.getState().select(c.characters.map((e) => e.id))
 }
 
 const close = () => useDirector.getState().close()

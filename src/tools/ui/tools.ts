@@ -2,8 +2,11 @@ import type { ComponentType, ReactNode } from 'react'
 import type { Label } from '../../canvas/derive'
 
 import type { ReelNode } from '../../canvas/store'
+import { t } from '../../platform/i18n'
+import { isSvg } from '../../platform/media'
 import type { Op, ToolOps } from '../ops'
 import type { Item } from './Bar'
+import { block } from './items'
 
 export type BarKind = 'image' | 'video' | 'audio'
 
@@ -24,6 +27,7 @@ export interface Entry {
   slot: string
   order: number
   primary?: true
+  vector?: true
   item: (c: BarCtx) => Item | null
 }
 
@@ -51,9 +55,11 @@ const ENTRIES = defs.flatMap((d) => d.entries ?? []).sort((a, b) => a.order - b.
 
 const entriesIn = (bar: BarKind, slot: string) => ENTRIES.filter((e) => e.bar === bar && e.slot === slot)
 
-export const itemsIn = (bar: BarKind, slot: string, ctx: BarCtx) => entriesIn(bar, slot).flatMap((e): [Entry, Item][] => {
+export const onVector = (src: string, shown: [Entry, Item][]): [Entry, Item][] => (isSvg(src) ? shown.map(([e, item]) => [e, e.vector ? item : { ...item, ...block(t('tb.svgRaster')) }]) : shown)
+
+export const itemsIn = (bar: BarKind, slot: string, ctx: BarCtx) => onVector(ctx.src, entriesIn(bar, slot).flatMap((e): [Entry, Item][] => {
   const item = e.item(ctx)
   return item ? [[e, item]] : []
-})
+}))
 
 export const CARDS: Record<string, ComponentType<{ node: ReelNode }>> = Object.fromEntries(defs.flatMap((d) => (d.op && d.card ? [[d.op.type, d.card]] : [])))

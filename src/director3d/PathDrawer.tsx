@@ -3,136 +3,174 @@ import * as THREE from 'three'
 
 import { t } from '../platform/i18n'
 import { HELPER_LAYER, type DirectorEngine } from './engine'
-import type { BezierPoint, Composition, MotionPath, Vec3 } from './model'
-import { MAX_PENCIL_POINTS, bezierPointsOf, makePath, moveHandle, polyline, smoothStroke, splitAt } from './paths'
-import { trackPath } from './timeline'
-import { useTimeline } from './timelineState'
-import { attachPath, patchPath, tracksOf } from './trackEdit'
-
-const COLOR = '#5ddcff'
-const v3 = (p: Vec3) => new THREE.Vector3(p.x, p.y, p.z)
-
-function helper<T extends THREE.Object3D>(o: T): T {
-  o.layers.set(HELPER_LAYER)
-  o.traverse((x) => x.layers.set(HELPER_LAYER))
-  o.renderOrder = 10
-  return o
-}
-
-function lineOf(points: Vec3[], color = COLOR) {
-  const material = new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true })
-  return helper(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(v3)), material))
-}
-
-const dot = (p: Vec3, r: number, color: string) => {
-  const m = helper(new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true })))
-  m.position.copy(v3(p))
-  return m
-}
-
-const shift = (p: Vec3, o: Vec3 | undefined): Vec3 => (o ? { x: p.x + o.x, y: p.y + o.y, z: p.z + o.z } : p)
-
-interface Handle { path: MotionPath; index: number; role: 'anchor' | 'in' | 'out'; offset?: Vec3 }
+import { shownAt } from './keyTrail'
+import type { Composition, MotionPath, Vec3 } from './model'
+import { patchPath } from './pathBind'
+import { extendAt } from './pathDraft'
+import { moveAnchor } from './pathKeys'
+import { MARK_COLOR, clearMeshes, dot, drawTracks, type Handle, type TrailKey } from './pathMeshes'
+import { bezierPointsOf, lineSpot, moveHandle, splitAt } from './paths'
+import { PathSketch } from './PathSketch'
+import { editing, shownTracks } from './pathView'
+import { pickPath } from './picked'
+import { useDirector } from './store'
+import { useTimeline, type Picked } from './timelineState'
+import { setKey, type TrackRef } from './trackEdit'
 
 export function PathDrawer({ engine, composition, commit }: { engine: DirectorEngine; composition: Composition; commit: (next: Composition) => void }) {
   const drawing = useTimeline((s) => s.drawing)
+  const picked = useTimeline((s) => s.picked)
+  const hidden = useTimeline((s) => s.playing || s.exporting !== null)
+  const time = useTimeline((s) => s.time)
+  const selected = useDirector((s) => s.selected)
   const latest = useRef(composition)
   latest.current = composition
   const layer = useRef(new THREE.Group())
+  const paths = useRef(new THREE.Group())
+  const marks = useRef(new THREE.Group())
+  const drawn = useRef<TrackRef[]>([])
 
   useEffect(() => {
     const group = layer.current
     group.name = 'MotionPaths'
+    group.add(paths.current, marks.current)
     engine.root.add(group)
+    engine.invalidate()
     return () => {
       engine.root.remove(group)
+      clearMeshes(paths.current)
+      clearMeshes(marks.current)
+      engine.invalidate()
     }
   }, [engine])
 
   useEffect(() => {
-    const group = layer.current
-    group.clear()
-    const tl = composition.animation
-    for (const { track } of tracksOf(tl)) {
-      const path = trackPath(track, tl.motionPaths)
-      if (!path?.enabled) continue
-      const base = path.offset
-      group.add(lineOf(polyline(path).map((p) => shift(p, base))))
-      bezierPointsOf(path).forEach((b, index) => {
-        const anchor = dot(shift(b.anchor, base), 0.07, '#ffffff')
-        anchor.userData.handle = { path, index, role: 'anchor', offset: base } satisfies Handle
-        group.add(anchor)
-        for (const role of ['in', 'out'] as const) {
-          const h = b[role]
-          if (!h) continue
-          group.add(lineOf([shift(b.anchor, base), shift(h, base)], '#7f8a96'))
-          const knob = dot(shift(h, base), 0.05, COLOR)
-          knob.userData.handle = { path, index, role, offset: base } satisfies Handle
-          group.add(knob)
-        }
-      })
-    }
-  }, [composition])
+    drawn.current = drawTracks(paths.current, composition, shownTracks(composition, selected, picked), picked)
+    engine.invalidate()
+  }, [engine, composition, picked, selected])
 
   useEffect(() => {
-    const canvas = engine.renderer.domElement
+    clearMeshes(marks.current)
+    for (const ref of drawn.current) {
+      const at = shownAt(composition, ref, time)
+      if (at) marks.current.add(dot(at, 0.105, MARK_COLOR))
+    }
+    engine.invalidate()
+  }, [engine, composition, picked, selected, time])
+
+  useEffect(() => {
+    layer.current.visible = !hidden
+    engine.invalidate()
+  }, [engine, hidden])
+
+  useEffect(() => {
+    const canvas = engine.canvas
     const ray = new THREE.Raycaster()
     ray.layers.set(HELPER_LAYER)
-    ray.params.Line = { threshold: 0.08 }
+    let before2: (Picked | null)[] = [null, null]
+    const aim = (e: MouseEvent) => ray.setFromCamera(engine.pointer.ndc(e.clientX, e.clientY), engine.editorCamera)
     const pick = (e: MouseEvent) => {
-      const r = canvas.getBoundingClientRect()
-      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), engine.editorCamera)
-      return ray.intersectObjects(layer.current.children, false)
+      aim(e)
+      ray.params.Line = { threshold: Math.max(0.08, engine.editorCamera.position.distanceTo(engine.controls.target) * 0.012) }
+      return ray.intersectObjects(paths.current.children, false)
     }
-    const ground = (e: MouseEvent) => engine.groundPoint(e.clientX, e.clientY)
-    const down = (e: PointerEvent) => {
-      if (useTimeline.getState().drawing || e.button !== 0) return
-      const hit = pick(e).find((h) => h.object.userData.handle)
-      if (!hit) return
-      e.stopPropagation()
-      const handle = hit.object.userData.handle as Handle
-      const start = bezierPointsOf(handle.path)[handle.index]
-      const y = (handle.role === 'anchor' ? start.anchor : start[handle.role]!).y
-      engine.controls.enabled = false
-      canvas.setPointerCapture(e.pointerId)
-      let next: MotionPath = handle.path
+    const planeAt = (e: MouseEvent, y: number): Vec3 | null => {
+      aim(e)
+      const local = ray.ray.clone().applyMatrix4(engine.root.matrixWorld.clone().invert())
+      const hit = local.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), new THREE.Vector3())
+      return hit && { x: hit.x, y, z: hit.z }
+    }
+    const extension = (e: MouseEvent): Handle | null => {
+      const sel = useTimeline.getState().picked
+      if (sel?.kind !== 'point') return null
+      const path = latest.current.animation.motionPaths.find((p) => p.id === sel.pathId)
+      const end = path && bezierPointsOf(path)[sel.index]
+      if (!path || !end) return null
+      const o = path.offset ?? { x: 0, y: 0, z: 0 }
+      const g = planeAt(e, end.anchor.y + o.y)
+      const grown = g && extendAt(bezierPointsOf(path), sel.index, { x: g.x - o.x, y: end.anchor.y, z: g.z - o.z })
+      return grown ? { path: { ...path, bezierPoints: grown.points, points: grown.points.map((p) => p.anchor) }, index: grown.index, role: 'anchor', offset: path.offset } : null
+    }
+    const dragKey = (e: PointerEvent, key: TrailKey, ball: THREE.Object3D) => {
+      const before = latest.current
+      const from = { x: e.clientX, y: e.clientY }
+      let next: Composition | null = null
       const move = (ev: PointerEvent) => {
-        const g = ground(ev)
+        const g = (next || Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 4) && planeAt(ev, key.position.y)
         if (!g) return
-        const at = { x: g.x - (handle.offset?.x ?? 0), y, z: g.z - (handle.offset?.z ?? 0) }
-        const points = [...bezierPointsOf(handle.path)]
-        points[handle.index] = moveHandle(points[handle.index], handle.role, at)
-        const closed = points.length > 2
-          && handle.role === 'anchor'
-          && (handle.index === 0 || handle.index === points.length - 1)
-          && points[0].anchor.x === points.at(-1)!.anchor.x
-          && points[0].anchor.z === points.at(-1)!.anchor.z
-        if (closed) {
-          const other = handle.index === 0 ? points.length - 1 : 0
-          points[other] = moveHandle(points[other], 'anchor', at)
-        }
-        next = { ...handle.path, bezierPoints: points, points: points.map((p) => p.anchor) }
-        hit.object.position.set(g.x, y + (handle.offset?.y ?? 0), g.z)
+        next = setKey(before, key.targetId, ['position'], key.time, t('d3t.mainCamera'), { position: g })
+        ball.position.set(g.x, g.y, g.z)
+        engine.invalidate()
       }
       const up = () => {
         canvas.removeEventListener('pointermove', move)
         canvas.removeEventListener('pointerup', up)
         engine.controls.enabled = true
-        if (next !== handle.path) commit(patchPath(latest.current, next))
+        if (next) return commit(next)
+        useDirector.getState().select([key.targetId])
+        useDirector.setState({ tab: 'motion' })
+        useTimeline.getState().set({ picked: { kind: 'key', trackId: key.trackId, prop: 'position', time: key.time }, time: key.time, playing: false })
+      }
+      engine.controls.enabled = false
+      canvas.setPointerCapture(e.pointerId)
+      canvas.addEventListener('pointermove', move)
+      canvas.addEventListener('pointerup', up)
+    }
+    const down = (e: PointerEvent) => {
+      before2 = [before2[1], useTimeline.getState().picked]
+      if (useTimeline.getState().drawing || e.button !== 0 || engine.gizmo.controls.axis || useDirector.getState().view === 'camera') return
+      const hits = pick(e)
+      const hit = hits.find((h) => h.object.userData.handle) ?? hits.find((h) => h.object.userData.trailKey) ?? hits.find((h) => h.object.userData.pathId)
+      const grown = hit ? null : extension(e)
+      if (!hit && !grown) return
+      // a click on a path is ours: the engine would otherwise read it as a click on empty space and clear the selection
+      e.stopImmediatePropagation()
+      if (hit?.object.userData.trailKey) return dragKey(e, hit.object.userData.trailKey, hit.object)
+      const handle = grown ?? (hit!.object.userData.handle as Handle | undefined)
+      const from = { x: e.clientX, y: e.clientY }
+      const before = latest.current
+      let moved = false
+      let next: MotionPath | null = grown?.path ?? null
+      if (grown) useDirector.getState().commit(patchPath(before, grown.path), true)
+      engine.controls.enabled = false
+      canvas.setPointerCapture(e.pointerId)
+      const move = (ev: PointerEvent) => {
+        moved ||= Math.hypot(ev.clientX - from.x, ev.clientY - from.y) > 4
+        if (!moved || !handle) return
+        const start = bezierPointsOf(handle.path)[handle.index]
+        const y = (handle.role === 'anchor' ? start.anchor : start[handle.role]!).y
+        const g = planeAt(ev, y + (handle.offset?.y ?? 0))
+        if (!g) return
+        const at = { x: g.x - (handle.offset?.x ?? 0), y, z: g.z - (handle.offset?.z ?? 0) }
+        const old = bezierPointsOf(handle.path)
+        const points = handle.role === 'anchor' ? moveAnchor(old, handle.index, at) : old.map((p, i) => (i === handle.index ? moveHandle(p, handle.role, at) : p))
+        next = { ...handle.path, bezierPoints: points, points: points.map((p) => p.anchor) }
+        if (grown) useDirector.getState().commit(patchPath(before, next), true)
+        else hit!.object.position.set(g.x, g.y, g.z)
+        engine.invalidate()
+      }
+      const up = () => {
+        canvas.removeEventListener('pointermove', move)
+        canvas.removeEventListener('pointerup', up)
+        engine.controls.enabled = true
+        if (next) commit(patchPath(before, next))
+        if (grown) pickPath(grown.path.id, grown.index)
+        else if (!moved) pickPath(handle?.path.id ?? hit!.object.userData.pathId, handle?.index)
       }
       canvas.addEventListener('pointermove', move)
       canvas.addEventListener('pointerup', up)
     }
     const dbl = (e: MouseEvent) => {
-      if (useTimeline.getState().drawing) return
-      const hit = pick(e).find((h) => h.object instanceof THREE.Line && h.index !== undefined)
-      if (!hit) return
-      const owner = tracksOf(latest.current.animation)
-        .map(({ track }) => trackPath(track, latest.current.animation.motionPaths))
-        .find((p) => p && polyline(p).length === (hit.object as THREE.Line).geometry.attributes.position.count)
-      if (!owner) return
-      const { points } = splitAt(bezierPointsOf(owner), hit.index! / Math.max(1, polyline(owner).length - 1))
-      commit(patchPath(latest.current, { ...owner, bezierPoints: points }))
+      if (useTimeline.getState().drawing || useDirector.getState().view === 'camera') return
+      const hit = pick(e).find((h) => h.object.userData.pathId && h.index !== undefined)
+      const owner = hit && latest.current.animation.motionPaths.find((p) => p.id === hit.object.userData.pathId)
+      // the two clicks before a double-click have already picked the path: only a path that was being edited before them takes a new point
+      if (!owner || !editing(before2[0], owner.id)) return
+      const points = bezierPointsOf(owner)
+      const spot = lineSpot(points, hit.index!)
+      const split = splitAt(points, spot.segment, spot.t)
+      commit(patchPath(latest.current, { ...owner, bezierPoints: split.points }))
+      pickPath(owner.id, split.index)
     }
     canvas.addEventListener('pointerdown', down, true)
     canvas.addEventListener('dblclick', dbl)
@@ -142,68 +180,5 @@ export function PathDrawer({ engine, composition, commit }: { engine: DirectorEn
     }
   }, [engine])
 
-  useEffect(() => {
-    if (!drawing) return
-    const canvas = engine.renderer.domElement
-    const preview = new THREE.Group()
-    engine.root.add(preview)
-    const anchors: BezierPoint[] = []
-    let stroke: Vec3[] = []
-    const redraw = () => {
-      preview.clear()
-      const pts = drawing.tool === 'pencil' ? stroke : polyline(makePath(anchors, 0, 1, '', 'preview'))
-      if (pts.length > 1) preview.add(lineOf(pts))
-      for (const a of anchors) preview.add(dot(a.anchor, 0.07, '#ffffff'))
-    }
-    const finish = (points: BezierPoint[]) => {
-      useTimeline.getState().set({ drawing: null })
-      if (points.length >= 2) commit(attachPath(latest.current, drawing.targetId, null, points, t('d3t.mainCamera'), t(`d3t.draw.${drawing.tool}`)))
-    }
-    const down = (e: PointerEvent) => {
-      if (e.button !== 0) return
-      const g = engine.groundPoint(e.clientX, e.clientY)
-      if (!g) return
-      // the stroke owns this drag: no other canvas handler (selection, camera orbit) may take it
-      e.stopImmediatePropagation()
-      e.preventDefault()
-      engine.controls.enabled = false
-      canvas.setPointerCapture(e.pointerId)
-      if (drawing.tool === 'pencil') stroke = [g]
-      else anchors.push({ anchor: g, handleMode: 'vertex' })
-      redraw()
-      const move = (ev: PointerEvent) => {
-        const p = engine.groundPoint(ev.clientX, ev.clientY)
-        if (!p) return
-        if (drawing.tool === 'pencil') {
-          if (stroke.length < MAX_PENCIL_POINTS) stroke.push(p)
-        } else {
-          const a = anchors[anchors.length - 1]
-          anchors[anchors.length - 1] = { ...a, out: p, in: { x: 2 * a.anchor.x - p.x, y: p.y, z: 2 * a.anchor.z - p.z }, handleMode: 'symmetric' }
-        }
-        redraw()
-      }
-      const up = () => {
-        canvas.removeEventListener('pointermove', move)
-        canvas.removeEventListener('pointerup', up)
-        engine.controls.enabled = true
-        if (drawing.tool === 'pencil') finish(smoothStroke(stroke))
-      }
-      canvas.addEventListener('pointermove', move)
-      canvas.addEventListener('pointerup', up)
-    }
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') finish(anchors)
-      if (e.key === 'Escape') useTimeline.getState().set({ drawing: null })
-    }
-    canvas.addEventListener('pointerdown', down, true)
-    document.addEventListener('keydown', key, true)
-    return () => {
-      canvas.removeEventListener('pointerdown', down, true)
-      document.removeEventListener('keydown', key, true)
-      engine.root.remove(preview)
-      engine.controls.enabled = true
-    }
-  }, [drawing, engine])
-
-  return drawing ? <div className="d3t-draw-hint">{t(drawing.tool === 'pen' ? 'd3t.penHint' : 'd3t.pencilHint')}</div> : null
+  return drawing ? <PathSketch engine={engine} drawing={drawing} composition={composition} commit={commit} /> : null
 }

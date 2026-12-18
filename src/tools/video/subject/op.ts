@@ -13,10 +13,15 @@ declare module '../../ops' {
   }
 }
 
+export function removePrompt(marks: { text: string }[]): string {
+  const names = marks.map((m) => m.text.trim()).filter(Boolean)
+  return names.length ? `Remove the ${names.join(' and the ')}.` : 'Remove the marked object.'
+}
+
 /** Remove the marked subjects (LTX 2.3), or replace each with a picture (Wan VACE). Modifying a subject is the clip edit. */
 export default {
   type: 'subjectEdit',
   output: 'video',
   needs: 'video',
-  build: (op, inputs) => (op.remove ? removeGraph(inputs.videos[0], op.marks, 'Remove the marked object.') : subjectGraph(inputs.videos[0], op)),
+  build: (op, inputs) => (op.remove ? removeGraph(inputs.videos[0], op.marks, removePrompt(op.marks)) : subjectGraph(inputs.videos[0], op)),
 } satisfies OpDef<'subjectEdit'>

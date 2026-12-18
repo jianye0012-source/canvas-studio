@@ -1,4 +1,4 @@
-import { useStore } from '@xyflow/react'
+import { useReactFlow, useStore } from '@xyflow/react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { create } from 'zustand'
 import { defaultResolution } from '../../../generation/defaults'
@@ -79,6 +79,27 @@ export function openOutpaint(node: string, src: string) {
 }
 
 const pct = (v: number) => `${v * 100}%`
+
+const VIEW_TOP = 116
+const VIEW_ROOM = 432
+
+export function useOutpaintView() {
+  const rf = useReactFlow()
+  const id = useTool((s) => (s.tool === 'outpaint' ? s.node : null))
+  useEffect(() => {
+    const node = id ? rf.getInternalNode(id) : undefined
+    const pane = document.querySelector('.react-flow')
+    if (!node || !pane) return
+    const before = rf.getViewport()
+    const { x, y } = node.internals.positionAbsolute
+    const w = node.measured.width ?? 1
+    const h = node.measured.height ?? 1
+    const room = pane.clientHeight - VIEW_ROOM
+    const zoom = Math.min((pane.clientWidth - 160) / w, room / h, 1.2) / 2
+    void rf.setViewport({ x: pane.clientWidth / 2 - (x + w / 2) * zoom, y: VIEW_TOP + room / 2 - (y + h / 2) * zoom, zoom }, { duration: 300 })
+    return () => void rf.setViewport(before, { duration: 300 })
+  }, [id, rf])
+}
 
 export function OutpaintLayer() {
   const { w, h, value, ratio, pads, dragging, set } = useOutpaint()

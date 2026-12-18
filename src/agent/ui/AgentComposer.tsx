@@ -4,7 +4,7 @@ import { defaultProvider, sendMessage, stopTurn, useBot } from '../bot'
 import { uploadFile } from '../../platform/gateway/api'
 import { attach, blankSetting, buildRequest, detach, options, setterSummary, useAgentMode, type Attached } from '../modes'
 import { t } from '../../platform/i18n'
-import { loadSubjects, useLibrary } from '../../library/library'
+import { loadSubjects, useLibrary, type Subject } from '../../library/library'
 import { endRef, REF_MIME, SUBJECT_MIME } from '../../canvas/refDrag'
 import { useSkills } from '../../skills/skills'
 import { currentOutput, useReel, type ReelNode } from '../../canvas/store'
@@ -21,14 +21,16 @@ import { ScriptPresetChip } from '../../script/ui/ScriptPresetChip'
 import { SkillButton, SkillChip, SlashPanel, useSkillList, type SkillTab } from '../../skills/ui/SkillPicker'
 
 const DOC_MAX = 30000
-const FILE_MAX = 20 * 1024 * 1024
 const MENTION_MAX = 12
+const FILE_MAX = 20 * 1024 * 1024
 
 export function nodeItem(n: ReelNode): Attached {
   const src = currentOutput(n)
   const media = (n.type === 'image' || n.type === 'video') && src
   return { id: n.id, name: n.data.name, type: n.type, kind: media ? (n.type as 'image' | 'video') : 'node', src: media ? src : undefined }
 }
+
+const subjectItem = (s: Subject): Attached => ({ id: '', name: s.name, kind: s.video ? 'video' : 'image', src: s.video ?? s.image })
 
 function Thumb({ a }: { a: Attached }) {
   if (a.kind === 'image') return <img className="cr-chip-img" src={a.src} />
@@ -74,7 +76,7 @@ function AttachMenu() {
         <h4>{t('director.subjects')}</h4>
         {subjects.length === 0 && <div className="cr-side-empty">{t('director.noSubjects')}</div>}
         <div className="cr-library-grid">
-          {subjects.map((s) => <button key={s.id} title={s.name} onClick={() => attach({ id: '', name: s.name, kind: 'image', src: s.image })}><img src={s.image} /><span>{s.name}</span></button>)}
+          {subjects.map((s) => <button key={s.id} title={s.name} onClick={() => attach(subjectItem(s))}><img src={s.image} /><span>{s.name}</span></button>)}
         </div>
         <h4>{t('director.canvasMedia')}</h4>
         {nodes.length === 0 && <div className="cr-side-empty">{t('director.noCanvasMedia')}</div>}
@@ -97,7 +99,7 @@ function useMentionItems(query: string | null): Attached[] {
   const q = query.toLowerCase()
   return [
     ...nodes.filter((n) => n.type !== 'group' && n.data.name.toLowerCase().includes(q)).map(nodeItem),
-    ...subjects.filter((s) => s.name.toLowerCase().includes(q)).map((s): Attached => ({ id: '', name: s.name, kind: 'image', src: s.image })),
+    ...subjects.filter((s) => s.name.toLowerCase().includes(q)).map(subjectItem),
   ].slice(0, MENTION_MAX)
 }
 
@@ -203,7 +205,7 @@ export function Composer() {
     e.preventDefault()
     e.stopPropagation()
     endRef()
-    attach(node ? nodeItem(node) : { id: '', name: subject!.name, kind: 'image', src: subject!.image })
+    attach(node ? nodeItem(node) : subjectItem(subject!))
   }
   const submit = () => {
     if (!ready) return

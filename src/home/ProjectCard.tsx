@@ -77,12 +77,13 @@ export function ProjectCard({ p, vertical = false, onChanged }: Props) {
               autoFocus
               defaultValue={p.name}
               maxLength={NAME_MAX}
+              onFocus={(e) => e.currentTarget.select()}
               onClick={(e) => e.stopPropagation()}
               onBlur={(e) => rename(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditing(false) }}
             />
           )
-          : <b>{p.name}</b>}
+          : <b className="cr-home-name" onClick={(e) => { e.stopPropagation(); setEditing(true) }}>{p.name}</b>}
         <span>{day(p.created ?? p.updated)}</span>
       </div>
       <button

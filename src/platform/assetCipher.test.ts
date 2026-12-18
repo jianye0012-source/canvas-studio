@@ -17,6 +17,19 @@ describe('asset cipher', () => {
     expect([...new Uint8Array(await decryptAsset(buffer(b)))]).toEqual([...plain])
   })
 
+  it('decrypts in its own code where the browser gives no Web Crypto, as on a plain-HTTP LAN address', async () => {
+    const plain = Uint8Array.from({ length: 1000 }, (_, i) => (i * 31 + 7) & 0xff)
+    const cipher = await encryptAsset(plain)
+    const subtle = Object.getOwnPropertyDescriptor(crypto, 'subtle') ?? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(crypto), 'subtle')!
+    Object.defineProperty(crypto, 'subtle', { value: undefined, configurable: true })
+    try {
+      expect([...new Uint8Array(await decryptAsset(buffer(cipher)))]).toEqual([...plain])
+      await expect(decryptAsset(buffer(cipher.subarray(0, 20)))).rejects.toBeTruthy()
+    } finally {
+      Object.defineProperty(crypto, 'subtle', subtle)
+    }
+  })
+
   it('passes plaintext through', async () => {
     const plain = new TextEncoder().encode('{"characters":[]}')
     expect(text(await decryptAsset(buffer(plain)))).toBe('{"characters":[]}')

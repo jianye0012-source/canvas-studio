@@ -14,7 +14,7 @@ export const LIGHT_DEFAULTS: Record<(typeof LIGHT_ASSETS)[number], Partial<Prop>
 
 export const isLight = (id: PropAssetId) => id === 'light_point' || id === 'light_spot'
 
-const SUN_DISTANCE = 36
+const SUN_DISTANCE = Math.hypot(5, 10, 5)
 const AMBIENT = 1.05
 const HEMI = 0.85
 const STRENGTH = 2.5
@@ -34,7 +34,7 @@ export class SceneLights {
   constructor(scene: THREE.Scene) {
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(1024, 1024)
-    Object.assign(this.sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 120 })
+    Object.assign(this.sun.shadow.camera, { near: 0.5, far: 50 })
     this.fill.position.set(-5, 3, -5)
     scene.add(this.ambient, this.hemi, this.sun, this.fill)
     this.apply(DEFAULT_LIGHTING)

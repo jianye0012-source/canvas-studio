@@ -33,7 +33,7 @@ exports[`agent mode context > adds setter, adaptation, preset, nodes and files >
 
 [Adaptation settings — direction: undefined; episodes: 12]
 
-[Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace the default shot count.]
+[Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace any other shot count rule; condense the story to fit them.]
 
 [Referenced nodes: n1 (image "Hero")]
 
@@ -50,7 +50,7 @@ exports[`agent mode context > adds setter, adaptation, preset, nodes and files >
 
 [Script settings (fields not listed are up to you) — genre: director.opt.genres; episodes: 8; look: noir]
 
-[Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace the default shot count.]
+[Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace any other shot count rule; condense the story to fit them.]
 
 [Referenced nodes: n1 (image "Hero")]
 
@@ -267,7 +267,7 @@ Use the drama preset."
 exports[`system prompts > audio split > system 1`] = `"You cut audio files. You get a summary of an audio file and an instruction. Reply with JSON only: {"segments": [[start, end], ...]} in seconds, the parts to keep as separate clips, in order, within the duration. Deleting a range keeps the parts around it; cutting at points keeps every piece between them; "smart" or vague requests should follow the pauses."`;
 
 exports[`system prompts > camera move > system 1`] = `
-"你是导演台的运镜助手。根据用户的运镜描述、参考图（当前导演台视角）和场景数据，为指定机位生成一条可编辑的运镜轨迹。
+"你是导演台的运镜助手。根据用户的运镜描述、参考图（当前导演台视角）和场景数据，为主机位生成一条可编辑的运镜轨迹。
 坐标规则：单位米，Y 轴向上，地面 y=0，角色站在 position 上，头部约在 y=1.6。机位朝向由 look_at 决定。
 运镜规则：
 - 输出 2 到 12 个关键帧，t 为秒，从 0 开始，不超过时间轴时长，按时间递增。
@@ -281,9 +281,9 @@ exports[`system prompts > camera move > system 1`] = `
 exports[`system prompts > compose > system 1`] = `
 "You write the final prompts for AI image and video generation from storyboard rows.
 The input is JSON with the visual style, the assets (characters, scenes, props) and the shots.
+image_prompt describes the first frame as one still picture: shot size and camera angle, where each subject stands in the frame (foreground or background, left or right), their pose, expression and what their hands do, each character's look from the asset descriptions, the setting, props, lighting and the visual style.
+video_prompt describes the motion over the shot's duration in order: who moves, how and where to, what changes in the frame, the camera movement, the emotion and the spoken lines.
 Output one JSON object only, with no markdown fences: {"shots": [{"id": "shot id", "image_prompt": "...", "video_prompt": "..."}]}
-image_prompt describes the first frame: shot size, composition, each character's look from the asset descriptions, the setting, props, lighting and the visual style.
-video_prompt describes the motion over the shot's duration: actions, camera movement, emotion and spoken lines.
 Write both in English. Return one entry for every input shot id."
 `;
 
@@ -460,25 +460,25 @@ arrow(方向箭头), area_marker(区域标记)
 只回复 JSON，不要写任何别的内容。"
 `;
 
-exports[`system prompts > script preset anime > brief 1`] = `"[Script preset "spreset.anime": write 10-14 shots, about 60-90 seconds in total. Structure: silhouette teaser, character introductions, team and world montage, rival clash, title logo, final hero pose. Visual style: Japanese anime style, dynamic angles, speed lines. Fast camera moves; every main character gets one signature shot. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset anime > brief 1`] = `"[Script preset "spreset.anime": write 10-14 shots, about 60-90 seconds in total. Structure: silhouette teaser, character introductions, team and world montage, rival clash, title logo, final hero pose. Visual style: Japanese anime style, dynamic angles, speed lines. Fast camera moves; every main character gets one signature shot. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset comedy > brief 1`] = `"[Script preset "spreset.comedy": write 6-10 shots, about 30-60 seconds in total. Structure: a normal situation, an odd element, two escalations, the punchline, a reaction button. Visual style: bright even lighting, clear staging. Give the punchline its own shot and cut to reaction close-ups. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset comedy > brief 1`] = `"[Script preset "spreset.comedy": write 6-10 shots, about 30-60 seconds in total. Structure: a normal situation, an odd element, two escalations, the punchline, a reaction button. Visual style: bright even lighting, clear staging. Give the punchline its own shot and cut to reaction close-ups. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset commercial > brief 1`] = `"[Script preset "spreset.commercial": write 6-8 shots, about 30-40 seconds in total. Structure: everyday problem, product reveal, benefit shown in use, emotional payoff, end card with product and slogan. Visual style: clean premium commercial look, hero lighting on the product. The product appears by shot 3 and again in the last shot, always looking identical; put it in props. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset commercial > brief 1`] = `"[Script preset "spreset.commercial": write 6-8 shots, about 30-40 seconds in total. Structure: everyday problem, product reveal, benefit shown in use, emotional payoff, end card with product and slogan. Visual style: clean premium commercial look, hero lighting on the product. The product appears by shot 3 and again in the last shot, always looking identical; put it in props. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset drama > brief 1`] = `"[Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset drama > brief 1`] = `"[Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset explainer > brief 1`] = `"[Script preset "spreset.explainer": write 6-10 shots, about 45-75 seconds in total. Structure: a hook question, context, three key points (one or two shots each), a one-line takeaway. Visual style: clean illustrative look with one consistent palette. The dialogue field holds the narration; visuals are concrete scenes and visual metaphors, no talking heads. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset explainer > brief 1`] = `"[Script preset "spreset.explainer": write 6-10 shots, about 45-75 seconds in total. Structure: a hook question, context, three key points (one or two shots each), a one-line takeaway. Visual style: clean illustrative look with one consistent palette. The dialogue field holds the narration; visuals are concrete scenes and visual metaphors, no talking heads. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset microfilm > brief 1`] = `"[Script preset "spreset.microfilm": write 12-18 shots, about 120-180 seconds in total. Structure: three acts: setup (a quarter), confrontation with a midpoint turn (half), resolution (a quarter). Visual style: cinematic widescreen feel, motivated natural light, considered composition. Give the protagonist a clear want and an arc; let quiet shots breathe. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset microfilm > brief 1`] = `"[Script preset "spreset.microfilm": write 12-18 shots, about 120-180 seconds in total. Structure: three acts: setup (a quarter), confrontation with a midpoint turn (half), resolution (a quarter). Visual style: cinematic widescreen feel, motivated natural light, considered composition. Give the protagonist a clear want and an arc; let quiet shots breathe. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset mv > brief 1`] = `"[Script preset "spreset.mv": write 8-12 shots, about 60-120 seconds in total. Structure: intro mood, verse with story beats, chorus with performance and the strongest images, bridge with a twist, final chorus climax, outro. Visual style: stylized colour palette, rhythmic camera movement. Use the audio field for the music section of each shot; repeat two or three visual motifs. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset mv > brief 1`] = `"[Script preset "spreset.mv": write 8-12 shots, about 60-120 seconds in total. Structure: intro mood, verse with story beats, chorus with performance and the strongest images, bridge with a twist, final chorus climax, outro. Visual style: stylized colour palette, rhythmic camera movement. Use the audio field for the music section of each shot; repeat two or three visual motifs. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset suspense > brief 1`] = `"[Script preset "spreset.suspense": write 8-12 shots, about 60-90 seconds in total. Structure: unsettling calm, a clue, slow build of dread, false relief, the scare or reveal, an ambiguous ending. Visual style: low-key lighting, cold desaturated palette, deep shadows. Let the audio field carry tension: silence, distant sounds, a sudden hit. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset suspense > brief 1`] = `"[Script preset "spreset.suspense": write 8-12 shots, about 60-90 seconds in total. Structure: unsettling calm, a clue, slow build of dread, false relief, the scare or reveal, an ambiguous ending. Visual style: low-key lighting, cold desaturated palette, deep shadows. Let the audio field carry tension: silence, distant sounds, a sudden hit. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset trailer > brief 1`] = `"[Script preset "spreset.trailer": write 10-16 shots, about 60-90 seconds in total. Structure: world establishing, the protagonist, the inciting incident, a rising montage of action beats, title card, a final sting. Visual style: epic trailer grade, teal and orange, strong silhouettes. Short punchy shots, only a few iconic lines of dialogue, never reveal the ending. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset trailer > brief 1`] = `"[Script preset "spreset.trailer": write 10-16 shots, about 60-90 seconds in total. Structure: world establishing, the protagonist, the inciting incident, a rising montage of action beats, title card, a final sting. Visual style: epic trailer grade, teal and orange, strong silhouettes. Short punchy shots, only a few iconic lines of dialogue, never reveal the ending. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
-exports[`system prompts > script preset travel > brief 1`] = `"[Script preset "spreset.travel": write 8-12 shots, about 45-90 seconds in total. Structure: arrival establishing shot, details (food, streets, textures), people and activities, a golden-hour highlight, a reflective closing shot. Visual style: warm natural light, handheld documentary feel. First-person narration in dialogue, location ambience in audio. These rules replace the default shot count.]"`;
+exports[`system prompts > script preset travel > brief 1`] = `"[Script preset "spreset.travel": write 8-12 shots, about 45-90 seconds in total. Structure: arrival establishing shot, details (food, streets, textures), people and activities, a golden-hour highlight, a reflective closing shot. Visual style: warm natural light, handheld documentary feel. First-person narration in dialogue, location ambience in audio. These rules replace any other shot count rule; condense the story to fit them.]"`;
 
 exports[`system prompts > skill optimize > system 1`] = `"You improve Skill playbooks: Markdown instructions that an AI video-creation agent follows on a node canvas (it can read the canvas, add and run image, video, audio and text nodes, and ask the user). Keep the author's intent, language, headings and file references. Make the goal, required input, steps, output and when to ask the user explicit and concrete; remove vagueness and repetition. Reply with the improved Markdown only, without front matter, code fences or commentary."`;
 
@@ -486,13 +486,18 @@ exports[`system prompts > stage in 3D director > system 1`] = `"[The user is wri
 
 exports[`system prompts > storyboard > system 1`] = `
 "You are a professional storyboard writer. Break the user's story into shots that can be generated with AI image and video models.
+Each shot lasts 5 to 15 seconds. The story sets the number of shots: give each beat its own shot (an action, a spoken line, a reaction, a change of place or time) and keep every event and line of the source in order, never merging, summarising or skipping any to save shots; a short idea gets a short storyboard.
+Describe each character by what can be seen: age, build, face, hair colour, length and style, every layer of clothing with its colour and material, and signature accessories. Keep each character's appearance the same across shots.
+Describe each scene by its layout, materials and surfaces, colour palette, era, time of day and light.
+List only props that matter to the story; describe their shape, material, colour, size and wear.
+plot_description says concretely who does what, where and how.
 Output one JSON object only, with no markdown fences and no explanation:
 {
   "title": "short title",
   "visual_style": "overall visual style in one sentence",
-  "characters": [{ "id": "c1", "name": "name", "description": "visible traits: age, face, hair, clothing" }],
-  "scenes": [{ "id": "s1", "name": "name", "description": "environment, time of day, light" }],
-  "props": [{ "id": "p1", "name": "name", "description": "shape, material, color" }],
+  "characters": [{ "id": "c1", "name": "name", "description": "visible appearance" }],
+  "scenes": [{ "id": "s1", "name": "name", "description": "the place and its light" }],
+  "props": [{ "id": "p1", "name": "name", "description": "visible appearance" }],
   "shots": [{
     "shot_number": 1,
     "duration_seconds": 5,
@@ -514,18 +519,23 @@ Output one JSON object only, with no markdown fences and no explanation:
   }]
 }
 Write names, plot, camera movement, lighting, emotion, dialogue and audio in the user's language; shot_size as one of the English values above; image_prompt and video_prompt in English.
-duration_seconds is a whole number from 5 to 15. Use 4 to 12 shots. List only props that matter to the story. Keep each character's appearance consistent across shots."
+duration_seconds is a whole number."
 `;
 
 exports[`system prompts > storyboard drama > system 1`] = `
 "You are a professional storyboard writer. Break the user's story into shots that can be generated with AI image and video models.
+Each shot lasts 5 to 15 seconds. The story sets the number of shots: give each beat its own shot (an action, a spoken line, a reaction, a change of place or time) and keep every event and line of the source in order, never merging, summarising or skipping any to save shots; a short idea gets a short storyboard.
+Describe each character by what can be seen: age, build, face, hair colour, length and style, every layer of clothing with its colour and material, and signature accessories. Keep each character's appearance the same across shots.
+Describe each scene by its layout, materials and surfaces, colour palette, era, time of day and light.
+List only props that matter to the story; describe their shape, material, colour, size and wear.
+plot_description says concretely who does what, where and how.
 Output one JSON object only, with no markdown fences and no explanation:
 {
   "title": "short title",
   "visual_style": "overall visual style in one sentence",
-  "characters": [{ "id": "c1", "name": "name", "description": "visible traits: age, face, hair, clothing" }],
-  "scenes": [{ "id": "s1", "name": "name", "description": "environment, time of day, light" }],
-  "props": [{ "id": "p1", "name": "name", "description": "shape, material, color" }],
+  "characters": [{ "id": "c1", "name": "name", "description": "visible appearance" }],
+  "scenes": [{ "id": "s1", "name": "name", "description": "the place and its light" }],
+  "props": [{ "id": "p1", "name": "name", "description": "visible appearance" }],
   "shots": [{
     "shot_number": 1,
     "duration_seconds": 5,
@@ -547,9 +557,9 @@ Output one JSON object only, with no markdown fences and no explanation:
   }]
 }
 Write names, plot, camera movement, lighting, emotion, dialogue and audio in the user's language; shot_size as one of the English values above; image_prompt and video_prompt in English.
-duration_seconds is a whole number from 5 to 15. Use 4 to 12 shots. List only props that matter to the story. Keep each character's appearance consistent across shots.
+duration_seconds is a whole number.
 
-[Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace the default shot count.]"
+[Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace any other shot count rule; condense the story to fit them.]"
 `;
 
 exports[`system prompts > subject describe > system 1`] = `"Describe the subject in these reference images for reuse in AI image and video generation: its core visual features, appearance, clothing or materials. One short paragraph under 100 characters, no preamble."`;

@@ -2,7 +2,6 @@ import { newId, type BezierPoint, type MotionPath, type Vec3 } from './model'
 
 export type PathShape = 'ring' | 'line' | 'rectangle'
 
-const MAX_PATH_POINTS = 120
 export const MAX_PENCIL_POINTS = 360
 const STEPS = 96
 const KAPPA = 1.1045694996
@@ -165,27 +164,29 @@ export function makePath(points: BezierPoint[], start: number, end: number, name
   return { id, name, enabled: true, start, end, points: points.map((p) => p.anchor), bezierPoints: points, orientToPath: true }
 }
 
-export function smoothStroke(raw: Vec3[]): BezierPoint[] {
-  const step = Math.max(1, Math.ceil(raw.length / MAX_PATH_POINTS))
-  const kept = raw.filter((_, i) => i % step === 0 || i === raw.length - 1)
-  return kept.map((anchor, i) => {
-    const prev = kept[i - 1]
-    const next = kept[i + 1]
-    if (!prev || !next) return { anchor, handleMode: 'symmetric' }
-    const handle = mul(sub(next, prev), 1 / 6)
-    return { anchor, in: sub(anchor, handle), out: add(anchor, handle), handleMode: 'symmetric' }
-  })
+export function lineSpot(points: BezierPoint[], index: number): { segment: number; t: number } {
+  const rows = table(points)
+  const b = rows[Math.min(index + 1, rows.length - 1)]
+  const a = rows[Math.min(index, rows.length - 1)]
+  return { segment: b.segment, t: ((a.segment === b.segment ? a.t : 0) + b.t) / 2 }
 }
 
-export function splitAt(points: BezierPoint[], ratio: number): { points: BezierPoint[]; index: number } {
-  const { segment: i, t } = locate(points, ratio)
+export function anchorRatio(points: BezierPoint[], index: number): number {
+  if (points.filter((p) => Number.isFinite(p.timeRatio)).length >= 2) return Math.min(1, Math.max(0, points[index].timeRatio ?? index / (points.length - 1)))
+  const rows = table(points)
+  return rows[index * STEPS].distance / Math.max(rows.at(-1)!.distance, 1e-8)
+}
+
+export function splitAt(points: BezierPoint[], i: number, t: number): { points: BezierPoint[]; index: number } {
   const [a, b, c, d] = segment(points, i)
   const ab = mix(a, b, t)
   const bc = mix(b, c, t)
   const cd = mix(c, d, t)
   const abc = mix(ab, bc, t)
   const bcd = mix(bc, cd, t)
-  const inserted: BezierPoint = { anchor: mix(abc, bcd, t), in: abc, out: bcd, handleMode: 'asymmetric' }
+  const [ra, rb] = [points[i].timeRatio, points[i + 1].timeRatio]
+  const timeRatio = ra !== undefined && rb !== undefined ? ra + (rb - ra) * t : undefined
+  const inserted: BezierPoint = { anchor: mix(abc, bcd, t), in: abc, out: bcd, handleMode: 'asymmetric', timeRatio }
   const next = [...points.slice(0, i), { ...points[i], out: ab }, inserted, { ...points[i + 1], in: cd }, ...points.slice(i + 2)]
   return { points: next, index: i + 1 }
 }
@@ -206,4 +207,21 @@ export function moveHandle(point: BezierPoint, role: 'anchor' | 'in' | 'out', to
     next[other] = add(point.anchor, mul(away, len / l))
   }
   return next
+}
+
+const third = (from: Vec3, to: Vec3) => mix(from, to, 1 / 3)
+const mirror = (anchor: Vec3, h: Vec3) => sub(mul(anchor, 2), h)
+
+export function setAnchorMode(points: BezierPoint[], index: number, mode: NonNullable<BezierPoint['handleMode']>): BezierPoint[] {
+  return points.map((p, i) => {
+    if (i !== index) return p
+    if (mode === 'vertex') return { ...p, handleMode: mode, in: undefined, out: undefined }
+    const prev = points[i - 1]
+    const next = points[i + 1]
+    const h = p.in ?? (prev && third(p.anchor, prev.anchor))
+    const o = p.out ?? (next && third(p.anchor, next.anchor))
+    if (mode === 'symmetric' && o && prev) return { ...p, handleMode: mode, in: mirror(p.anchor, o), out: o }
+    if (mode === 'symmetric' && h && next) return { ...p, handleMode: mode, in: h, out: mirror(p.anchor, h) }
+    return { ...p, handleMode: mode, in: h, out: o }
+  })
 }

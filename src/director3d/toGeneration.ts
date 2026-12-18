@@ -11,8 +11,8 @@ import { outlineOf } from './outline'
 import { isPrecise } from './precise'
 import { toolPrompt } from '../generation/toolPrompts'
 import { shotSize, type DirectorEngine } from './engine'
-import { addChild, exportCamera, recordAnimation, shortSide } from './exportVideo'
-import type { Camera, Composition, Screenshot } from './model'
+import { addChild, recordAnimation, shortSide } from './exportVideo'
+import { mainCamera, type Camera, type Composition, type Screenshot } from './model'
 import { motionSeconds } from './motionLength'
 import { Playback } from './playback'
 
@@ -64,13 +64,12 @@ export async function motionReference(engine: DirectorEngine, nodeId: string, c:
   const director = nodeById(nodeId)!
   const aspect = c.aspectRatio ?? 16 / 9
   const seconds = motionSeconds(c.animation.duration)
-  const cameraId = exportCamera(c)
+  const cameraId = mainCamera(c)!.id
   const playback = Playback.of(engine)
-  await playback.motions.load(c)
   await engine.whenLoaded()
   playback.seek(0)
   const { width, height } = shotSize(aspect)
-  const first = await uploadShot(await engine.renderImage(cameraId, width, height), `${director.data.name}-${t('d3g.firstFrame')}`)
+  const first = await uploadShot(await engine.shots.image(cameraId, width, height, 'none'),`${director.data.name}-${t('d3g.firstFrame')}`)
   const depth = new DepthPass(engine)
   try {
     const rec = await recordAnimation(engine, c, shortSide(aspect, CONTROL_SIDE), fps, onProgress, seconds, (id, w, h) => depth.render(id, w, h))

@@ -2,28 +2,34 @@ import { useReactFlow, type Edge, type XYPosition } from '@xyflow/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { copyNodes, duplicate, duplicateNode, groupSelection, pasteAt, selectAll, tidy, ungroupSelection } from '../commands'
+import { copyNodes, duplicate, duplicateNode, groupSelection, markCopied, selectAll, ungroupSelection } from '../commands'
+import { tidyCanvas, tidyWorkflow } from '../tidy'
+import { pasteSystem, placeUploads } from '../paste'
 import { download } from '../../platform/download'
 import { canGenerate } from '../../generation/generate'
 import { t } from '../../platform/i18n'
 import { canRedo, canUndo, redo, undo } from '../undo'
 import { run } from '../../generation/jobs'
-import { addSubject } from '../../library/library'
+import { addSubjectIn, loadFolders } from '../../library/assetFolders'
+import { folderName, FolderTargets } from '../../library/ui/AssetTargets'
+import { IconChevronRight } from '../../ui/icons'
 import { canvasBlob, loadImage } from '../../platform/media'
 import { rateNodes, ratingOf } from '../rating'
 import { currentOutput, useReel, type ReelNode } from '../store'
-import { pickFiles } from '../../ui/files'
+import { chooseFiles } from '../../ui/files'
 import { copyText, deleteFromMenu, expandOutputs, keepFirstOutput } from './nodeActions'
 import { EdgeItems, GroupItems, OrderItems, SelectionItems } from './MenuExtras'
 import { placeInGroup } from '../groupOps'
 import { toast } from '../../ui/Toast'
 import { usePano } from '../../tools/image/ui/PanoramaHost'
 import { confirmRegenerate } from '../../script/ui/confirm'
+import { Flyout, flyoutAt, type FlyoutAt } from './Flyout'
 import '../../styles/canvas.css'
+import '../../styles/library.css'
 
 type At = { x: number; y: number }
 
-export type ContextTarget = { at: At; node: ReelNode } | { at: At; flow: XYPosition } | { at: At; edge: Edge }
+export type ContextTarget = { at: At; node: ReelNode } | { at: At; flow: XYPosition } | { at: At; edge: Edge } | { at: At; field: HTMLElement }
 
 const MARGIN = 12
 
@@ -44,8 +50,16 @@ interface Props {
 
 export function ContextMenu({ target, onClose, onAdd }: Props) {
   const rf = useReactFlow()
+  const centre = () => rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
+  const tidyNode = async (node: ReelNode) => {
+    const done = await tidyWorkflow(node.id)
+    if (!done) return toast(t('arrange.cannotTidy'), true)
+    setTimeout(() => void rf.fitView({ nodes: done.ids.map((id) => ({ id })), duration: 300, padding: 0.15 }), 50)
+    toast(t(done.changed ? 'arrange.workflowTidied' : 'arrange.noChange'))
+  }
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const [sub, setSub] = useState<FlyoutAt | null>(null)
 
   useLayoutEffect(() => {
     const r = ref.current!.getBoundingClientRect()
@@ -64,13 +78,25 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
   }, [onClose])
 
   const item = (label: string, act: () => void, keys?: string, title?: string, disabled = !!title) => (
-    <button className="cr-menu-item" title={title} disabled={disabled} onClick={() => { onClose(); act() }}>
+    <button className="cr-menu-item" title={title} disabled={disabled} onMouseEnter={() => setSub(null)} onClick={() => { onClose(); act() }}>
       <span>{label}</span>{keys && <kbd>{keys}</kbd>}
     </button>
   )
 
+  const fieldItem = (label: string, act: () => void) => (
+    <button className="cr-menu-item" onMouseDown={(e) => e.preventDefault()} onClick={() => { onClose(); act() }}><span>{label}</span></button>
+  )
+
   let body
-  if ('edge' in target) body = <EdgeItems edge={target.edge} item={item} />
+  if ('field' in target) {
+    const field = target.field
+    body = (
+      <>
+        {fieldItem(t('context.copy'), () => { field.focus(); document.execCommand('copy') })}
+        {fieldItem(t('context.paste'), () => { field.focus(); void navigator.clipboard.readText().then((text) => document.execCommand('insertText', false, text)) })}
+      </>
+    )
+  } else if ('edge' in target) body = <EdgeItems edge={target.edge} item={item} />
   else if ('node' in target) {
     const picked = useReel.getState().nodes.filter((n) => n.selected)
     const node = target.node
@@ -83,6 +109,14 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
     const rated = multi ? picked : [node]
     const taskId = node.data.job?.id ?? node.data.failedJob
     const ordered =!multi && (placeInGroup(node.id)?.count ?? 0) > 1
+    const saveSubject = (target: string) => {
+      onClose()
+      void addSubjectIn({ name: node.data.name, kind: 'character', description: node.data.prompt, image: image! }, target).then(() => toast(t('context.subjectSaved', folderName(target))))
+    }
+    const openSubjects = (el: HTMLElement) => {
+      setSub(flyoutAt(el))
+      void loadFolders()
+    }
     body = (
       <>
         {src && node.type !== 'text' && (
@@ -99,19 +133,24 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
           'Ctrl Enter',
         )}
         {image && item(t('menu.panorama'), () => usePano.setState({ node, src: image }), undefined, panorama ? undefined : t('menu.panoramaHint'), busy || !panorama)}
-        {image && item(t('context.saveSubject'), () => void addSubject({ name: node.data.name, kind: 'character', description: node.data.prompt, image }).then(() => toast(t('subj.created'))), undefined, undefined, busy)}
-        {item(t('menu.tidy'), tidy, 'Alt Shift F', undefined, busy)}
+        {image && (
+          <button className="cr-menu-item" disabled={busy} aria-haspopup="menu" aria-expanded={!!sub} onMouseEnter={(e) => openSubjects(e.currentTarget)} onClick={() => saveSubject('character')}>
+            <span>{t('context.saveSubject')}</span><IconChevronRight size={12} />
+          </button>
+        )}
+        {image && sub && !busy && <Flyout at={sub} className="cr-zoom-menu cr-lib-menu"><FolderTargets onPick={(id) => saveSubject(id!)} /></Flyout>}
+        {item(t('menu.tidy'), () => void tidyNode(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.expandImages' : 'parity.expandVideos'), () => expandOutputs(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.deleteOtherImages' : 'parity.deleteOtherVideos'), () => keepFirstOutput(node), undefined, undefined, busy)}
         <div className="cr-menu-sep" />
         {node.type === 'group' && <><GroupItems node={node} item={item} /><div className="cr-menu-sep" /></>}
         {ordered && <><OrderItems node={node} item={item} /><div className="cr-menu-sep" /></>}
         {multi && <><SelectionItems picked={picked} item={item} /><div className="cr-menu-sep" /></>}
-        {item(t('menu.copyNode'), () => copyNodes(rated), 'Ctrl C', undefined, busy)}
+        {item(t('menu.copyNode'), () => { copyNodes(rated); markCopied() }, 'Ctrl C', undefined, busy)}
         {image && item(t('context.copyImage'), () => void copyImage(image).then(() => toast(t('parity.imageCopied')), () => toast(t('parity.copyFailed'), true)), undefined, undefined, busy)}
         {node.type === 'text' && node.data.text.trim() && item(t('parity.copyText'), () => copyText(node.data.text, 'parity.textCopied'), undefined, undefined, busy)}
         {item(t('menu.createCopy'), () => (multi ? duplicate() : duplicateNode(node)), 'Ctrl D')}
-        {item(t('context.paste'), () => pasteAt(rf.screenToFlowPosition(target.at)), 'Ctrl V', undefined, busy)}
+        {item(t('context.paste'), () => void pasteSystem(rf.screenToFlowPosition(target.at), centre()), 'Ctrl V', undefined, busy)}
         {picked.filter((n) => n.type !== 'group').length > 1 && item(t('context.group'), groupSelection, 'Ctrl G')}
         {picked.some((n) => n.type === 'group') && item(t('context.ungroup'), ungroupSelection, 'Ctrl Shift G')}
         {src && node.type !== 'text' && !multi && item(t('tools.download'), () => download(src))}
@@ -125,17 +164,15 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
     const flow = target.flow
     body = (
       <>
-        {item(t('add.upload'), () => void pickFiles('image/*,video/*,audio/*', true).then((list) => list.forEach(({ url, kind }, i) => (
-          useReel.getState().addNode(kind, { x: flow.x + i * 40, y: flow.y + i * 40 }, { outputs: [url] })
-        ))))}
+        {item(t('add.upload'), () => void chooseFiles('image/*,video/*,audio/*', true).then((files) => placeUploads(files, flow)))}
         {item(t('add.title'), () => onAdd(target.at, flow), 'Tab')}
         <div className="cr-menu-sep" />
         {item(t('keys.undo'), undo, 'Ctrl Z', undefined, !canUndo())}
         {item(t('keys.redo'), redo, 'Ctrl Shift Z', undefined, !canRedo())}
         <div className="cr-menu-sep" />
-        {item(t('context.paste'), () => pasteAt(flow), 'Ctrl V')}
+        {item(t('context.paste'), () => void pasteSystem(flow, centre()), 'Ctrl V')}
         {item(t('context.selectAll'), selectAll, 'Ctrl A')}
-        {item(t('controls.tidy'), tidy, 'Alt Shift F')}
+        {item(t('controls.tidy'), () => void tidyCanvas(rf.fitView).then((ok) => { if (!ok) toast(t('arrange.noChange')) }), 'Alt Shift F')}
       </>
     )
   }

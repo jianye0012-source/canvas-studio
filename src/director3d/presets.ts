@@ -1,4 +1,4 @@
-import type { BodyType, JointAngles, PoseId, PropAssetId, Vec3 } from './model'
+import { DEFAULT_JOINT_ANGLES, type BodyType, type JointAngles, type PoseId, type PropAssetId, type Vec3 } from './model'
 
 /**
  * How a body differs from its model, each part scaled on its own (the rig keeps a part's size from passing on to the parts it carries):
@@ -21,14 +21,14 @@ export interface BodyPreset {
  * neck, legs and arms. A two-head chibi is half head: the head about 2.3 times as big, a short round trunk, stubby limbs, big hands and feet.
  */
 export const BODIES: BodyPreset[] = [
-  { id: 'mannequin', model: 'ubc-regular-m', scale: 1.03, width: 1 },
-  { id: 'female', model: 'ubc-regular-f', scale: 0.94, width: 1 },
-  { id: 'muscular', model: 'ubc-hero-m', scale: 1.14, width: 1 },
-  { id: 'slim', model: 'ubc-hero-f', scale: 0.97, width: 0.9 },
-  { id: 'teen', model: 'ubc-teen-m', scale: 0.86, width: 1 },
-  { id: 'child', model: 'ubc-teen-f', scale: 0.66, width: 1, shape: { head: 1.3, neck: 0.7, torso: 0.9, chest: 0.98, arms: 0.84, legs: 0.8, thick: 1.05, hands: 0.95, feet: 0.95 } },
-  { id: 'broad', model: 'ubc-regular-m', scale: 1, width: 1.22 },
-  { id: 'chibi', model: 'ubc-teen-m', scale: 0.5, width: 1, shape: { head: 2.3, neck: 0.35, torso: 0.66, chest: 1.45, arms: 0.62, legs: 0.42, thick: 1.4, hands: 1.5, feet: 1.6 } },
+  { id: 'mannequin', model: 'mannequin-regular-m', scale: 1.03, width: 1 },
+  { id: 'female', model: 'mannequin-regular-f', scale: 0.94, width: 1 },
+  { id: 'muscular', model: 'mannequin-hero-m', scale: 1.14, width: 1 },
+  { id: 'slim', model: 'mannequin-hero-f', scale: 0.97, width: 0.9 },
+  { id: 'teen', model: 'mannequin-teen-m', scale: 0.86, width: 1 },
+  { id: 'child', model: 'mannequin-teen-f', scale: 0.66, width: 1, shape: { head: 1.3, neck: 0.7, torso: 0.9, chest: 0.98, arms: 0.84, legs: 0.8, thick: 1.05, hands: 0.95, feet: 0.95 } },
+  { id: 'broad', model: 'mannequin-regular-m', scale: 1, width: 1.22 },
+  { id: 'chibi', model: 'mannequin-teen-m', scale: 0.5, width: 1, shape: { head: 2.3, neck: 0.35, torso: 0.66, chest: 1.45, arms: 0.62, legs: 0.42, thick: 1.4, hands: 1.5, feet: 1.6 } },
 ]
 
 export const bodyPreset = (id: BodyType) => BODIES.find((b) => b.id === id) ?? BODIES[0]
@@ -52,7 +52,7 @@ export const POSES: Record<PoseId, JointAngles> = {
   tpose: angles([0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 60, 40, 22, 54, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
   walk: angles([0, 0, 0, 3, 5, 0, -5, 0, 0, 40, 9, 0, -8, 27, -4, 37, 26, -10, 0, 0, 36, -2, 0, 22, 41]),
   run: angles([-2, 0, 0, 3, 5, 0, -10, 0, 0, -26, 23, 14, 23, 14, 19, 60, 89, 50, 0, 0, -20, 0, 0, 18, 36]),
-  sit: angles([-5, 0, 0, 10, 0, 0, -5, 0, 0, 10, 12, 90, 10, 12, 90, 40, 40, 90, 5, 0, 90, 5, 0, 90, 90]),
+  sit: angles([-5, 0, 0, 5, 0, 0, -5, 0, 0, 0, 8, 6, 0, 15, 16, 80, 80, 90, 5, 0, 90, 5, 0, 90, 90]),
   crouch: angles([-3, 0, 0, 45, 0, 0, -15, 0, 0, 39, 8, 26, 20, 15, 30, 87, 100, 100, 15, 16, 90, 15, 16, 104, 97]),
   one_knee: angles([-11, 0, 0, 21, 0, 0, -5, 0, 0, 41, -4, -24, 0, 16, 0, 71, 16, 90, 0, 4, 27, 0, 0, 74, 89]),
   two_knees: angles([8, 0, 0, 6, 0, 0, -5, 0, 0, -5, 7, 0, -5, 10, 0, 15, 15, -10, 0, 0, -9, 0, 0, 108, 104]),
@@ -71,6 +71,12 @@ export const POSES: Record<PoseId, JointAngles> = {
 }
 
 export const POSE_IDS = Object.keys(POSES) as PoseId[]
+
+export function waveAngles(time: number): JointAngles {
+  const n = Math.sin(time * Math.PI * 3)
+  const d = DEFAULT_JOINT_ANGLES
+  return { ...d, torso: { ...d.torso, tilt: 1.8 * n }, l_arm: { ...d.l_arm, raise: -8 }, r_arm: { raise: 112 + 10 * n, straddle: -16, turn: 8 }, r_elbow: { bend: 58 + 18 * n } }
+}
 
 export interface SliderSpec { joint: keyof JointAngles; key: string; min: number; max: number }
 

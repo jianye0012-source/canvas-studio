@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { imageDims, loadImage, openVideo, seek, videoDims } from './media'
+import { imageDims, isSvg, loadImage, openVideo, seek, videoDims } from './media'
 
 describe('media', () => {
+  it('tells an SVG file by its name', () => {
+    expect(isSvg('/api/view?filename=vectorize_00001_.svg&subfolder=comfyreel&type=output')).toBe(true)
+    expect(isSvg('/api/view?filename=LOGO.SVG&type=input')).toBe(true)
+    expect(isSvg('/api/view?filename=a.png&type=output')).toBe(false)
+    expect(isSvg('/api/view?filename=svg.png&type=output')).toBe(false)
+    expect(isSvg('blob:http://localhost/x')).toBe(false)
+  })
+
   it('reads image sizes', async () => {
     expect(await imageDims('/a.png?w=640&h=360')).toEqual([640, 360])
     expect((await loadImage('/b.png?w=20&h=10')).naturalWidth).toBe(20)

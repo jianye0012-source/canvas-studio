@@ -6,6 +6,7 @@ import { t } from '../../platform/i18n'
 import { refDragProps } from '../../canvas/refDrag'
 import { editNode, roleOf, ROLES, sortBoard, tagOf, type Role } from '../storyboard'
 import { currentOutput, isEdit, upstream, useReel, type ReelNode } from '../../canvas/store'
+import { focusNodes } from '../../canvas/ui/viewMoves'
 import { useEdit } from '../../timeline/editStore'
 import { AudioList } from './BoardAudio'
 import { Item } from './BoardItem'
@@ -91,7 +92,7 @@ export function Storyboard() {
     setView('canvas')
     const { nodes: all, edges, setGraph } = useReel.getState()
     setGraph(all.map((n) => ({ ...n, selected: n.id === id })), edges)
-    setTimeout(() => void rf.fitView({ nodes: [{ id }], duration: 300, padding: 0.4, maxZoom: 1 }), 50)
+    setTimeout(() => focusNodes(rf, [id]), 50)
   }
   const edit = async () => {
     const id = await editNode(clips)

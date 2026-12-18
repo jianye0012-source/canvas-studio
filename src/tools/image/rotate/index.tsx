@@ -4,7 +4,7 @@ import { part } from '../../ui/part'
 import type { ToolDef } from '../../ui/tools'
 
 export default {
-  entries: [{ bar: 'image', slot: 'marks', order: 1, item: (c) => ({ icon: <IconRotate />, label: t('tb.rotate.title'), act: () => c.open('rotate') }) }],
+  entries: [{ bar: 'image', slot: 'marks', order: 1, vector: true, item: (c) => ({ icon: <IconRotate />, label: t('tb.rotate.title'), act: () => c.open('rotate') }) }],
   modes: {
     rotate: {
       bar: part(() => import('../ui/Rotate').then((m) => m.RotateBar)),

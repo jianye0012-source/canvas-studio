@@ -16,7 +16,7 @@ export function sizeFor(aspect: number): [number, number] {
 
 export function nodeSize(node: ReelNode, aspect: number | null): [number, number] {
   if (node.type === 'audio') return [BASE, node.data.outputs.length ? AUDIO_ROW * (node.data.clips ? node.data.outputs.length : 1) : BASE]
-  if (node.type === 'text') return [BASE, BASE]
+  if (node.type === 'text') return node.data.size ?? [BASE, BASE]
   if (node.type === 'memo') return node.data.size ?? [BASE, MEMO_HEIGHT]
   if (node.type === 'style') return [STYLE_SIZE, STYLE_SIZE]
   if (isEdit(node)) return [EDIT_WIDTH, BASE]

@@ -1,6 +1,7 @@
-import { BaseEdge, getBezierPath, Position, useStore, type EdgeProps, type ReactFlowState } from '@xyflow/react'
+import { BaseEdge, getBezierPath, Position, useStore, ViewportPortal, type EdgeProps, type ReactFlowState, type XYPosition } from '@xyflow/react'
 import { shallow } from 'zustand/shallow'
 
+import { useUi } from './uiState'
 import '../../styles/canvas.css'
 
 const SPAN = 36
@@ -30,11 +31,12 @@ export function FlowEdge({ id, source, target, sourceX, sourceY, targetX, target
   const to = bundle.x === undefined ? { targetX, targetY, targetPosition } : { targetX: bundle.x, targetY: bundle.y!, targetPosition: Position.Left }
   const [path] = getBezierPath({ sourceX, sourceY, sourcePosition, ...to })
   const lit = useStore((s) => !!(s.nodeLookup.get(source)?.selected || s.nodeLookup.get(target)?.selected))
+  const flow = useUi((s) => s.edgeFlow)
   if (bundle.hidden) return null
   return (
     <>
       <BaseEdge id={id} path={path} className={lit ? 'is-lit' : undefined} interactionWidth={interactionWidth} />
-      {lit && (
+      {lit && flow && (
         <g className="cr-edge-flow">
           <path d={path} pathLength={300} strokeDasharray={`${SPAN} ${100 - SPAN}`} strokeWidth={10} strokeOpacity={0.07} strokeLinecap="round" />
           <path d={path} pathLength={300} strokeDasharray={`${SPAN} ${100 - SPAN}`} strokeWidth={6} strokeOpacity={0.12} strokeLinecap="round" />
@@ -42,5 +44,21 @@ export function FlowEdge({ id, source, target, sourceX, sourceY, targetX, target
         </g>
       )}
     </>
+  )
+}
+
+export function PendingLink({ id, source, to }: { id: string; source: boolean; to: XYPosition }) {
+  const node = useStore((s) => s.nodeLookup.get(id))
+  if (!node) return null
+  const { x, y } = node.internals.positionAbsolute
+  const [w, h] = [node.measured.width ?? 0, node.measured.height ?? 0]
+  const end = { x: source ? x + w : x, y: y + h / 2 }
+  const [path] = source
+    ? getBezierPath({ sourceX: end.x, sourceY: end.y, sourcePosition: Position.Right, targetX: to.x, targetY: to.y, targetPosition: Position.Left })
+    : getBezierPath({ sourceX: to.x, sourceY: to.y, sourcePosition: Position.Right, targetX: end.x, targetY: end.y, targetPosition: Position.Left })
+  return (
+    <ViewportPortal>
+      <svg className="cr-pending-link"><path d={path} /></svg>
+    </ViewportPortal>
   )
 }

@@ -6,6 +6,7 @@ import { likeOf, modelOf, modelsFor, isSpeech, type ModelDef } from './models'
 import { currentOutput, upstream, useReel, type ReelNode } from '../canvas/store'
 import { STYLE_TARGETS } from './styleNode'
 import { SCORED } from './linkMedia'
+import { toast } from '../ui/Toast'
 
 export type RefKind = 'image' | 'video' | 'audio'
 
@@ -21,14 +22,12 @@ const writerSees = () => useBot.getState().providers.find((p) => p.id === defaul
 
 const checked = (node: ReelNode) => !node.data.op && node.type !== 'group'
 
-const scored = (node: ReelNode) => node.type === 'audio' && SCORED.includes(likeOf(node.data.model))
-
-function refLimit(node: ReelNode, kind: RefKind): number {
+function refLimit(node: ReelNode, kind: RefKind, model = node.data.model): number {
   if (node.type === 'director3d') return kind === 'image' ? 1 : 0
   if ((node.type === 'script' || node.type === 'text') && kind === 'video') return writerSees() ? 1 : 0
   if (node.type === 'text' || node.type === 'script') return kind === 'image' && writerSees() ? WRITER_IMAGES : 0
-  if (kind === 'image' && scored(node)) return writerSees() ? 1 : 0
-  return (modelOf(node.data.model)?.refs ?? FALLBACK_REFS[node.type ?? ''])?.[kind] ?? 0
+  if (kind === 'image' && node.type === 'audio' && SCORED.includes(likeOf(model))) return writerSees() ? 1 : 0
+  return (modelOf(model)?.refs ?? FALLBACK_REFS[node.type ?? ''])?.[kind] ?? 0
 }
 
 /** What a node takes before the channels are loaded, or while its model field is a default that resolves to nothing yet. */
@@ -77,10 +76,30 @@ function admitStyle(to: ReelNode | undefined): boolean {
   return ok
 }
 
+export function loops(source: string, target: string): boolean {
+  const { nodes, edges } = useReel.getState()
+  if (edges.some((e) => e.source === target && e.target === source)) return true
+  if (nodes.find((n) => n.id === source)?.type === 'memo') return false
+  const seen = new Set<string>()
+  const todo = [target]
+  while (todo.length) {
+    const id = todo.pop()!
+    if (id === source) return true
+    if (seen.has(id)) continue
+    seen.add(id)
+    for (const e of edges) if (e.source === id) todo.push(e.target)
+  }
+  return false
+}
+
 export function admitLink(source: string, target: string): boolean {
   const { nodes, edges, setGraph } = useReel.getState()
   const from = nodes.find((n) => n.id === source)
   const to = nodes.find((n) => n.id === target)
+  if (loops(source, target)) {
+    toast(t('refs.loop'), true)
+    return false
+  }
   if (to?.type === 'style') return false
   if (from?.type === 'style') return admitStyle(to)
   const kind = from?.type as RefKind
@@ -91,9 +110,15 @@ export function admitLink(source: string, target: string): boolean {
   return ok
 }
 
-export function unusedRefs(node: ReelNode): { kind: RefKind; count: number; limit: number }[] {
+export function unusedRefs(node: ReelNode, model = node.data.model): { kind: RefKind; count: number; limit: number }[] {
   if (!checked(node)) return []
   const ups = upstream(node.id)
-  return REF_KINDS.map((kind) => ({ kind, count: ups.filter((n) => asRef(n, kind) && currentOutput(n)).length, limit: refLimit(node, kind) }))
+  return REF_KINDS.map((kind) => ({ kind, count: ups.filter((n) => asRef(n, kind) && currentOutput(n)).length, limit: refLimit(node, kind, model) }))
     .filter(({ count, limit }) => count > limit)
+}
+
+export function modelBlock(node: ReelNode, model: string): string | null {
+  const over = unusedRefs(node, model)
+  if (!over.length) return null
+  return node.type === 'audio' ? t('refs.modelBlocked') : t('refs.modelUnsupported', over.map((o) => t(`refs.kind.${o.kind}`)).join(t('refs.kindJoin')))
 }

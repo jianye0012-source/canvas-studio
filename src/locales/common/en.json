@@ -8,6 +8,7 @@
   "shell.delete": "Delete",
   "shell.coverUpload": "Upload image",
   "shell.coverUploading": "Uploading cover…",
+  "shell.uploadTooLarge": "{0} is larger than {1} MB",
   "shell.coverAuto": "Automatic",
   "shell.multi": "Multi-select",
   "shell.pickedCount": "{0} selected items",

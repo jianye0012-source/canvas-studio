@@ -28,7 +28,7 @@ function TextForm({ value, tips, onSave, close }: { value: string; tips?: string
       <textarea ref={area} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => commit()} onFocus={(e) => e.currentTarget.setSelectionRange(draft.length, draft.length)} />
       {tips && (
         <div className="cr-sc-tips">
-          {tips.map((tip) => <button key={tip} onMouseDown={(e) => e.preventDefault()} onClick={() => setDraft(draft ? `${draft}${/[㐀-鿿]/.test(tip) ? '，' : ', '}${tip}` : tip)}>{tip}</button>)}
+          {tips.map((tip) => <button key={tip} className={draft.trim() === tip ? 'is-active' : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => setDraft(tip)}>{tip}</button>)}
         </div>
       )}
       <footer><span>{t('shots.autoSave')}</span><button className="cr-sc-save" onMouseDown={(e) => e.preventDefault()} onClick={() => commit()}>{t('shots.save')}</button></footer>

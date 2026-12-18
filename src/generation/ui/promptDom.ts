@@ -63,7 +63,31 @@ function build(m: RegExpExecArray, ctx: PromptContext): HTMLElement {
   if (m[3]) return chip(m[0], 'code', `(${t(`filler.${m[3]}`)})`)
   if (m[4]) return chip(m[0], 'mark', t('mark.label', Number(m[4])), icon('mark'))
   const mention = ctx.mentions.find((x) => x.name === m[5])!
-  return chip(m[0], 'mention', mention.name, icon(mention.kind, mention.thumb))
+  const el = chip(m[0], 'mention', mention.name, icon(mention.kind, mention.thumb))
+  el.draggable = true
+  const swap = document.createElement('span')
+  swap.className = 'cr-pchip-swap'
+  swap.title = t('pchip.swap')
+  swap.innerHTML = `<svg ${SVG_ATTRS}><path d="M4 7h11l-3-3M16 13H5l3 3"/></svg>`
+  el.append(swap)
+  return el
+}
+
+export function chipSpan(root: HTMLElement, chip: HTMLElement): [number, number] {
+  const before = document.createRange()
+  before.selectNodeContents(root)
+  before.setEndBefore(chip)
+  const at = readPrompt(before.cloneContents()).length
+  return [at, at + chip.dataset.token!.length]
+}
+
+export function offsetAt(root: HTMLElement, x: number, y: number): number | undefined {
+  const range = document.caretRangeFromPoint(x, y)
+  if (!range || !root.contains(range.startContainer)) return
+  const before = document.createRange()
+  before.selectNodeContents(root)
+  before.setEnd(range.startContainer, range.startOffset)
+  return readPrompt(before.cloneContents()).length
 }
 
 export function renderPrompt(el: HTMLElement, value: string, ctx: PromptContext) {

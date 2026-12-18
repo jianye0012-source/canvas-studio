@@ -12,7 +12,7 @@ export default {
     item: (c) => ({
       icon: <IconCutout />, label: t('tools.cutout'),
       ...block(c.running.includes('cutout') ? t('parity.cutoutBusy') : sizeLimit(c.dims, { max: 4096 })),
-      act: () => c.derive({ type: 'cutout' }, label('tools.cutout')),
+      act: () => c.derive({ type: 'cutout' }, label('tools.cutout'), true),
     }),
   }],
 } satisfies ToolDef

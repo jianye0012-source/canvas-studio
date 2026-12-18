@@ -8,8 +8,9 @@ export interface SpaceHost {
   root: THREE.Group
   editorCamera: THREE.PerspectiveCamera
   controls: OrbitControls
-  renderer: THREE.WebGLRenderer
+  canvas: HTMLCanvasElement
   setSpace: (object: THREE.Object3D | null) => void
+  invalidate: () => void
 }
 
 const DOWN = new THREE.Vector3(0, -1, 0)
@@ -91,10 +92,11 @@ export class SpaceController {
     const camera = this.host.editorCamera
     camera.fov = THREE.MathUtils.clamp(camera.fov * (e.deltaY > 0 ? 1.08 : 0.926), 25, 110)
     camera.updateProjectionMatrix()
+    this.host.invalidate()
   }
 
   private enter() {
-    const { editorCamera: camera, controls, root, renderer } = this.host
+    const { editorCamera: camera, controls, root, canvas } = this.host
     this.saved ??= {
       position: camera.position.clone(), target: controls.target.clone(), fov: camera.fov, near: camera.near, far: camera.far,
       zoom: controls.enableZoom, pan: controls.enablePan, speed: controls.rotateSpeed,
@@ -105,7 +107,7 @@ export class SpaceController {
     Object.assign(camera, { fov: 75, near: 0.01, far: 1000 })
     camera.updateProjectionMatrix()
     Object.assign(controls, { enableZoom: false, enablePan: false, rotateSpeed: -0.4 })
-    renderer.domElement.addEventListener('wheel', this.wheel, { passive: false })
+    canvas.addEventListener('wheel', this.wheel, { passive: false })
   }
 
   private clear() {
@@ -118,8 +120,8 @@ export class SpaceController {
     })
     this.object = null
     this.host.setSpace(null)
-    const { editorCamera: camera, controls, renderer } = this.host
-    renderer.domElement.removeEventListener('wheel', this.wheel)
+    const { editorCamera: camera, controls, canvas } = this.host
+    canvas.removeEventListener('wheel', this.wheel)
     if (!this.saved) return
     const s = this.saved
     camera.position.copy(s.position)

@@ -32,12 +32,11 @@ export function PanoramaPanel() {
 }
 
 export function AspectPanel() {
-  const { composition, view } = useDirector()
+  const composition = useDirector((s) => s.composition)
   if (!composition) return null
-  const enabled = view === 'camera'
+  const enabled = composition.cameras.length > 0
   return (
     <div className="d3-aspect">
-      {!enabled && <div className="d3-empty-hint">{t('d3.aspectNeedsCamera')}</div>}
       <div className="d3-aspect-grid">
         {ASPECTS.map((ar, i) => {
           const [w, h] = ar === null ? [30, 22] : ar >= 1 ? [34, 34 / ar] : [34 * ar, 34]

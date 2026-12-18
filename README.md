@@ -62,7 +62,7 @@
 
 ## 与 ComfyReel 的不同
 
-画布界面来自 [ComfyReel](https://github.com/jtydhr88/ComfyReel)（MIT）。ComfyReel 在本机显卡上跑 ComfyUI 工作流；本项目去掉了 ComfyUI，改为：
+画布界面来自 [ComfyReel](https://github.com/jtydhr88/ComfyReel)（作者 Terry Jia；ComfyReel 1.9.0 起改为 GPL-3.0，本项目按 GPL-3.0 发布）。ComfyReel 在本机显卡上跑 ComfyUI 工作流；本项目去掉了 ComfyUI，改为：
 
 - 生成调用云端（或本地 OpenAI 兼容）模型渠道；
 - 裁剪、拼接、转场、字幕、变声、降噪等本地处理用内置 ffmpeg；
@@ -97,4 +97,4 @@ npm run typecheck && npm test && npm run test:server
 
 ## 许可证
 
-[MIT](LICENSE)。画布界面基于 ComfyReel（MIT，© Terry Jia），参考图库数据来自 ai-pose-gallery-zh（© Anhao；图库素材不适用 MIT，仅限非商业使用，说明见 [LICENSE](LICENSE)）。内置的 posecode-parser 和 Depth Anything V2 Small 为 Apache-2.0，ONNX Runtime 为 MIT，说明见 [LICENSE](LICENSE) 末尾。内置 3D 人物与动作素材沿用 ComfyReel 随仓库发布的加密素材包。第三方依赖按各自许可证使用。
+[GPL-3.0-only](LICENSE)。画布界面基于 ComfyReel（© Terry Jia），参考图库数据来自 ai-pose-gallery-zh（© Anhao；图库素材不适用本许可证，仅限非商业使用，说明见 [LICENSE](LICENSE)）。内置的 posecode-parser 和 Depth Anything V2 Small 为 Apache-2.0，ONNX Runtime 为 MIT，说明见 [LICENSE](LICENSE) 末尾。内置 3D 人物与动作素材沿用 ComfyReel 随仓库发布的加密素材包。第三方依赖按各自许可证使用。

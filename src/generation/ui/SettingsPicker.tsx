@@ -8,10 +8,10 @@ import {
   BACKGROUNDS,
   isClone,
   COUNTS,
+  durationsOf,
   IMAGE_RATIOS,
   likeOf,
   missingIn,
-  modelOf,
   QUALITIES,
   RESOLUTIONS,
   SFX_DURATIONS,
@@ -26,6 +26,7 @@ import { presetOf } from './PresetPicker'
 import { activeShots, shotsTotal } from '../shots'
 import type { AudioSettings, ImageSettings, Settings, VideoSettings } from '../settings'
 import { LONG_RANGE } from '../longVideo'
+import { rememberUse } from '../lastUsed'
 import { videoResolution } from '../size'
 import { PITCH, VOICE_FX } from '../../audio/speech'
 import { currentOutput, upstream, useReel, type NodeOf } from '../../canvas/store'
@@ -92,7 +93,7 @@ function ControlStrength({ node, s, set }: { node: NodeOf<'video'>; s: VideoSett
 }
 
 function VideoOptions({ node, s, set }: { node: NodeOf<'video'>; s: VideoSettings; set: Setter<VideoSettings> }) {
-  const [min, max] = modelOf(node.data.model)?.durations ?? [5, 15]
+  const [min, max] = durationsOf(node.data.model)
   const frame = s.mode !== 'text' && upstream(node.id).some((n) => n.type === 'image' && currentOutput(n))
   const ratios = s.mode === 'image' || s.mode === 'frames' || s.mode === 'keyframes'
     ? [AUTO_RATIO]
@@ -200,7 +201,10 @@ export function SettingsPicker({ node }: { node: NodeOf<MediaKind> }) {
   useReel((s) => s.edges)
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const set = (part: Partial<Settings>) => patch(node.id, { settings: { ...node.data.settings, ...part }, ...(node.data.outputs.length ? {} : { aspect: undefined }) })
+  const set = (part: Partial<Settings>) => {
+    if (!node.data.op && 'ratio' in part) rememberUse(node.type, { ratio: part.ratio as string })
+    patch(node.id, { settings: { ...node.data.settings, ...part }, ...(node.data.outputs.length ? {} : { aspect: undefined }) })
+  }
   const Icon = node.type === 'audio' ? IconClock : IconFrame
   return (
     <>

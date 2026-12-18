@@ -113,7 +113,6 @@ export function MoodPanel({ node }: { node: ReelNode }) {
     return (
       <CropEditor
         src={src}
-        focusable={false}
         onClose={() => set({ phase: roles.length ? 'panel' : 'pick' })}
         onApply={(b) => void addRole([Math.round(b.x * size[0]), Math.round(b.y * size[1]), Math.round((b.x + b.w) * size[0]), Math.round((b.y + b.h) * size[1])])}
       />

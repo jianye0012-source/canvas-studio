@@ -12,22 +12,26 @@ export function kindOfFile(type: string): MediaKind | null {
   return null
 }
 
+export const baseName = (file: File) => file.name.replace(/\.[^.]+$/, '')
+
 export async function uploadAll(files: File[]): Promise<Picked[]> {
   const media = files.filter((f) => kindOfFile(f.type))
-  return Promise.all(media.map(async (f) => ({ url: await uploadFile(f, f.name), kind: kindOfFile(f.type)!, name: f.name.replace(/\.[^.]+$/, ''), size: f.size })))
+  return Promise.all(media.map(async (f) => ({ url: await uploadFile(f, f.name), kind: kindOfFile(f.type)!, name: baseName(f), size: f.size })))
 }
 
-export function pickFiles(accept: string, multiple: boolean): Promise<Picked[]> {
+export function chooseFiles(accept: string, multiple: boolean): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = accept
     input.multiple = multiple
-    input.onchange = () => uploadAll([...(input.files ?? [])]).then(resolve, (e: unknown) => {
-      toastError(e)
-      resolve([])
-    })
+    input.onchange = () => resolve([...(input.files ?? [])])
     input.oncancel = () => resolve([])
     input.click()
   })
 }
+
+export const pickFiles = (accept: string, multiple: boolean): Promise<Picked[]> => chooseFiles(accept, multiple).then(uploadAll).catch((e: unknown) => {
+  toastError(e)
+  return []
+})
