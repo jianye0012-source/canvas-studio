@@ -16,7 +16,7 @@ export async function readPref<T>(key: string, fallback: T): Promise<T> {
 
 export const writePref = (key: string, value: unknown) => queued(`pref:${key}`, () => call(prefUrl(key), send('PUT', { value })))
 
-export type Collection = 'subjects' | 'asset-folders' | 'palettes' | 'camera-moves' | 'materials' | 'prompt-presets' | 'opening-presets' | 'templates'
+export type Collection = 'subjects' | 'asset-folders' | 'palettes' | 'camera-moves' | 'materials' | 'prompt-presets' | 'opening-presets' | 'templates' | 'media-assets'
 
 export async function listItems<T>(kind: Collection): Promise<T[]> {
   return (await call<{ items: T[] }>(`/comfyreel/${kind}`))?.items ?? []

@@ -3,65 +3,86 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { node as make } from '../../__tests__/graph'
 import { serveReel } from '../../__tests__/reelApi'
-import { useLibrary } from '../../library/library'
+import { AssetDialogs } from '../../library/ui/AssetDialogs'
 import type { ReelNode } from '../store'
-import { ContextMenu } from './ContextMenu'
+import { ContextMenu, type ContextTarget } from './ContextMenu'
 
-const node = { id: 'img-1', type: 'image', position: { x: 0, y: 0 }, data: { name: 'Fox', prompt: 'a fennec girl', outputs: ['/fox.png'], current: 0 } } as unknown as ReelNode
+const fox = make('image', { name: 'Fox', prompt: 'a fennec girl', outputs: ['/fox.png'] })
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 
-async function open() {
+async function open(target: ContextTarget) {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
-  const onClose = vi.fn<() => void>()
-  await act(async () => root.render(<ReactFlowProvider><ContextMenu target={{ at: { x: 10, y: 10 }, node }} onClose={onClose} onAdd={() => {}} /></ReactFlowProvider>))
-  const row = [...document.querySelectorAll<HTMLButtonElement>('.cr-context .cr-menu-item')].find((b) => b.textContent === 'context.saveSubject')!
-  return { row, onClose, unmount: () => act(async () => root.unmount()) }
+  await act(async () => root.render(<ReactFlowProvider><ContextMenu target={target} onClose={() => {}} onAdd={() => {}} /><AssetDialogs /></ReactFlowProvider>))
+  const row = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('.cr-context .cr-menu-item')].find((b) => b.textContent === label)!
+  return { row, unmount: () => act(async () => root.unmount()) }
 }
 
-const placed = () => useLibrary.getState().subjects.map((s) => [s.name, s.kind, s.folder])
+const onNode = (node: ReelNode) => open({ at: { x: 10, y: 10 }, node })
 
 afterEach(() => vi.mocked(fetch).mockReset())
 
-describe('ContextMenu create subject', () => {
-  it('puts the subject in Characters when the item itself is clicked', async () => {
-    serveReel({ items: { subjects: [] } })
-    const menu = await open()
-    await act(async () => menu.row.click())
+describe('ContextMenu assets and subjects', () => {
+  it('shows both items on every node, enabled by what the node holds', async () => {
+    serveReel()
+    const cases: [ReelNode, boolean, boolean][] = [
+      [fox, true, true],
+      [make('video', { outputs: ['/run.mp4'] }), true, true],
+      [make('audio', { outputs: ['/a.mp3'] }), true, false],
+      [make('text', { text: 'snow' }), true, false],
+      [make('text', { text: ' ' }), false, false],
+      [make('image'), false, false],
+      [make('image', { outputs: ['/fox.png'], job: { id: 'p', started: 1, result: '' } }), false, false],
+      [make('script'), false, false],
+      [make('group'), false, false],
+    ]
+    for (const [node, save, subject] of cases) {
+      const menu = await onNode(node)
+      expect([node.type, !menu.row('context.saveAsset').disabled, !menu.row('context.createSubject').disabled]).toEqual([node.type, save, subject])
+      await menu.unmount()
+    }
+  })
+
+  it('opens the save dialog named after the node and saves it as a new asset', async () => {
+    const reel = serveReel()
+    const menu = await onNode(fox)
+    await act(async () => menu.row('context.saveAsset').click())
     await settle()
-    expect(menu.onClose).toHaveBeenCalled()
-    expect(placed()).toEqual([['Fox', 'character', undefined]])
+    expect(document.querySelector('.cr-save-asset header')!.textContent).toBe('massets.saveTitle')
+    expect(document.querySelector<HTMLInputElement>('.cr-asset-name input')!.value).toBe('Fox')
+    await act(async () => document.querySelector<HTMLButtonElement>('.cr-save-asset .is-primary')!.click())
+    await settle()
+    expect(reel.items['media-assets']).toMatchObject([{ name: 'Fox', type: 'other', cover: '/fox.png', items: [{ type: 'image', data: { name: 'Fox', outputs: ['/fox.png'] } }] }])
+    expect(document.querySelector('.cr-save-asset')).toBeNull()
     await menu.unmount()
   })
 
-  it('lists every asset folder in a submenu and puts the subject in the one picked', async () => {
-    serveReel({ items: { subjects: [], 'asset-folders': [{ id: 'heroes', name: 'Heroes', parent: 'character' }, { id: 'pretty', name: 'Pretty' }] } })
-    const menu = await open()
-    await act(async () => menu.row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+  it('opens the subject dialog with the picture and saves nothing by itself', async () => {
+    const reel = serveReel()
+    const menu = await onNode(fox)
+    await act(async () => menu.row('context.createSubject').click())
     await settle()
-    const folders = () => [...document.querySelectorAll<HTMLButtonElement>('.cr-add-sub button')]
-    expect(menu.row.getAttribute('aria-expanded')).toBe('true')
-    expect(folders().map((b) => b.textContent)).toEqual([
-      'library.kind.character', 'Heroes', 'library.kind.scene', 'library.kind.prop', 'library.kind.effect', 'library.kind.other', 'library.kind.none', 'Pretty',
-    ])
-    await act(async () => folders().find((b) => b.textContent === 'library.kind.scene')!.click())
+    expect([...document.querySelectorAll<HTMLImageElement>('.cr-subj-slots img')].map((i) => i.getAttribute('src'))).toEqual(['/fox.png'])
+    expect(document.querySelector<HTMLInputElement>('.cr-subj-field input')!.value).toBe('')
+    expect(reel.requests.filter((r) => r.method !== 'GET')).toEqual([])
+    await act(async () => document.querySelector<HTMLButtonElement>('.cr-subj header button')!.click())
     await settle()
-    expect(placed()).toEqual([['Fox', 'scene', undefined]])
+    expect(document.querySelector('.cr-ask-dialog b')!.textContent).toBe('subj.exitTitle')
+    await act(async () => document.querySelector<HTMLButtonElement>('.cr-ask-dialog .is-primary')!.click())
+    await settle()
+    expect(document.querySelector('.cr-subj')).toBeNull()
     await menu.unmount()
   })
 
-  it('puts the subject in a folder the user made', async () => {
-    serveReel({ items: { subjects: [], 'asset-folders': [{ id: 'pretty', name: 'Pretty' }] } })
-    const menu = await open()
-    await act(async () => menu.row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
-    await settle()
-    await act(async () => [...document.querySelectorAll<HTMLButtonElement>('.cr-add-sub button')].find((b) => b.textContent === 'Pretty')!.click())
-    await settle()
-    expect(placed()).toEqual([['Fox', 'character', 'pretty']])
+  it('shows the save item disabled on the empty canvas', async () => {
+    serveReel()
+    const menu = await open({ at: { x: 10, y: 10 }, flow: { x: 0, y: 0 } })
+    expect(menu.row('context.saveAsset').disabled).toBe(true)
     await menu.unmount()
   })
 })

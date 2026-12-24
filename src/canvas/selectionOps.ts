@@ -2,9 +2,7 @@ import type { XYPosition } from '@xyflow/react'
 
 import { admitLink } from '../generation/refs'
 import type { Kind } from '../generation/models'
-import { addSubjects, type Subject } from '../library/library'
 import { download } from '../platform/download'
-import { grabFrame } from '../tools/video/frames'
 import { absolute, size } from './commands'
 import { BASE } from './layout'
 import { freeSpot } from './placement'
@@ -15,19 +13,7 @@ const STAGGER = 300
 
 export const loose = (nodes: ReelNode[]) => nodes.filter((n) => n.type !== 'group')
 
-export const savable = (nodes: ReelNode[]) => loose(nodes).filter((n) => (n.type === 'image' || n.type === 'video') && !!currentOutput(n))
-
 export const downloadable = (nodes: ReelNode[]) => loose(nodes).flatMap((n) => (n.type === 'text' || n.type === 'script' ? [] : currentOutput(n) ?? []))
-
-export async function saveToLibrary(nodes: ReelNode[]): Promise<number> {
-  const parts = await Promise.all(savable(nodes).map(async (n): Promise<Omit<Subject, 'id' | 'created'>> => {
-    const src = currentOutput(n)!
-    const base = { name: n.data.name, kind: 'none' as const, description: n.data.prompt }
-    return n.type === 'video' ? { ...base, image: (await grabFrame(src, 'first', 0)).url, video: src } : { ...base, image: src }
-  }))
-  if (parts.length) await addSubjects(parts)
-  return parts.length
-}
 
 export function downloadAll(nodes: ReelNode[]) {
   downloadable(nodes).forEach((src, i) => setTimeout(() => download(src), i * STAGGER))

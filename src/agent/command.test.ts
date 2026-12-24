@@ -4,6 +4,10 @@ import { canvas, media, node } from '../__tests__/graph'
 import { kindNode, nodeById, useReel } from '../canvas/store'
 import { describe as describeNode } from './command'
 import addNode from './commands/add_node'
+import createScript from './commands/create_script'
+import getCanvas from './commands/get_canvas'
+import readScreenplay from './commands/read_screenplay'
+import readScript from './commands/read_script'
 import readText from './commands/read_text'
 import updateNode from './commands/update_node'
 
@@ -104,5 +108,73 @@ describe('read_text', () => {
     expect(rest).toMatchObject({ offset: 6000, text: 'b'.repeat(2500) })
     expect(rest.next_offset).toBeUndefined()
     expect(readText({ id: long.id, offset: 99999 })).toMatchObject({ offset: 8500, text: '' })
+  })
+})
+
+describe('read_script', () => {
+  const made = () => createScript({
+    title: 'Harbor', style: 'ink wash', aspect_ratio: '9:16',
+    characters: [{ id: 'c1', name: 'Mei', description: 'a fisher girl in a yellow coat' }],
+    scenes: [{ id: 's1', name: 'Pier', description: 'a wooden pier at dawn' }],
+    shots: [
+      { number: 1, duration: 6, plot: 'Mei walks down the pier', shot_size: 'wide', camera: 'tracking', lighting: 'dawn haze', emotion: 'calm',
+        characters: ['c1'], scenes: ['s1'], image_prompt: 'a girl in a yellow coat on a pier at dawn', video_prompt: 'camera tracks her from behind' },
+      { number: 2, duration: 5, plot: 'She looks out to sea', shot_size: 'close-up', characters: ['c1'], scenes: ['s1'], voiceover: 'The sea took him.',
+        dialogue_lines: [{ text: 'Where are you?', character_ref: 'c1', kind: 'speech' }] },
+    ],
+  }).id
+
+  it('lists the script and its shots without the shot details', () => {
+    const id = made()
+    const [one, two] = kindNode(id, 'script')!.data.script!.shots
+    expect(readScript({ id })).toEqual({
+      title: 'Harbor', style: 'ink wash', aspect_ratio: '9:16',
+      characters: [{ id: 'c1', name: 'Mei', description: 'a fisher girl in a yellow coat' }],
+      scenes: [{ id: 's1', name: 'Pier', description: 'a wooden pier at dawn' }],
+      shots: [{ number: 1, key: one.id, duration: 6, plot: 'Mei walks down the pier' }, { number: 2, key: two.id, duration: 5, plot: 'She looks out to sea' }],
+    })
+  })
+
+  it('returns the chosen shots in full in the fields create_script takes', () => {
+    const id = made()
+    const two = kindNode(id, 'script')!.data.script!.shots[1]
+    const full = (args: object) => (readScript({ id, ...args }) as { shots: Record<string, unknown>[] }).shots
+    expect(full({ shots: [two.id] })).toEqual([{
+      number: 2, key: two.id, duration: 5, plot: 'She looks out to sea', shot_size: 'close-up', dialogue: 'Mei: Where are you?',
+      characters: ['c1'], scenes: ['s1'], voiceover: 'The sea took him.', dialogue_lines: [{ text: 'Where are you?', character_ref: 'c1', kind: 'speech' }],
+    }])
+    expect(readScript({ id, shots: [1] })).toMatchObject({ shots: [{ number: 1, shot_size: 'wide', camera: 'tracking', image_prompt: 'a girl in a yellow coat on a pier at dawn' }] })
+    const copy = createScript({ shots: full({ shots: [1, 2] }) }).id
+    const strip = (list: Record<string, unknown>[]) => list.map(({ key: _, ...rest }) => rest)
+    expect(strip(full({ id: copy, shots: [1, 2] }))).toEqual(strip(full({ shots: [1, 2] })))
+  })
+
+  it('names the valid shot numbers and the tool for other nodes', () => {
+    const id = made()
+    expect(() => readScript({ id, shots: [7] })).toThrow('no shot 7; use shot numbers or keys from the script: 1, 2')
+    expect(() => readScreenplay({ id })).toThrow('is a storyboard script node with a shot table: read it with read_script')
+    const screenplay = canvas(node('script', { text: '# Outline\nA girl waits.' }))
+    expect(() => readScript({ id: screenplay.id })).toThrow('has no shots: read a Markdown screenplay node with read_screenplay')
+    expect(() => readScript({ id: canvas(node('image')).id })).toThrow('is of type image, not a storyboard script node')
+    expect(() => readScript({ id: 'nope' })).toThrow('no node "nope"; call get_canvas for ids')
+  })
+
+  it('shows a script node in get_canvas as a pointer to read_script', () => {
+    const id = made()
+    expect(describeNode(nodeById(id)!).script).toEqual({ title: 'Harbor', shots: 2, characters: ['c1 Mei'] })
+  })
+})
+
+describe('get_canvas ids', () => {
+  it('returns only the asked nodes, the links between them and their selection', () => {
+    const [a, b, c] = [node('text', {}, 0), node('image', {}, 1), node('video', {}, 2)]
+    canvas(c, [a, b])
+    useReel.setState({ nodes: useReel.getState().nodes.map((n) => ({ ...n, selected: n.id !== a.id })) })
+    expect(getCanvas({}).nodes).toHaveLength(3)
+    const some = getCanvas({ ids: [c.id, a.id] })
+    expect(some.nodes.map((n) => n.id)).toEqual([c.id, a.id])
+    expect(some.links).toEqual([{ source: a.id, target: c.id }])
+    expect(some.selection).toEqual([c.id])
+    expect(() => getCanvas({ ids: [a.id, 'gone'] })).toThrow('no node "gone"')
   })
 })

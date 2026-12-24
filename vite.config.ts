@@ -1,5 +1,7 @@
 import react from '@vitejs/plugin-react'
-import type { ProxyOptions } from 'vite'
+import { readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import type { Plugin, ProxyOptions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 /** In development Vite serves the canvas and passes API calls to the local server (npm run dev:server). */
@@ -7,9 +9,18 @@ const SERVER = process.env.CANVAS_SERVER ?? 'http://127.0.0.1:8189'
 
 const pass = (ws = false): ProxyOptions => ({ target: SERVER, ws, changeOrigin: false })
 
+/** A glob write changes what import.meta.glob resolves without changing the file that holds it, so key the test cache on the tree. */
+const globs = (): Plugin => ({
+  name: 'canvas-studio-glob-cache',
+  configureVitest: ({ defineCacheKeyGenerator }) => {
+    const tree = readdirSync(resolve(process.cwd(), 'src'), { recursive: true }).join()
+    defineCacheKeyGenerator(({ sourceCode }) => sourceCode.includes('import.meta.glob') && tree)
+  },
+})
+
 export default defineConfig({
   base: '/',
-  plugins: [react()],
+  plugins: [react(), globs()],
   server: {
     port: 5173,
     proxy: {

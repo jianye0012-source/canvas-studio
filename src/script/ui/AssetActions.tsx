@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 
 import { unbindAsset } from '../assetGen'
 import { t } from '../../platform/i18n'
-import { addSubject } from '../../library/library'
+import { draftOf, NAME_MAX } from '../../library/assets'
+import { openSaveAsset } from '../../library/ui/AssetDialogs'
 import type { Asset, AssetKind } from '../script'
 import { isMedia, useReel, type NodeOf } from '../../canvas/store'
 import { toast } from '../../ui/Toast'
@@ -33,7 +34,7 @@ export function useAssetActions(node: NodeOf<'script'>, kind: AssetKind, asset: 
     { label: t('assetedit.aiGenerate', role), act: () => setOpen({ tab: 'ai' }) },
     { label: t('shots.jump'), act: () => onJump(bound!.id), off: !bound },
     { label: t('shots.clearImage'), act: () => unbindAsset(node.id, asset.id), off: !bound },
-    { label: t('shots.saveSubject'), act: () => void addSubject({ name: asset.name, kind, description: asset.description, image: image! }), off: !image },
+    { label: t('shots.saveSubject'), act: () => { const d = draftOf(bound!); openSaveAsset([{ ...d, name: (asset.name.trim() || d.name).slice(0, NAME_MAX) }]) }, off: !image },
     ...(kind === 'character' && isMedia(bound) && bound.data.subject?.voice
       ? [{ label: t('voicelink.useLibrary'), act: () => saveAsset(node.id, kind, { ...asset, voice: undefined, voiceRef: undefined }), off: !asset.voice && !asset.voiceRef }]
       : []),

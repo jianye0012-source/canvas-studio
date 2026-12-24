@@ -1,8 +1,12 @@
-import type { Hono } from 'hono'
+import type { Context, Hono } from 'hono'
 
 import type { Ctx } from '../context'
 import { newId, nowMs, tx } from '../db'
 import { HttpError, badRequest, isInt, isStr, jsonBody, notFound, parseJson } from '../http'
+import {
+  UPLOAD_KINDS, addFolder, addUploads, importSubjects, isFolderScope, listFolders, listUploads, migrateLegacyFolders, migrateLegacyTags,
+  moveFolder, removeUploads, renameFolder, setFolderCover, deleteFolder, type FolderScope, type UploadEntry, type UploadRef,
+} from '../libraryStore'
 
 const MEDIA_URL = /^(https?:|\/)/
 
@@ -26,15 +30,64 @@ const entry = (r: ProjectRow) => ({
 
 const ITEM_KINDS: Record<string, boolean> = {
   subjects: true, 'asset-folders': false, palettes: true, 'camera-moves': false, materials: true, 'prompt-presets': true, 'opening-presets': false, templates: true,
+  'media-assets': true,
 }
+
+/** Collections with a column of their own for the folder an item sits in; everything else stays in the JSON. */
+const ITEM_FOLDERS = new Set(['media-assets'])
 
 const HISTORY_MAX = 3000
 const HISTORY_TEXT = ['name', 'prompt', 'project', 'node'] as const
+
+/** The folder table's scope, as the folders API calls it. */
+function scopeOf(value: unknown): FolderScope {
+  if (!isFolderScope(value)) throw badRequest('unknown scope')
+  return value
+}
+
+function folderName(body: Record<string, any>): string {
+  if (!isStr(body.name)) throw badRequest('name must be text')
+  return body.name
+}
+
+/** A folder's place: under another folder (parent) or under one of the library's built-in roots (root). */
+function folderPlace(body: Record<string, any>): { root: string | null; parent: string | null } {
+  const root = body.root ?? null
+  const parent = body.parent ?? null
+  for (const value of [root, parent]) if (value !== null && (!isStr(value) || !value)) throw badRequest('root and parent must be names or null')
+  return { root, parent }
+}
+
+function uploadRef(raw: any): UploadRef {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !isStr(raw.src) || !raw.src || (raw.project !== undefined && !isStr(raw.project))) {
+    throw badRequest('each upload needs a src and a project')
+  }
+  return { src: raw.src, project: isStr(raw.project) ? raw.project : '' }
+}
+
+function uploadItem(raw: any): UploadEntry {
+  const known = !!raw && typeof raw === 'object' && !Array.isArray(raw) && (UPLOAD_KINDS as readonly string[]).includes(raw.kind)
+  if (!known || (raw.name !== undefined && !isStr(raw.name)) || typeof raw.created !== 'number' || !Number.isFinite(raw.created)) {
+    throw badRequest('each upload needs a src, a media kind and a created time')
+  }
+  return { ...uploadRef(raw), kind: raw.kind, name: isStr(raw.name) ? raw.name : '', created: Math.trunc(raw.created) }
+}
 
 /** Projects with versions, user preferences, named collections, the output history and saved voices. */
 export function libraryRoutes(app: Hono, ctx: Ctx) {
   const { db } = ctx
   const getRow = (id: string) => db.prepare('SELECT * FROM projects WHERE id = ?').get(id) as ProjectRow | undefined
+
+  // folders used to be a JSON collection; move them into the folder table once so both UIs see one tree
+  migrateLegacyFolders(db)
+  // the asset library's custom tags used to be a JSON list of their own; merge them into the media asset tags once
+  migrateLegacyTags(db)
+
+  const listBody = async (c: Context, key: string): Promise<any[]> => {
+    const items = (await jsonBody(c))[key]
+    if (!Array.isArray(items)) throw badRequest(`${key} must be a list`)
+    return items
+  }
 
   app.get('/comfyreel/projects', (c) => {
     const trashed = c.req.query('trashed') === '1'
@@ -164,28 +217,117 @@ export function libraryRoutes(app: Hono, ctx: Ctx) {
     return c.json({ ok: true })
   })
 
+  // folders of a library: subjects (with built-in kind roots) or the media asset library (without roots)
+  app.get('/comfyreel/folders', (c) => c.json({ folders: listFolders(db, scopeOf(c.req.query('scope'))) }))
+
+  app.post('/comfyreel/folders', async (c) => {
+    const body = await jsonBody(c)
+    const scope = scopeOf(body.scope)
+    const name = folderName(body)
+    const { root, parent } = folderPlace(body)
+    return c.json(addFolder(db, scope, name, root, parent))
+  })
+
+  app.patch('/comfyreel/folders/:fid', async (c) => {
+    const id = c.req.param('fid')
+    const body = await jsonBody(c)
+    // the fields are exclusive, in this order: where it sits, then the icon, then the name
+    if ('root' in body || 'parent' in body) {
+      const { root, parent } = folderPlace(body)
+      return c.json(moveFolder(db, id, root, parent))
+    }
+    if ('cover' in body) {
+      if (body.cover !== null && !isStr(body.cover)) throw badRequest('cover must be text or null')
+      return c.json(setFolderCover(db, id, body.cover || null))
+    }
+    return c.json(renameFolder(db, id, folderName(body)))
+  })
+
+  app.delete('/comfyreel/folders/:fid', (c) => {
+    try {
+      deleteFolder(db, c.req.param('fid'))
+    } catch (e) {
+      if (!(e instanceof HttpError) || e.status !== 404) throw e
+    }
+    return c.json({ ok: true })
+  })
+
+  // the files the user picked in projects, newest first, for the uploads pane
+  app.get('/comfyreel/uploads', (c) => c.json({ entries: listUploads(db) }))
+
+  app.post('/comfyreel/uploads', async (c) => {
+    const items = new Map<string, UploadEntry>()
+    for (const raw of await listBody(c, 'items')) {
+      const item = uploadItem(raw)
+      items.set(JSON.stringify([item.src, item.project]), item)
+    }
+    addUploads(db, [...items.values()])
+    return c.json({ entries: listUploads(db) })
+  })
+
+  app.delete('/comfyreel/uploads', async (c) => {
+    removeUploads(db, (await listBody(c, 'items')).map(uploadRef))
+    return c.json({ entries: listUploads(db) })
+  })
+
+  // turns the subject library into the media asset library once; the app asks again after an upgrade
+  app.post('/comfyreel/media-assets/import-subjects', async (c) => {
+    const body = await jsonBody(c)
+    const names = [body.folders, body.tags]
+    const maps = names.every((x) => !!x && typeof x === 'object' && !Array.isArray(x) && Object.values(x).every(isStr))
+    if (!maps) throw badRequest('folders and tags must map names to text')
+    return c.json({ moved: importSubjects(db, ctx.paths.db, body.folders, body.tags) })
+  })
+
   // named collections
   for (const [kind, newest] of Object.entries(ITEM_KINDS)) {
+    const column = ITEM_FOLDERS.has(kind)
+    const order = newest ? 'DESC' : 'ASC'
+    const split = (item: Record<string, any>): { data: Record<string, any>; folder: string | null } => {
+      if (!column) return { data: item, folder: null }
+      const { folder, ...data } = item
+      return { data, folder: isStr(folder) && folder ? folder : null }
+    }
     app.get(`/comfyreel/${kind}`, (c) => {
-      const rows = db.prepare(`SELECT data FROM items WHERE kind = ? ORDER BY pos ${newest ? 'DESC' : 'ASC'}`).all(kind) as { data: string }[]
-      return c.json({ items: rows.map((r) => parseJson(r.data, {})) })
+      const rows = db.prepare(`SELECT data, folder FROM items WHERE kind = ? ORDER BY pos ${order}`).all(kind) as { data: string; folder: string | null }[]
+      return c.json({
+        items: rows.map((r) => {
+          const item = parseJson<Record<string, any>>(r.data, {})
+          if (column) {
+            if (r.folder != null) item.folder = r.folder
+            else delete item.folder
+          }
+          return item
+        }),
+      })
     })
     app.post(`/comfyreel/${kind}`, async (c) => {
       const body = await jsonBody(c)
       const items = body.items
       if (!Array.isArray(items) || !items.every((i) => i && typeof i === 'object' && isStr(i.id) && i.id)) throw badRequest('items must be a list of objects with an id')
       if (new Set(items.map((i) => i.id)).size !== items.length) throw badRequest('items must have distinct ids')
+      if (column && !items.every((i) => i.folder === undefined || i.folder === null || isStr(i.folder))) throw badRequest('folder must be text or null')
       tx(db, () => {
         const now = nowMs()
         const known = new Set((db.prepare('SELECT id FROM items WHERE kind = ?').all(kind) as { id: string }[]).map((r) => r.id))
         const fresh = items.filter((i) => !known.has(i.id))
         let top = (db.prepare('SELECT MAX(pos) AS m FROM items WHERE kind = ?').get(kind) as { m: number | null }).m ?? 0
+        const insert = column
+          ? db.prepare('INSERT INTO items (kind, id, pos, data, created, updated, folder) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          : db.prepare('INSERT INTO items (kind, id, pos, data, created, updated) VALUES (?, ?, ?, ?, ?, ?)')
+        const update = column
+          ? db.prepare('UPDATE items SET data = ?, updated = ?, folder = ? WHERE kind = ? AND id = ?')
+          : db.prepare('UPDATE items SET data = ?, updated = ? WHERE kind = ? AND id = ?')
         for (const item of newest ? [...fresh].reverse() : fresh) {
           top += 1
-          db.prepare('INSERT INTO items (kind, id, pos, data, created, updated) VALUES (?, ?, ?, ?, ?, ?)').run(kind, item.id, top, JSON.stringify(item), now, now)
+          const { data, folder } = split(item)
+          if (column) insert.run(kind, item.id, top, JSON.stringify(data), now, now, folder)
+          else insert.run(kind, item.id, top, JSON.stringify(data), now, now)
         }
         for (const item of items.filter((i) => known.has(i.id))) {
-          db.prepare('UPDATE items SET data = ?, updated = ? WHERE kind = ? AND id = ?').run(JSON.stringify(item), now, kind, item.id)
+          const { data, folder } = split(item)
+          if (column) update.run(JSON.stringify(data), now, folder, kind, item.id)
+          else update.run(JSON.stringify(data), now, kind, item.id)
         }
       })
       return c.json({ ok: true })

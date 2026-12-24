@@ -108,6 +108,12 @@ export const clampDuration = (v: number) => Math.min(SHOT_MAX, Math.max(SHOT_MIN
 
 export const shotKey = (s: Shot) => s.id ?? String(s.number)
 
+export const pickShots = (shots: Shot[], refs: unknown[]) => refs.map((v) => {
+  const shot = shots.find((s) => shotKey(s) === String(v) || s.number === Number(v))
+  if (!shot) throw new Error(`no shot ${JSON.stringify(v)}; use shot numbers or keys from the script: ${shots.map((s) => s.number).join(', ')}`)
+  return shot
+})
+
 const newShotId = () => `s${shortId()}`
 
 export const blankShot = (number: number): Shot => ({

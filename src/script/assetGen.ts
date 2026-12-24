@@ -4,7 +4,6 @@ import { shortId } from '../platform/id'
 import { t } from '../platform/i18n'
 import { run } from '../generation/jobs'
 import { sizeFor } from '../canvas/layout'
-import type { SubjectLink } from '../library/library'
 import { ratioOf } from '../generation/models'
 import { assetNode, assetPrompt, assetRef, groupLabel, type Asset, type AssetKind } from './script'
 import { assetSettings, assetSetup, type AssetSetup } from './assetSetup'
@@ -42,9 +41,9 @@ const assetData = (node: NodeOf<'script'>, job: AssetJob, setup: AssetSetup) => 
   settings: assetSettings(setup),
 })
 
-export function upstreamAsset(node: NodeOf<'script'>, job: AssetJob, setup: AssetSetup, outputs: string[] = [], subject?: SubjectLink): string {
+export function upstreamAsset(node: NodeOf<'script'>, job: AssetJob, setup: AssetSetup, outputs: string[] = []): string {
   const [w] = sizeFor(ratioOf(setup.ratio))
-  const id = useReel.getState().addNode('image', { x: node.position.x - w - UPSTREAM_GAP, y: node.position.y }, { ...assetData(node, job, setup), outputs, subject })
+  const id = useReel.getState().addNode('image', { x: node.position.x - w - UPSTREAM_GAP, y: node.position.y }, { ...assetData(node, job, setup), outputs })
   bindAsset(node.id, job.asset.id, id)
   return id
 }

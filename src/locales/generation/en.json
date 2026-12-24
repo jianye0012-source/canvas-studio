@@ -753,5 +753,6 @@
   "models.cap.music": "Music",
   "models.cap.sfx": "Sound effects",
   "models.cap.transcribe": "Transcription",
-  "models.cap.embedding": "Embedding"
+  "models.cap.embedding": "Embedding",
+  "ref.library": "From library"
 }

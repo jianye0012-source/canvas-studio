@@ -186,7 +186,7 @@ async function videoGraph(node: NodeOf<'video'>, inputs: Inputs): Promise<Built>
 @${draft.data.name} ${toolPrompt('final', FINAL_NOTE)}`.trim() }
   if (mode === 'keyframes') {
     const resolve = (text: string) => bare({ ...inputs, prompt: text }).prompt
-    return keyframeTakes(keyframeSlots(node), settings.duration, bare(inputs).prompt, resolve, settings.resolution, turbo, realModel(node.data.model))
+    return keyframeTakes(keyframeSlots(node), settings.duration, bare(inputs).prompt, resolve, settings.resolution, turbo, realModel(node.data.model), inputs.audios[0])
   }
   if (settings.tail !== undefined && inputs.videos.length) {
     // carry the connected clip on from a moment of it

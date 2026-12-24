@@ -1,10 +1,10 @@
 import { Background, BackgroundVariant, MiniMap, SelectionMode, useReactFlow, useStoreApi, type FinalConnectionState, type Node, type XYPosition } from '@xyflow/react'
-import { useCallback, useEffect, useRef, useState, type ComponentType, type DragEvent, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentType, type MouseEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { startBot, useBot } from '../../agent/bot'
 import { registerCommandBus } from '../../agent/botCommands'
-import { CLIP_MARK, connectSelection, copySelection, duplicate, groupNodes, groupSelection, pasteAt, selectAll, stamp, ungroupSelection } from '../commands'
+import { CLIP_MARK, connectSelection, copySelection, duplicate, groupSelection, pasteAt, selectAll, stamp, ungroupSelection } from '../commands'
 import { fitMain, tidyCanvas } from '../tidy'
 import { openDirector } from '../../agent/modes'
 import { startPrefs } from '../../agent/prefs'
@@ -18,52 +18,49 @@ import { run } from '../../generation/jobs'
 import { BASE, MIN_ZOOM } from '../layout'
 import { setHandleMenu } from '../handleMenu'
 import { defaultSettings } from '../../generation/settings'
-import { useLibrary } from '../../library/library'
 import type { Kind } from '../../generation/models'
 import { Director3dNode } from '../../nodes/Director3dNode'
 import { GroupNode } from '../../nodes/GroupNode'
 import { MediaNode } from '../../nodes/MediaNode'
-import { fillWith } from '../fill'
 import { MemoNode } from '../../nodes/MemoNode'
 import { ScriptNode } from '../../nodes/ScriptNode'
 import { StyleNode } from '../../nodes/StyleNode'
 import { TextNode } from '../../nodes/TextNode'
 import { freeNear, GAP, sizeOfNew } from '../placement'
-import { FOLDER_MIME, SUBJECT_MIME } from '../refDrag'
-import { locationOf } from '../../library/assetFolders'
+import { nodeDrag, nodeDragStart, nodeDragStop } from '../../library/nodeDrop'
+import { recordUploads } from '../../library/uploads'
 import { editData, isEdit, nodeById, useReel, type ReelNode } from '../store'
-import { applyTemplate, PRESET_MIME, useTemplates } from '../../generation/templates'
+import { useCanvasDrop } from './canvasDrop'
 import { useEdit } from '../../timeline/editStore'
 import { Editor } from '../../timeline/Editor'
 import { AddMenu, type AddChoice } from './AddMenu'
 import { AgentPanel } from '../../agent/ui/AgentPanel'
 import { ContextMenu, type ContextTarget } from './ContextMenu'
 import { mergeSelected } from './MenuExtras'
-import { chooseFiles, kindOfFile, pickFiles, uploadAll } from '../../ui/files'
+import { chooseFiles, pickFiles } from '../../ui/files'
 import { FlowEdge, PendingLink } from './FlowEdge'
 import { LinkFeedback } from './LinkFeedback'
 import { admitLink, loops } from '../../generation/refs'
 import { settleDrag } from '../groupOps'
-import { pastesAsText, pasteText, placeFiles, placeUploads } from '../paste'
+import { pastesAsText, pasteText, placeUploads } from '../paste'
 import { GpuNotice } from '../../three/GpuGate'
 import { IconScissors, IconTap, KIND_ICONS } from '../../ui/icons'
-import { insertSubject } from '../../library/ui/LibraryPanels'
 import { Flow, SelectionOverlays } from './Flow'
 import { focusNodes, glideTo, noneInView, zoomToCard } from './viewMoves'
 import { confirmKeyDelete } from './nodeActions'
 import { closeEditor } from '../../opening/store'
 import { OpeningHost } from '../../opening/ui/Editor'
 import { PanoramaHost } from '../../tools/image/ui/PanoramaHost'
+import { AssetDialogs } from '../../library/ui/AssetDialogs'
 import { SettingsDialog } from './SettingsDialog'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { StarterCards } from './StarterCards'
-import { isDocument, placeDocuments } from '../../nodes/textDocs'
 import { SidePanels } from './SidePanels'
 import { Storyboard } from '../../storyboard/ui/Storyboard'
 import { CanvasControls, Toolbar } from './Toolbar'
 import { useTool } from '../../tools/mode'
 import { confirmRegenerate } from '../../script/ui/confirm'
-import { attempt, Toast, toast } from '../../ui/Toast'
+import { Toast, toast } from '../../ui/Toast'
 import { ErrorBoundary } from '../../ui/ErrorBoundary'
 import { TopBar } from './TopBar'
 import { useUi } from './uiState'
@@ -232,10 +229,13 @@ export function Canvas() {
     if (choice === 'history' || choice === 'library') return setPanel(choice)
     if (choice === 'director') return useBot.setState({ open: true })
     if (choice === 'upload') return void chooseFiles('image/*,video/*,audio/*', true).then((files) => placeUploads(files, at))
-    if (choice === 'breakdown') return void pickFiles('video/*', false).then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
+    if (choice === 'breakdown') {
+      return void pickFiles('video/*', false).then(recordUploads)
+        .then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
+    }
     const describes = choice === 'text' && !!m.from?.source && nodeById(m.from.id)?.type === 'image'
     const fresh = describes ? { prompt: t('text.describePrompt') } : {}
-    const id = choice === 'edit' ? addNode('video', at, editData()) : addNode(choice, at, fresh)
+    const id = choice === 'edit' ? addNode('video', at, editData()) : addNode(choice as Kind, at, fresh)
     if (!m.from) return
     const [source, target] = m.from.source ? [m.from.id, id] : [id, m.from.id]
     if (admitLink(source, target)) link(source, target)
@@ -304,45 +304,17 @@ export function Canvas() {
     })
   }, [rf, link])
 
-  const emptyMediaAt = (at: XYPosition) => rf.getIntersectingNodes({ x: at.x, y: at.y, width: 1, height: 1 })
-    .map((n) => nodeById(n.id))
-    .find((n): n is ReelNode => !!n && (n.type === 'image' || n.type === 'video' || n.type === 'audio') && !n.data.outputs.length && !n.data.job && !n.data.op && !isEdit(n))
+  const onDrop = useCanvasDrop(hand)
 
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault()
-    if (hand) return
-    const at = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY })
-    const preset = useTemplates.getState().list.find((tpl) => tpl.id === e.dataTransfer.getData(PRESET_MIME))
-    if (preset) return void applyTemplate(preset, at)
-    const folder = e.dataTransfer.getData(FOLDER_MIME)
-    if (folder) {
-      const held = useLibrary.getState().subjects.filter((s) => locationOf(s) === folder)
-      const before = new Set(useReel.getState().nodes.map((n) => n.id))
-      placeFiles(held.map((s) => ({ url: s.video ?? s.image, kind: s.video ? 'video' as const : 'image' as const, name: s.name, size: 0 })), at)
-      groupNodes(useReel.getState().nodes.filter((n) => !before.has(n.id)).map((n) => n.id), e.dataTransfer.getData('text/plain'))
-      return
-    }
-    const subject = useLibrary.getState().subjects.find((s) => s.id === e.dataTransfer.getData(SUBJECT_MIME))
-    if (subject) {
-      insertSubject(subject, at)
-      return
-    }
-    const files = [...e.dataTransfer.files]
-    if (files.some(isDocument)) attempt(placeDocuments(files, at))
-    // one file dropped on an empty picture, video or audio node of its kind fills that node
-    const target = emptyMediaAt(at)
-    const media = files.filter((f) => !isDocument(f))
-    if (target && media.length === 1 && kindOfFile(media[0].type) === target.type) attempt(uploadAll(media).then(([picked]) => fillWith(target.id, picked)))
-    else void placeUploads(media, at)
-  }
-
-  const onNodeDragStart = (e: globalThis.MouseEvent | TouchEvent, node: Node) => {
+  const onNodeDragStart = (e: globalThis.MouseEvent | TouchEvent, node: Node, dragged: Node[]) => {
+    nodeDragStart(dragged)
     if (!e.altKey) return
     if (!node.selected) useReel.getState().setGraph(useReel.getState().nodes.map((n) => ({ ...n, selected: n.id === node.id })), useReel.getState().edges)
     stamp(e.ctrlKey || e.metaKey)
   }
 
-  const onNodeDragStop = (_: unknown, __: Node, dragged: Node[]) => {
+  const onNodeDragStop = (e: globalThis.MouseEvent | TouchEvent, __: Node, dragged: Node[]) => {
+    if (nodeDragStop(e)) return
     const refused = settleDrag(dragged.map((n) => n.id))
     if (refused) toast(t(`board.${refused}`), true)
   }
@@ -395,6 +367,7 @@ export function Canvas() {
         onConnectStart={() => setLinking(true)}
         onConnectEnd={onConnectEnd}
         onNodeDragStart={onNodeDragStart}
+        onNodeDrag={nodeDrag}
         onPaneClick={(e) => { clicked.current = { x: e.clientX, y: e.clientY } }}
         onNodeDragStop={onNodeDragStop}
         onNodeDoubleClick={onNodeDoubleClick}
@@ -469,6 +442,7 @@ export function Canvas() {
       <SettingsDialog />
       <Toast />
       <PanoramaHost />
+      <AssetDialogs />
       <ErrorBoundary kind="overlay" onClose={() => useDirector.getState().close()}><Director3dHost /></ErrorBoundary>
       <ErrorBoundary kind="overlay" onClose={closeEditor}><OpeningHost /></ErrorBoundary>
       <GpuNotice />

@@ -753,5 +753,6 @@
   "models.cap.music": "音乐",
   "models.cap.sfx": "音效",
   "models.cap.transcribe": "语音识别",
-  "models.cap.embedding": "向量"
+  "models.cap.embedding": "向量",
+  "ref.library": "资产库上传"
 }

@@ -110,8 +110,6 @@
   "zoom.to": "缩放至 {0}%",
   "context.copyImage": "复制图片",
   "context.rating": "评分",
-  "context.saveSubject": "创建主体",
-  "context.subjectSaved": "主体已放入「{0}」",
   "add.search": "搜索节点",
   "add.director": "画布 Agent",
   "add.history": "从生成历史添加",
@@ -407,12 +405,10 @@
   "groupOps.boardTip": "分镜组只能放图片节点，最多 25 个",
   "groupOps.earlier": "在分组中前移",
   "groupOps.later": "在分组中后移",
-  "selectionOps.saved": "已存入资产库：{0} 项",
   "selectionOps.generate": "引用所选新建{0}",
   "selectionOps.generateTip": "新建一个生成节点，选中的节点连为它的参考",
   "selectionOps.new": "新建",
-  "selectionOps.save": "存入资产库",
-  "selectionOps.nothingToSave": "选中的节点里没有图片或视频",
+  "selectionOps.save": "保存到资产",
   "selectionOps.download": "下载全部（{0}）",
   "edgeMenu.delete": "删除连线",
   "edgeMenu.source": "选中上游节点",
@@ -452,5 +448,8 @@
   "starter.documentToScript.title": "从文档开始",
   "starter.documentToScript.desc": "导入 Word、PDF 或 Markdown，交给剧本节点",
   "edgeMenu.copyTask": "复制任务 ID",
-  "edgeMenu.taskCopied": "任务 ID 已复制"
+  "edgeMenu.taskCopied": "任务 ID 已复制",
+  "context.saveAsset": "保存到我的资产",
+  "context.createSubject": "创建主体",
+  "parity.mention.assets": "资产"
 }

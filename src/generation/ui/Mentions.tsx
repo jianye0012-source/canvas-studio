@@ -5,7 +5,8 @@ import { previewUrl } from '../../canvas/thumbs'
 import { mediaInfo } from '../../platform/mediaInfo'
 import { t } from '../../platform/i18n'
 import { currentOutput, upstream, useReel, type ReelNode } from '../../canvas/store'
-import { KIND_ICONS } from '../../ui/icons'
+import { IconMaterials } from '../../ui/assetIcons'
+import { IconChevronRight, KIND_ICONS } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { refBlock, type RefKind } from '../refs'
 import '../../styles/canvas.css'
@@ -68,7 +69,9 @@ function Row({ c, active, onPick }: { c: Candidate; active: boolean; onPick: (n:
   )
 }
 
-export function MentionMenu({ anchor, target, onPick, onClose }: { anchor: HTMLElement | null; target: ReelNode; onPick: (n: ReelNode) => void; onClose: () => void }) {
+interface MenuProps { anchor: HTMLElement | null; target: ReelNode; onPick: (n: ReelNode) => void; onAssets?: () => void; onClose: () => void }
+
+export function MentionMenu({ anchor, target, onPick, onAssets, onClose }: MenuProps) {
   useReel((s) => s.edges)
   const nodes = useReel((s) => s.nodes)
   const [query, setQuery] = useState('')
@@ -107,6 +110,11 @@ export function MentionMenu({ anchor, target, onPick, onClose }: { anchor: HTMLE
         const items = list.filter((c) => !c.linked && c.kind === k)
         return items.length > 0 && <div key={k}><h5>{t(`parity.mention.kind.${k}`)}</h5>{items.map(row)}</div>
       })}
+      {onAssets && (
+        <button className="cr-mention-row cr-mention-assets" onMouseDown={(e) => e.preventDefault()} onClick={onAssets}>
+          <IconMaterials size={14} /><span>{t('parity.mention.assets')}</span><IconChevronRight size={12} />
+        </button>
+      )}
     </Popover>
   )
 }

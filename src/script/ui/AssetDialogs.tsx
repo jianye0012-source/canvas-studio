@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { bindAsset, regenerateAsset, upstreamAsset } from '../assetGen'
 import { t } from '../../platform/i18n'
-import { loadSubjects, subjectLink, useLibrary, type Subject, type SubjectLink } from '../../library/library'
-import { recentFirst } from '../../library/recent'
+import { assetPrompt as mediaPrompt } from '../../library/assets'
 import { assetRef, type Asset, type AssetKind } from '../script'
 import { currentOutput, kindNode, useReel, type NodeOf, type ReelNode } from '../../canvas/store'
 import { pickFiles } from '../../ui/files'
 import { IconUpload } from '../../ui/icons'
 import { saveAsset } from '../assetOps'
 import { assetSetup } from '../assetSetup'
+import { AssetLibraryPick } from './AssetLibraryPick'
 import { AssetSettings } from './AssetSettings'
 import { Check, Modal } from './Modal'
 import '../../styles/script.css'
@@ -24,15 +24,12 @@ interface AddProps { node: NodeOf<'script'>; kind: AssetKind; asset: Asset; fres
 
 export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose }: AddProps) {
   const nodes = useReel((s) => s.nodes)
-  const subjects = useLibrary((s) => s.subjects)
   const [tab, setTab] = useState<Tab>(start)
   const [name, setName] = useState(asset.name)
   const [description, setDescription] = useState(asset.description)
   const [sync, setSync] = useState(true)
   const [setup, setSetup] = useState(assetSetup)
   const kindName = t(`shots.kind.${kind}`)
-
-  useEffect(() => { void loadSubjects() }, [])
 
   const target = (part: Partial<Asset>): Asset => {
     const next = { ...asset, name: name.trim(), description: description.trim(), ...part }
@@ -53,13 +50,11 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
     onClose()
   }
 
-  const place = (image: string, part: Partial<Asset>, subject?: SubjectLink) => {
+  const place = (image: string, part: Partial<Asset>) => {
     const a = target(part)
-    upstreamAsset(live(node.id), { kind, asset: a, prompt: a.description }, setup, [image], subject)
+    upstreamAsset(live(node.id), { kind, asset: a, prompt: a.description }, setup, [image])
     onClose()
   }
-
-  const pickSubject = (s: Subject) => place(s.image, { name: name.trim() || s.name, description: description.trim() || s.description }, subjectLink(s))
 
   const upload = async () => {
     const [file] = await pickFiles('image/*', false)
@@ -68,7 +63,6 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
 
   const current = assetRef(node.id, asset.id)
   const images = nodes.filter((n) => n.type === 'image' && currentOutput(n))
-  const library = recentFirst(subjects.filter((s) => s.kind === kind))
 
   return (
     <Modal title={fresh ? t('shots.addKind', kindName) : asset.name || kindName} wide onClose={() => { if (fresh && (name.trim() || description.trim())) target({}); onClose() }}>
@@ -101,11 +95,7 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
           </div>
         ) : <p className="cr-sc-none">{t('shots.noCanvasImages')}</p>)}
         {tab === 'upload' && <button className="cr-sc-drop" onClick={() => void upload()}><IconUpload size={28} />{t('shots.uploadPick')}</button>}
-        {tab === 'library' && (library.length ? (
-          <div className="cr-sc-grid">
-            {library.map((s) => <button key={s.id} onClick={() => pickSubject(s)}><img src={s.image} /><span>{s.name}</span></button>)}
-          </div>
-        ) : <p className="cr-sc-none">{t('shots.noLibrary', kindName)}</p>)}
+        {tab === 'library' && <AssetLibraryPick onPick={(a, image) => place(image, { name: name.trim() || a.name, description: description.trim() || mediaPrompt(a) })} />}
       </div>
     </Modal>
   )

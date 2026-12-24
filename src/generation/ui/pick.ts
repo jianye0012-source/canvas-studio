@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { BASE, sizeFor } from '../../canvas/layout'
 import type { SubjectLink } from '../../library/library'
 import { freeSpot, GAP } from '../../canvas/placement'
-import { currentOutput, edgeId, nodeById, useReel, type ReelNode } from '../../canvas/store'
+import { currentOutput, edgeId, nodeById, useReel, type NodePatch, type ReelNode } from '../../canvas/store'
 import type { MediaKind } from '../../ui/files'
 import { admitRef, type RefKind } from '../refs'
 import { fileKey } from '../../platform/gateway/api'
@@ -61,16 +61,21 @@ const SHOWS = (n: ReelNode, src: string) => {
 }
 
 /** Uses a picked file as a reference: the node on the canvas that already shows it, else a new node in a free spot left of the target. */
-export function addRef(target: ReelNode, src: string, kind: MediaKind, name: string, subject?: SubjectLink) {
+export function addRef(target: ReelNode, src: string, kind: MediaKind, name: string, subject?: SubjectLink, data?: NodePatch): string | undefined {
   const { nodes, edges, addNode, link } = useReel.getState()
-  const shown = nodes.find((n) => n.id !== target.id && SHOWS(n, src))
+  const linked = (n: ReelNode) => edges.some((e) => e.id === edgeId(n.id, target.id))
+  const shows = nodes.filter((n) => n.id !== target.id && SHOWS(n, src))
+  const shown = shows.find(linked) ?? shows[0]
   if (shown) {
-    if (!edges.some((e) => e.id === edgeId(shown.id, target.id)) && admitRef(target, kind)) link(shown.id, target.id)
-    return selectOnly(target.id)
+    const ok = linked(shown) || admitRef(target, kind)
+    if (!linked(shown) && ok) link(shown.id, target.id)
+    selectOnly(target.id)
+    return ok ? shown.id : undefined
   }
   if (!admitRef(target, kind)) return
   const [w, h] = kind === 'video' ? sizeFor(16 / 9) : [BASE, BASE]
-  const id = addNode(kind, freeSpot({ x: target.position.x - w - GAP, y: target.position.y }, w, h), { outputs: [src], name, subject })
+  const id = addNode(kind, freeSpot({ x: target.position.x - w - GAP, y: target.position.y }, w, h), { ...(data ?? { outputs: [src] }), name, subject })
   link(id, target.id)
   selectOnly(target.id)
+  return id
 }

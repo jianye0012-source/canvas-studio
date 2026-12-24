@@ -16,6 +16,8 @@
 
 - `/api/view`、`/api/upload/image`、`/api/userdata`：ComfyUI 风格的文件接口，前端的媒体地址仍是 `/api/view?filename=&subfolder=&type=`。
 - `/comfyreel/*`（及 `/api/comfyreel/*`）：项目、版本、偏好、集合、历史、音色、Skill、字体、缩略图、内置素材。
+  - 实体库（2.16.0 起，对齐 ComfyReel 1.10.1）：`/comfyreel/folders`（`scope=subjects|assets`，支持层级、封面、移动）、`/comfyreel/uploads`（「我的上传」最近文件，上限 3000 条）、`/comfyreel/media-assets`（媒体素材集合，`folder` 存列）、`/comfyreel/media-assets/import-subjects`（老主体一次性迁成素材，幂等）。
+  - 老数据升级：旧 items 集合 `asset-folders` 与旧 `asset-tags` 会在启动时迁移到 `folders` 表与 `media-asset-tags` 偏好（带 kv 标记只做一次）；迁移前备份 `data.db.before-assets`。
 - `/ws?clientId=`：事件推送，帧格式 `{type, data}`；生成任务事件 `cs-task`。
 - `/api/channels*`、`/api/models`、`/api/model-defaults`：模型渠道。
 - `/api/tasks*`：生成任务。`kind` 为 image / video / speech / music / sfx / transcribe / media（本地 ffmpeg）。
@@ -56,6 +58,15 @@ ComfyReel 在前端拼 ComfyUI 节点图（`PromptGraph`），提交到 `/prompt
 - [x] Windows / Linux 打包与 GitHub Actions
 - [x] 全景转 3D（内置深度模型 / fal 等渠道的深度模型）
 - [x] AI 白模动画（Posecode）
+- [x] 素材库（媒体素材、我的上传、@ 选择器、文件夹/标签/封面，服务端存储）
+
+### 素材库（`src/library/**`，对齐 ComfyReel 1.10.1）
+
+- 素材是节点快照（`AssetItem`：类型 + 去掉运行时字段的节点数据），存在 `media-assets` 集合里，`folder` 单独存列；文件夹在 `folders` 表（`scope=assets`），标签列表在偏好 `media-asset-tags`。
+- `assets.ts` 负责 CRUD 与 `importSubjects()`；`assetTree.ts` 是纯函数（目录树、勾选、分组命名），`placeAssets.ts`/`nodeDrop.ts` 负责把素材落到画布（图片/视频/音频/文本/脚本节点，拖动到画布时带 MIME `application/x-canvas-asset`）。
+- 「我的上传」（`uploads.ts`）只记 URL/类型/名字/项目，最近 3000 条，写操作串行化；拖动或选择文件进画布时自动记录。
+- 角色库（`SubjectLibrary.tsx`）按类型平铺；角色以外的主体由 `import-subjects` 一次性迁成媒体素材（`type` 取 subject 的 kind，`items` 含首图/视频与多角度图），迁移幂等并先备份数据库。
+- 与上游的差别：上游关键帧的音频引导依赖 ComfyUI 的 `MiniMaxH3` 引导节点，本 fork 只做成片配乐（`joinGraph` 铺音轨 + 覆盖段静音），不承诺逐镜对口型。
 
 ### 全景转 3D（`server/tasks/pano3d.ts`，媒体操作 `pano.mesh`）
 

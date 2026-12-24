@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 
 import { t } from '../../../platform/i18n'
 import { loadHistory, useHistory } from '../../../library/library'
+import { recordUploads } from '../../../library/uploads'
 import { useReel, type ReelNode } from '../../../canvas/store'
 import { pickFiles } from '../../../ui/files'
 import { IconClose, KIND_ICONS } from '../../../ui/icons'
@@ -40,7 +41,7 @@ export function ReplaceButton({ node }: { node: ReelNode }) {
   const kind = node.type as Media
   const swap = (src: string, name?: string) => useReel.getState().patch(node.id, { outputs: [src], current: 0, aspect: undefined, genKey: undefined, ...(name ? { name } : {}) })
   const upload = async () => {
-    const [picked] = await pickFiles(`${kind}/*`, false)
+    const [picked] = recordUploads(await pickFiles(`${kind}/*`, false))
     if (picked) swap(picked.url, picked.name)
   }
   return (

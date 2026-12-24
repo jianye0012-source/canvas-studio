@@ -9,6 +9,7 @@ import { groupKind } from '../script/scriptBatch'
 import { useReel, type NodeOf, type ReelNode } from '../canvas/store'
 import { pickFiles, type Picked } from '../ui/files'
 import { loadHistory, useHistory } from '../library/library'
+import { recordUploads } from '../library/uploads'
 import { Popover } from '../ui/Popover'
 import { IconPlus } from '../ui/icons'
 import { NodeName } from './NodeName'
@@ -97,7 +98,7 @@ function Slots({ id, board }: { id: string; board: Board }) {
           ))
           : (
             <>
-              <button className="cr-menu-item" onClick={() => { close(); attempt(pickFiles('image/*', false).then(([picked]) => fill(picked))) }}>{t('board.fromLocal')}</button>
+              <button className="cr-menu-item" onClick={() => { close(); attempt(pickFiles('image/*', false).then(recordUploads).then(([picked]) => fill(picked))) }}>{t('board.fromLocal')}</button>
               <button className="cr-menu-item" onClick={() => { setHistory(true); void loadHistory() }}>{t('board.fromHistory')}</button>
             </>
           )}

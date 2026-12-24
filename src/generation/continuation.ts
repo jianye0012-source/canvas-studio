@@ -67,7 +67,7 @@ export async function joinGraph(parts: Part[], width: number, height: number, so
     const skip = p.skip / FPS
     const actual = info?.duration ? Math.max(0.1, info.duration - skip) : planned
     const speed = Math.abs(actual / planned - 1) > 0.03 ? actual / planned : 1
-    video.push({ src: p.file, start: at / FPS, duration: planned, offset: skip, speed, ...(sound ? { muted: true } : {}) })
+    video.push({ src: p.file, start: at / FPS, duration: planned, offset: skip, speed, ...(sound && at / FPS < sound.duration ? { muted: true } : {}) })
     at += p.frames
   }
   const audio = sound ? [{ src: sound.src, start: 0, duration: Math.min(sound.duration, at / FPS), offset: 0 }] : []

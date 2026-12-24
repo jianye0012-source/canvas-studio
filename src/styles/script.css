@@ -301,6 +301,13 @@
 .cr-sc-grid button:hover img { border-color: var(--border-strong); }
 .cr-sc-grid span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-sc-none { margin: auto; padding: 40px 0; font-size: 14px; color: var(--muted); text-align: center; }
+.cr-sc-libbar { display: flex; align-items: center; gap: var(--space-md); }
+.cr-sc-libbar .cr-side-search { flex: 1; min-width: 0; margin: 0 0 8px; }
+.cr-sc-crumbs { display: flex; gap: 4px; margin-bottom: 8px; font-size: 12px; }
+.cr-sc-crumbs button { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.cr-sc-crumbs button:disabled { color: var(--fg); }
+.cr-sc-crumbs button + button::before { content: '/'; margin-right: 4px; color: var(--muted); }
+.cr-sc-tabbody > .cr-side-tabs { padding: 0 0 12px; }
 .cr-sc-drop { flex: 1; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-lg); border: 1px dashed var(--gray-44); border-radius: var(--radius-xl); color: var(--muted); }
 .cr-sc-drop:hover { color: var(--fg); border-color: #666; }
 .cr-sc-list { padding: 20px; max-height: 52vh; overflow: auto; display: flex; flex-direction: column; gap: var(--space-md); }

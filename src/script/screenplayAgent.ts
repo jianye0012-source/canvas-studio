@@ -5,7 +5,8 @@ type Args = Record<string, any>
 
 function screenplayNode(id: unknown): NodeOf<'script'> {
   const node = kindNode(String(id), 'script')
-  if (!node || node.data.script) throw new Error(`${JSON.stringify(id)} is not a screenplay script node`)
+  if (node?.data.script) throw new Error(`${JSON.stringify(id)} is a storyboard script node with a shot table: read it with read_script`)
+  if (!node) throw new Error(`${JSON.stringify(id)} is not a screenplay script node`)
   return node
 }
 

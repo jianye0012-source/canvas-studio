@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from 'react'
 import { download } from '../../platform/download'
 import { t } from '../../platform/i18n'
 import { BASE } from '../../canvas/layout'
-import { addSubjects, backfillHistory, loadHistory, rateHistory, removeHistory, useHistory, type HistoryEntry } from '../library'
+import { backfillHistory, loadHistory, rateHistory, removeHistory, useHistory, type HistoryEntry } from '../library'
+import { mediaDraft } from '../assets'
+import { openSaveAsset } from './AssetDialogs'
+import { attachMedia, sendPicked } from './assetActions'
+import { ApplyButton } from './ApplyButton'
 import { freeSpot } from '../../canvas/placement'
 import { ratingOf, setRating } from '../../canvas/rating'
 import { useReel } from '../../canvas/store'
 import { IconListView } from '../../ui/assetIcons'
 import { useFocusNode } from './AssetsDrawer'
 import { HistoryViewer } from './HistoryViewer'
-import { useEscape } from '../../ui/escape'
 import { IconGrid, IconGrid9, IconStarFilled } from '../../generation/ui/icons'
 import { IconCheck, IconChevron, IconClose, IconDownload, IconFrame, IconPlus, IconTrash, KIND_ICONS } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
@@ -30,7 +33,7 @@ const RATINGS: Rating[] = ['all', 'unrated', 1, 2, 3, 4, 5]
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-function Cell({ e }: { e: HistoryEntry }) {
+export function Cell({ e }: { e: Pick<HistoryEntry, 'kind' | 'src' | 'name'> }) {
   const [length, setLength] = useState(0)
   const badge = length > 0 && <span className="cr-hist-length">{clock(length)}</span>
   if (e.kind === 'image') return <img src={e.src} loading="lazy" />
@@ -58,6 +61,8 @@ function Cell({ e }: { e: HistoryEntry }) {
   )
 }
 
+const saveEntries = (list: HistoryEntry[]) => openSaveAsset(list.map((e) => mediaDraft(e.src, e.kind, e.src, e.name)))
+
 const ratingName = (r: Rating) => (r === 'all' ? t('assets.allRatings') : r === 'unrated' ? t('sp.unrated') : `${r} ★`)
 
 const day = (ms: number) => {
@@ -66,10 +71,11 @@ const day = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export function HistoryDialog() {
+export function HistoryPane({ close }: { close: () => void }) {
   const nodes = useReel((s) => s.nodes)
   const project = useReel((s) => s.id)
   const entries = useHistory((s) => s.entries)
+  const toAgentOnly = useUi((s) => s.pickTo === 'agent')
   const rf = useReactFlow()
   const focus = useFocusNode()
   const [scope, setScope] = useState<'all' | 'canvas'>('all')
@@ -91,7 +97,6 @@ export function HistoryDialog() {
   const [pop, setPop] = useState<'rating' | 'rate' | null>(null)
   const ratingRef = useRef<HTMLButtonElement>(null)
   const rateRef = useRef<HTMLButtonElement>(null)
-  const close = () => useUi.setState({ panel: null, historyFrom: null })
   useEffect(() => {
     void loadHistory()
     const { nodes: all, id } = useReel.getState()
@@ -101,7 +106,6 @@ export function HistoryDialog() {
         .map((src) => ({ src, kind: n.type as Media, name: n.data.name, prompt: n.data.prompt, project: id, node: n.id, created: 0 }))
       : [])))
   }, [])
-  useEscape(close)
 
   const nodeOf = (e: HistoryEntry) => (e.project === project ? nodes.find((n) => n.id === e.node) : undefined)
   const entryRating = (e: HistoryEntry) => {
@@ -124,7 +128,10 @@ export function HistoryDialog() {
     const all = srcs.every((s) => picked.includes(s))
     setPicked(all ? picked.filter((s) => !srcs.includes(s)) : [...new Set([...picked, ...srcs])])
   }
+  const media = (list: HistoryEntry[]) => list.map((e) => ({ name: e.name, kind: e.kind, src: e.src }))
+  const sent = (list: HistoryEntry[]) => sendPicked(media(list))
   const place = (list: HistoryEntry[]) => {
+    if (sent(list)) return close()
     // opened from a node's + handle: the picks go beside that node and are linked to it
     const from = useUi.getState().historyFrom
     const center = from?.at ?? rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
@@ -143,6 +150,7 @@ export function HistoryDialog() {
     setViewing(e.src)
   }
   const toCanvas = (e: HistoryEntry) => {
+    if (sent([e])) return close()
     const node = nodeOf(e)
     if (node) focus(node)
     else place([e])
@@ -172,13 +180,13 @@ export function HistoryDialog() {
       setPicked([])
     },
     download: () => chosen.forEach((e) => download(e.src)),
-    save: () => void addSubjects(chosen.filter((e) => e.kind === 'image').map((e) => ({ name: e.name, kind: 'character', description: e.prompt, image: e.src }))),
+    save: () => saveEntries(chosen),
     add: () => { place(chosen); close() },
+    agent: () => { attachMedia(media(chosen)); close() },
   }
 
   return (
-    <div className="cr-dialog-mask" onClick={close}>
-      <div className="cr-hist" onClick={(e) => e.stopPropagation()}>
+    <div className="cr-libdlg-pane">
         <header className="cr-hist-head">
           <b>{t('side.history')}</b>
           <span className="cr-gen-fill" />
@@ -238,7 +246,7 @@ export function HistoryDialog() {
                       {entryRating(e) > 0 && <span className="cr-hist-stars">{'★'.repeat(entryRating(e))}</span>}
                       {!batch && (
                         <span className="cr-hist-acts" onClick={(ev) => ev.stopPropagation()}>
-                          <button title={t('chars.addToCanvas')} onClick={() => toCanvas(e)}><IconPlus size={14} /></button>
+                          {!toAgentOnly && <button title={t('chars.addToCanvas')} onClick={() => toCanvas(e)}><IconPlus size={14} /></button>}
                           <button title={t('tools.download')} onClick={() => download(e.src)}><IconDownload size={14} /></button>
                           <button className="is-danger" title={t('home.delete')} onClick={() => removeOne(e)}><IconTrash size={14} /></button>
                         </span>
@@ -256,8 +264,9 @@ export function HistoryDialog() {
             first={viewing}
             ratingOf={entryRating}
             onRate={rateOne}
-            onSave={(e) => void addSubjects([{ name: e.name, kind: 'character', description: e.prompt, image: e.src }])}
+            onSave={(e) => { setViewing(null); saveEntries([e]) }}
             onAdd={toCanvas}
+            addLabel={t(toAgentOnly ? 'massets.add' : 'chars.addToCanvas')}
             onDelete={removeOne}
             onClose={() => setViewing(null)}
           />
@@ -269,8 +278,8 @@ export function HistoryDialog() {
             <button className="cr-hist-act is-danger" disabled={!chosen.length} onClick={() => void act.remove()}><IconTrash size={14} />{t('home.delete')}</button>
             <button className="cr-hist-act" disabled={!chosen.length} onClick={act.download}><IconDownload size={14} />{t('tools.download')}</button>
             <button ref={rateRef} className="cr-hist-act" disabled={!chosen.length} onClick={() => setPop('rate')}>☆ {t('hist.rate')}</button>
-            <button className="cr-hist-act" disabled={!chosen.some((e) => e.kind === 'image')} onClick={act.save}>{t('hist.save')}</button>
-            <button className="cr-hist-act is-primary" disabled={!chosen.length} onClick={act.add}><IconPlus size={14} />{t('chars.addToCanvas')}</button>
+            <button className="cr-hist-act" disabled={!chosen.length} onClick={act.save}>{t('hist.save')}</button>
+            <ApplyButton className="cr-hist-act is-primary" disabled={!chosen.length} onCanvas={act.add} onAgent={act.agent} />
           </footer>
         )}
         <Popover anchor={ratingRef.current} open={pop === 'rating'} onClose={() => setPop(null)} placement="bottom" className="cr-zoom-menu cr-drawer-menu">
@@ -284,7 +293,6 @@ export function HistoryDialog() {
           {[5, 4, 3, 2, 1].map((v) => <button key={v} onClick={() => rate(v)}><span className="cr-drawer-star">{v}<IconStarFilled size={12} /></span></button>)}
           <button onClick={() => rate(0)}>{t('hist.unrate')}</button>
         </Popover>
-      </div>
     </div>
   )
 }

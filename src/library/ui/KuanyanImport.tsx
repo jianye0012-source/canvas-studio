@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { addSubjects } from '../library'
-import { addTag } from '../assetFolders'
+import { addAssetTag } from '../assetLibrary'
+import { addAssets, mediaDraft } from '../assets'
 import { t } from '../../platform/i18n'
 import { useEscape } from '../../ui/escape'
 import { IconClose, IconSearch } from '../../ui/icons'
@@ -158,14 +158,11 @@ export function KuanyanImport({ onClose, onInsertCanvas }: { onClose: () => void
     setBusy(true)
     try {
       const chosen = await persist(picked)
-      await addSubjects(chosen.map((r) => ({
-        name: r.title || r.id,
-        kind: 'other' as const,
-        description: [r.brand, r.group, r.season, r.material].filter(Boolean).join(' · '),
-        image: r.image,
-        tags: [TAG],
-      })))
-      await addTag(TAG)
+      await addAssets(chosen.map((r) => {
+        const draft = mediaDraft(r.id, 'image', r.image, r.title || r.id)
+        return { name: draft.name, type: 'style' as const, cover: draft.cover, tags: [TAG], items: [draft.item] }
+      }))
+      await addAssetTag(TAG)
       toast(t('kuanyan.imported', chosen.length))
       setPicked([])
     } catch (e) {

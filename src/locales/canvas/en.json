@@ -110,8 +110,6 @@
   "zoom.to": "Zoom to {0}%",
   "context.copyImage": "Copy image",
   "context.rating": "Rating",
-  "context.saveSubject": "Save as subject",
-  "context.subjectSaved": "Subject saved to {0}",
   "add.search": "Search",
   "add.director": "Canvas Agent",
   "add.history": "From generation history",
@@ -407,12 +405,10 @@
   "groupOps.boardTip": "A storyboard group takes 2 to 25 image nodes",
   "groupOps.earlier": "Move earlier in group",
   "groupOps.later": "Move later in group",
-  "selectionOps.saved": "Saved to the asset library: {0}",
   "selectionOps.generate": "New {0} node from selection",
   "selectionOps.generateTip": "Add a generator with the selected nodes linked as references",
   "selectionOps.new": "New",
-  "selectionOps.save": "Save to asset library",
-  "selectionOps.nothingToSave": "The selection has no pictures or clips",
+  "selectionOps.save": "Save to Assets",
   "selectionOps.download": "Download all ({0})",
   "edgeMenu.delete": "Delete link",
   "edgeMenu.source": "Select upstream node",
@@ -452,5 +448,8 @@
   "starter.documentToScript.title": "Start from a document",
   "starter.documentToScript.desc": "Import a Word, PDF or Markdown file and hand it to a script node",
   "edgeMenu.copyTask": "Copy job ID",
-  "edgeMenu.taskCopied": "Job ID copied"
+  "edgeMenu.taskCopied": "Job ID copied",
+  "context.saveAsset": "Save to My Assets",
+  "context.createSubject": "Create Subject",
+  "parity.mention.assets": "Assets"
 }

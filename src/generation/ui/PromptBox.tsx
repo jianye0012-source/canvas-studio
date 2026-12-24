@@ -5,8 +5,14 @@ import { cameraName, camerasDeferred, loadCameraPresets, syncCameras, useCameraP
 import { t } from '../../platform/i18n'
 import { likeOf, isSpeech } from '../models'
 import { readsPrompt } from '../../tools/ops'
-import { currentOutput, isEdit, isKind, upstream, useReel, type ReelNode } from '../../canvas/store'
+import { currentOutput, isEdit, isKind, nodeById, upstream, useReel, type ReelNode } from '../../canvas/store'
+import { pickCandidate } from '../../library/assetPick'
+import type { MediaAsset } from '../../library/assets'
+import { AssetPickDialog } from '../../library/ui/AssetPickDialog'
 import { IconCollapse, IconExpand } from '../../ui/icons'
+import { toast } from '../../ui/Toast'
+import { accepted } from '../refs'
+import { addRef } from './pick'
 import { applyLinks, autoLinks, useAutoLink, type Hit } from '../autoLink'
 import { AutoLinkTip } from './AutoLink'
 import { toggleExpanded, useExpanded } from './ExpandedPanel'
@@ -60,6 +66,7 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
   useCameraPresets((s) => s.custom)
   const [mention, setMention] = useState<{ span: [number, number]; swap: boolean } | null>(null)
   const [caret, setCaret] = useState(0)
+  const [assetsAt, setAssetsAt] = useState<[number, number] | null>(null)
   const shown = useRef<string | null>(null)
   const steps = useRef(undoState())
   const linking = useAutoLink((s) => s.on)
@@ -119,6 +126,20 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
     replace(mention.span[0], mention.span[1], mention.swap ? `@${target.data.name}` : `@${target.data.name} `)
     if (!ups.has(target.id)) useReel.getState().link(target.id, node.id)
     setMention(null)
+  }
+  const refer = (list: MediaAsset[]) => {
+    const span = assetsAt!
+    setAssetsAt(null)
+    const chips = list.flatMap((a) => {
+      const c = pickCandidate(a)
+      const id = c && addRef(nodeById(node.id)!, c.src, c.kind, a.name || a.items[0].data.name || '', undefined, a.items[0].data)
+      const name = id ? nodeById(id)?.data.name.trim() : undefined
+      return id ? [name ? `@${name}` : ''] : []
+    })
+    const failed = list.length - chips.length
+    if (failed) toast(t(chips.length ? 'massets.refPartial' : 'massets.refFailed', chips.length, failed), true)
+    const text = chips.filter(Boolean).join(' ')
+    if (text) replace(span[0], span[1], `${span[0] && !/\s/.test(value[span[0] - 1]) ? ' ' : ''}${text} `)
   }
   const closeMention = () => {
     if (mention && !mention.swap) setTimeout(() => { if (area.current && document.activeElement === area.current) placeCaret(area.current, mention.span[1]) })
@@ -230,7 +251,11 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
         }}
       />
       <AutoLinkTip hits={hits} caret={caret} />
-      {mention && <MentionMenu anchor={area.current} target={node} onPick={pick} onClose={closeMention} />}
+      {mention && (
+        <MentionMenu anchor={area.current} target={node} onPick={pick} onClose={closeMention}
+          onAssets={!mention.swap && accepted(node).length ? () => { setAssetsAt(mention.span); setMention(null) } : undefined} />
+      )}
+      {assetsAt && <AssetPickDialog target={node.id} onConfirm={refer} onClose={() => setAssetsAt(null)} />}
     </>
   )
 }

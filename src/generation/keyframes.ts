@@ -1,6 +1,7 @@
 import { currentOutput, upstream, type ReelNode } from '../canvas/store'
 import { t } from '../platform/i18n'
 import { imageDims } from '../platform/media'
+import { mediaInfo } from '../platform/mediaInfo'
 import { defineChain } from './chains'
 import { FPS, joinGraph, OVERLAP, takeGraph } from './continuation'
 import { chained, type Built } from './ops'
@@ -82,13 +83,23 @@ export function parseKeyframes(raw: unknown, linked: string[]): Keyframe[] | und
   })
 }
 
-interface KeyframePlan { width: number; height: number; turbo: boolean; frames: string[]; prompts: string[]; spans: Spans; model?: string }
+interface KeyframePlan { width: number; height: number; turbo: boolean; frames: string[]; prompts: string[]; spans: Spans; model?: string; sound?: { src: string; duration: number } }
 
 const KIND = 'keyframes'
 
 const LAND = 'The video ends exactly on the last frame picture.'
 
-export async function keyframeTakes(slots: KeyframeSlot[], total: number, main: string, resolve: (text: string) => string, resolution: string, turbo: boolean, model?: string): Promise<Built> {
+/**
+ * The connected recording, if it is one: it becomes the soundtrack of the joined video. It is never fed to the video
+ * model, so the takes keep their own sound and do not follow it.
+ */
+async function soundtrackOf(audio?: string) {
+  if (!audio) return undefined
+  const info = await mediaInfo(audio).catch(() => null)
+  return info && info.duration > 0 ? { src: audio, duration: info.duration } : undefined
+}
+
+export async function keyframeTakes(slots: KeyframeSlot[], total: number, main: string, resolve: (text: string) => string, resolution: string, turbo: boolean, model?: string, audio?: string): Promise<Built> {
   const times = keyframeTimes(slots, total)
   const problem = keyframesProblem(slots.length, times, total)
   if (problem) throw new Error(problem)
@@ -96,14 +107,15 @@ export async function keyframeTakes(slots: KeyframeSlot[], total: number, main: 
   const [width, height] = videoSize(w / h, resolution)
   const spans = keyframeSpans(times, total)
   const prompts = spans.lengths.map((_, i) => [main, resolve(slots[i].prompt)].map((s) => s.trim()).filter(Boolean).join('\n'))
-  const plan: KeyframePlan = { width, height, turbo, frames: slots.map((s) => s.src), prompts, spans, model }
+  const sound = await soundtrackOf(audio)
+  const plan: KeyframePlan = { width, height, turbo, frames: slots.map((s) => s.src), prompts, spans, model, sound }
   return chained({ kind: KIND, steps: spans.lengths.length + 1, data: plan })
 }
 
 export function keyframeStep(plan: KeyframePlan, i: number, done: string[][]): Promise<Built> | Built {
-  const { spans, frames } = plan
+  const { spans, frames, sound } = plan
   if (i === spans.lengths.length) {
-    return joinGraph(done.map((files, k) => ({ file: files[0], skip: k ? OVERLAP : 0, frames: spans.keep[k] })), plan.width, plan.height)
+    return joinGraph(done.map((files, k) => ({ file: files[0], skip: k ? OVERLAP : 0, frames: spans.keep[k] })), plan.width, plan.height, sound)
   }
   const last = frames[i + 1]
   return takeGraph({

@@ -308,10 +308,6 @@
   "director.attach": "Add attachment",
   "director.localUpload": "Upload from computer",
   "director.fromLibrary": "Add from library",
-  "director.subjects": "Subject library",
-  "director.noSubjects": "The subject library is empty",
-  "director.canvasMedia": "Canvas media",
-  "director.noCanvasMedia": "No images or videos on the canvas yet",
   "director.subject": "Subject",
   "director.fromSelection": "Canvas selection",
   "director.fromSelectionHint": "\"{0}\", selected on the canvas, goes with this message; click × to leave it out",
@@ -537,5 +533,9 @@
   "agent.tool.which.done": "Model file found",
   "agent.tool.which.fail": "Finding the model file failed",
   "bot.tool.edit_video_frame": "Edit reference frame",
-  "bot.tool.edit_video": "Edit video"
+  "bot.tool.edit_video": "Edit video",
+  "bot.tool.read_script": "Read storyboard",
+  "agent.tool.read_script.run": "Reading the storyboard",
+  "agent.tool.read_script.done": "Storyboard read",
+  "agent.tool.read_script.fail": "Reading the storyboard failed"
 }

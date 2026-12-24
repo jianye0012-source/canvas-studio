@@ -267,12 +267,13 @@
 .cr-composer .cr-gen-refs:empty { display: none; }
 .cr-composer .cr-gen-prompt { min-height: 48px; }
 .cr-composer .cr-gen-bar { gap: 2px; }
+.cr-composer .cr-gen-pick { min-width: 0; overflow: hidden; }
 .cr-composer .cr-gen-go { background: var(--white); }
 .cr-composer .cr-gen-go:disabled { background: #919191; color: #212121; }
 .cr-composer .cr-gen-icon.is-open { background: var(--chip-hover); }
 .cr-chip-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-setter-chip { cursor: pointer; }
-.cr-agent-picked span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.cr-agent-picked span { min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 
 .cr-agent-pick { width: 300px; max-height: 70vh; overflow: auto; }
 .cr-agent-pick > * { flex-shrink: 0; }
@@ -290,15 +291,9 @@
 .cr-mode-check { width: 14px; display: flex; }
 .cr-mode-group { position: relative; }
 .cr-mode-sub { display: none; position: absolute; left: calc(100% + 6px); top: -6px; width: 160px; padding: var(--space-sm); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--menu-shadow); }
+.cr-mode-sub::before { content: ''; position: absolute; right: 100%; top: 0; width: 8px; height: 100%; }
 .cr-mode-group:hover .cr-mode-sub { display: flex; flex-direction: column; }
 .cr-attach-menu button span { display: inline-flex; align-items: center; gap: var(--space-md); }
-.cr-library-pick { width: 320px; max-height: 60vh; overflow: auto; }
-.cr-library-pick h4 { margin: 6px 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
-.cr-library-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-sm); padding: 0 4px 6px; }
-.cr-library-grid button { display: flex; flex-direction: column; gap: var(--space-xs); font-size: 11px; color: var(--fg-2); min-width: 0; }
-.cr-library-grid img, .cr-library-grid video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--border); }
-.cr-library-grid button:hover img, .cr-library-grid button:hover video { border-color: var(--border-strong); }
-.cr-library-grid span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-chat-menu { width: 300px; }
 .cr-chat-menu .cr-side-search { margin: 2px 2px 6px; width: calc(100% - 4px); }
 .cr-chat-date { flex-shrink: 0; padding-right: 2px; }

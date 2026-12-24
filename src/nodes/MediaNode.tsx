@@ -12,6 +12,7 @@ import { useZoomStep } from '../canvas/ui/useZoomStep'
 import { audioToVideo, framesToVideo, imageToImage, upscaleImage } from '../generation/quickActions'
 import { currentOutput, isEdit, nodeById, useReel, type NodeOf, type ReelNode } from '../canvas/store'
 import { pickFiles, type Picked } from '../ui/files'
+import { recordUploads } from '../library/uploads'
 import { IconAudio, IconLayers, IconMic, IconSound, IconSpark, IconUpload, IconVideo, IconWand, KIND_ICONS } from '../ui/icons'
 import { AUDIO_STARTS, startAs } from '../generation/modelSwitch'
 import { longPreset } from '../generation/longVideo'
@@ -35,7 +36,7 @@ import '../styles/audio.css'
 import '../styles/canvas.css'
 
 const picking = (accept: string, count: number, act: (node: ReelNode, files: Picked[]) => Promise<void> | void) => async (node: ReelNode) => {
-  const files = await pickFiles(accept, count > 1)
+  const files = recordUploads(await pickFiles(accept, count > 1))
   if (files.length) await act(node, files)
 }
 

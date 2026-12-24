@@ -4,8 +4,7 @@ import { duplicate, groupSelection } from '../commands'
 import { ARRANGES, arrangeSelection, type Arrange } from '../groupLayout'
 import type { Kind } from '../../generation/models'
 import { t } from '../../platform/i18n'
-import { attempt } from '../../ui/Toast'
-import { downloadable, downloadAll, generateFrom, savable } from '../selectionOps'
+import { downloadable, downloadAll, generateFrom } from '../selectionOps'
 import type { ReelNode } from '../store'
 import { Drop } from './BoardTools'
 import { IconArrange, IconBoard, IconLayoutColumn, IconLayoutGrid, IconLayoutRow } from './groupIcons'
@@ -41,7 +40,7 @@ export function SelectionTools({ nodes }: { nodes: ReelNode[] }) {
         <button className="cr-nt-btn" disabled={!boardable(nodes)} title={t('groupOps.boardTip')} onClick={() => boardSelection()}><IconBoard size={16} />{t('groupOps.board')}</button>
       )}
       {groups > 1 && <button className="cr-nt-btn" title={t('groupOps.mergeTip')} onClick={mergeSelected}><KIND_ICONS.group size={16} />{t('groupOps.merge')}</button>}
-      {savable(nodes).length > 0 && <button className="cr-nt-btn" onClick={() => attempt(saveSelection(nodes))}>{t('selectionOps.save')}</button>}
+      <button className="cr-nt-btn" onClick={() => saveSelection(nodes)}>{t('selectionOps.save')}</button>
       {files > 0 && (
         <button className="cr-nt-btn" title={t('selectionOps.download', files)} aria-label={t('selectionOps.download', files)} onClick={() => downloadAll(nodes)}>
           <IconDownload size={18} />

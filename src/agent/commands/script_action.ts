@@ -1,6 +1,6 @@
 import { isKind, useReel, type NodeOf } from '../../canvas/store'
 import { prepareAssets } from '../../script/assetGen'
-import { shotKey, shotNode } from '../../script/script'
+import { pickShots, shotKey, shotNode } from '../../script/script'
 import { generateShots, generateShotVideos, generateVoiceovers, startAfterAssets } from '../../script/scriptBatch'
 import { nodeOf, type Args } from '../command'
 
@@ -17,10 +17,6 @@ export default async (args: Args) => {
     generate_voiceovers: generateVoiceovers,
   }
   if (!actions[action]) throw new Error(`unknown action ${action}`)
-  const keys = args.shots == null ? undefined : (args.shots as unknown[]).map((v) => {
-    const shot = shots.find((s) => shotKey(s) === String(v) || s.number === Number(v))
-    if (!shot) throw new Error(`no shot ${JSON.stringify(v)}; use shot numbers or keys from the script`)
-    return shotKey(shot)
-  })
+  const keys = args.shots == null ? undefined : pickShots(shots, args.shots as unknown[]).map(shotKey)
   return { created: await actions[action](node, keys) }
 }

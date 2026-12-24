@@ -61,6 +61,49 @@ describe('sync', () => {
     expect(reel.requests.find((r) => r.method === 'PUT')?.body?.base).toBe(0)
   })
 
+  it('sends the unsaved edit at once when the page unloads, kept alive and based on the loaded revision', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    await open()
+    reel.requests.length = 0
+    useReel.getState().patch('n-a', { text: 'last edit' })
+    dispatchEvent(new Event('beforeunload'))
+    expect(reel.requests.map((r) => [r.method, r.body?.base])).toEqual([['PUT', 1]])
+    expect(vi.mocked(fetch).mock.lastCall?.[1]?.keepalive).toBe(true)
+    await vi.waitFor(() => expect(reel.projects.p.rev).toBe(2))
+    expect(texts(reel.projects.p.data as Project)['n-a']).toBe('last edit')
+  })
+
+  it('sends a body over 64 KiB at unload without keepalive', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    await open()
+    reel.requests.length = 0
+    useReel.getState().patch('n-a', { text: 'x'.repeat(70000) })
+    dispatchEvent(new Event('beforeunload'))
+    expect(reel.requests.map((r) => r.method)).toEqual(['PUT'])
+    expect(vi.mocked(fetch).mock.lastCall?.[1]?.keepalive).toBe(false)
+  })
+
+  it('sends nothing at unload when everything is saved', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    await open()
+    reel.requests.length = 0
+    dispatchEvent(new Event('beforeunload'))
+    expect(reel.requests).toEqual([])
+  })
+
+  it('merges with the unload save when the page stays after all', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    await open()
+    useReel.getState().patch('n-a', { text: 'sent at unload' })
+    dispatchEvent(new Event('beforeunload'))
+    await vi.waitFor(() => expect(reel.projects.p.rev).toBe(2))
+    useReel.getState().patch('n-b', { text: 'after staying' })
+    await flush()
+    expect(reel.projects.p.rev).toBe(3)
+    expect(reel.requests.filter((r) => r.method === 'PUT').map((r) => r.body!.base)).toEqual([1, 2])
+    expect(texts(reel.projects.p.data as Project)).toEqual({ 'n-a': 'sent at unload', 'n-b': 'after staying' })
+  })
+
   it('reports a failing save once and keeps the edit for the retry', async () => {
     const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
     const report = await open()

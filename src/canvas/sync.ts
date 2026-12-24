@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { announce, loadProject, projectChannel, SaveConflict, saveProject } from './projects'
+import { announce, leaveProject, loadProject, projectChannel, SaveConflict, saveProject } from './projects'
 import { persisted, useReel, type Project } from './store'
 
 const SAVE_MS = 600
@@ -124,7 +124,8 @@ export function startSync(projectId: string, loaded: Project | null, onSaved: (s
   channel.onmessage = (e: MessageEvent<{ rev: number }>) => { if (e.data.rev > rev) pull().catch(() => {}) }
   const hidden = () => { if (document.hidden) save() }
   const leave = (e: BeforeUnloadEvent) => {
-    save()
+    const project = persisted()
+    if (dirty(project)) leaveProject(id, project, rev)
     if (failing) e.preventDefault()
   }
   document.addEventListener('visibilitychange', hidden)

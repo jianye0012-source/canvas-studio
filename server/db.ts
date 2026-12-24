@@ -17,7 +17,17 @@ CREATE TABLE IF NOT EXISTS prefs (key TEXT PRIMARY KEY, data TEXT NOT NULL, upda
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS items (
   kind TEXT NOT NULL, id TEXT NOT NULL, pos INTEGER NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL,
+  folder TEXT,
   PRIMARY KEY (kind, id)
+);
+CREATE TABLE IF NOT EXISTS folders (
+  id TEXT PRIMARY KEY, scope TEXT NOT NULL, root TEXT, parent TEXT, name TEXT NOT NULL DEFAULT '',
+  cover TEXT, pos INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_folders_scope ON folders(scope, pos);
+CREATE TABLE IF NOT EXISTS uploads (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '',
+  project TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS history (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, pos INTEGER NOT NULL, src TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '',
@@ -61,7 +71,23 @@ export function openDb(file: string): Db {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
   db.exec(SCHEMA)
+  addColumns(db)
   return db
+}
+
+/** Columns added after a table first shipped: CREATE TABLE IF NOT EXISTS leaves an older table as it was. */
+const ADDED_COLUMNS: Record<string, [string, string][]> = {
+  items: [['folder', 'TEXT']],
+  folders: [['cover', 'TEXT']],
+}
+
+export function addColumns(db: Db) {
+  for (const [table, columns] of Object.entries(ADDED_COLUMNS)) {
+    const have = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name))
+    for (const [name, type] of columns) {
+      if (!have.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`)
+    }
+  }
 }
 
 export const nowMs = () => Date.now()

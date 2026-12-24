@@ -51,6 +51,10 @@ export function refBlock(target: ReelNode, kind: RefKind): 'limit' | 'unsupporte
   return limit ? 'limit' : 'unsupported'
 }
 
+export const refRoom = (target: ReelNode, kind: RefKind) => (checked(target)
+  ? { used: upstream(target.id).filter((n) => asRef(n, kind)).length, limit: refLimit(target, kind) }
+  : { used: 0, limit: Infinity })
+
 export function admitRef(target: ReelNode, kind: RefKind): boolean {
   if (!checked(target)) return true
   const limit = refLimit(target, kind)

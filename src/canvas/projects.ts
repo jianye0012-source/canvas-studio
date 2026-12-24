@@ -39,6 +39,14 @@ export async function saveProject(id: string, project: Project, base: number): P
   return ((await res.json()) as ProjectEntry).rev
 }
 
+const KEEPALIVE_MAX = 65536
+
+export function leaveProject(id: string, project: Project, base: number) {
+  const init = send('PUT', { project, base })
+  const keepalive = new TextEncoder().encode(init.body as string).length <= KEEPALIVE_MAX
+  api(url(id), { ...init, keepalive }).catch(() => {})
+}
+
 const entries = async (trashed: boolean) => (await call<{ projects: ProjectEntry[] }>(`/comfyreel/projects${trashed ? '?trashed=1' : ''}`))?.projects ?? []
 
 export const listProjects = () => entries(false)

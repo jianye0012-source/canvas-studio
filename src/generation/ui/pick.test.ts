@@ -25,4 +25,22 @@ describe('a reference picked from the history', () => {
     expect(added.position.y).toBeGreaterThanOrEqual(350)
     expect(upstream(target.id).map((n) => n.id)).toEqual([added.id])
   })
+
+  it('reuses the node already linked to the target before another one that shows the same file', () => {
+    const loose = { ...node('image', { outputs: [media('fox.png')] }, 0), position: { x: 0, y: 0 } }
+    const linked = { ...node('image', { outputs: [media('fox.png')] }, 1), position: { x: 0, y: 400 } }
+    const target = { ...node('video', {}, 2), position: { x: 1000, y: 0 } }
+    useReel.setState({ nodes: [loose, linked, target], edges: [] })
+    useReel.getState().link(linked.id, target.id)
+    expect(addRef(target, media('fox.png'), 'image', 'fox')).toBe(linked.id)
+    expect(upstream(target.id).map((n) => n.id)).toEqual([linked.id])
+  })
+
+  it('builds a new node from the given data and returns its id', () => {
+    const target = { ...node('video', {}, 0), position: { x: 1000, y: 0 } }
+    useReel.setState({ nodes: [target], edges: [] })
+    const id = addRef(target, media('fox.png'), 'image', 'Fox', undefined, { outputs: [media('fox.png')], prompt: 'a fox' })
+    expect(useReel.getState().nodes.find((n) => n.id === id)?.data).toMatchObject({ name: 'Fox', prompt: 'a fox', outputs: [media('fox.png')] })
+    expect(upstream(target.id).map((n) => n.id)).toEqual([id])
+  })
 })

@@ -1,101 +1,104 @@
-import { useReactFlow } from '@xyflow/react'
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 
-import { addFolder, countIn, depthOf, KIND_FOLDERS, loadFolders, locationOf, moveFolder, moveSubjects, renameFolder, useFolders, within } from '../assetFolders'
-import { t } from '../../platform/i18n'
-import { dragSubject, FOLDER_MIME, SUBJECT_MIME } from '../../canvas/refDrag'
-import { loadSubjects, updateSubject, useLibrary, type Subject } from '../library'
-import { IconFolder, IconSort } from '../../ui/assetIcons'
-import { AssetMenu, type MenuTarget } from './AssetMenu'
-import { BatchBar } from './BatchBar'
-import { SubjectDialog } from './SubjectDialog'
-import { TagFilter } from './TagFilter'
+import { ASSET_FOLDER_MIME, ASSET_MIME, dragAsset } from '../../canvas/refDrag'
+import { useUi } from '../../canvas/ui/uiState'
 import { IconFilter } from '../../generation/ui/icons'
-import { IconCheck, IconChevron, IconClose, IconMore, IconPlus, IconSearch } from '../../ui/icons'
-import { insertSubject, SaveSubject } from './LibraryPanels'
+import { t } from '../../platform/i18n'
+import { addAssetFolder, addDefaultFolders, canMoveFolder, folderPath, loadAssetLibrary, moveAssetFolder, renameAssetFolder, useAssetLibrary } from '../assetLibrary'
+import { loadAssets, matchesAsset, moveAssets, renameAsset, useAssets, type MediaAsset } from '../assets'
+import { assetsUnder, checkOf, entriesIn, pickMore, placeOf, type Entry } from '../assetTree'
+import { useNodeDrop } from '../nodeDrop'
+import { IconClose, IconPlus, IconSearch } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
+import { toast } from '../../ui/Toast'
+import { openSaveAsset } from './AssetDialogs'
+import { AssetMenu, type MenuTarget } from './AssetMenu'
+import { AssetPreview } from './AssetPreview'
+import { AssetRow, INDENT, NameInput } from './AssetRow'
+import { BatchBar } from './BatchBar'
+import { TagFilter } from './TagFilter'
+import { IconBatch, IconManage } from './libraryIcons'
 import '../../styles/library.css'
-
-const IconBatch = () => (
-  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <rect x="3" y="3.5" width="4.5" height="4.5" rx="1" /><path d="M4.2 14.5l1 1 2-2.2M10.5 5.75H17M10.5 14.25H17" />
-  </svg>
-)
+import '../../styles/media-assets.css'
 
 const CLICK_MS = 180
-const CARD_HEIGHT = 360
-const MAX_DEPTH = 3
+const POP_HEIGHT = 520
 
 export function AssetLibrary() {
-  const subjects = useLibrary((s) => s.subjects)
-  const folders = useFolders((s) => s.folders)
-  const rf = useReactFlow()
+  const assets = useAssets((s) => s.assets)
+  const folders = useAssetLibrary((s) => s.folders)
+  const dropHover = useNodeDrop((s) => s.hover)
   const [open, setOpen] = useState<string[]>([])
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
   const [tags, setTags] = useState<string[]>([])
-  const [order, setOrder] = useState<'desc' | 'asc'>('desc')
-  const [adding, setAdding] = useState(false)
   const [pop, setPop] = useState<'create' | 'filter' | null>(null)
   const [menu, setMenu] = useState<{ target: MenuTarget; anchor: HTMLElement } | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
+  const [making, setMaking] = useState<string | null>(null)
   const [batch, setBatch] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
-  const [editing, setEditing] = useState<Subject | null | undefined>(undefined)
-  const [card, setCard] = useState<{ subject: Subject; left: number; top: number } | null>(null)
+  const [ticked, setTicked] = useState<string[]>([])
+  const [preview, setPreview] = useState<{ asset: MediaAsset; left: number; top: number } | null>(null)
   const [over, setOver] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const dragging = useRef<string | null>(null)
   const clicking = useRef<ReturnType<typeof setTimeout>>(undefined)
   const createRef = useRef<HTMLButtonElement>(null)
-  const centre = () => rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
   const filterRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => { void loadSubjects(); void loadFolders() }, [])
+  useEffect(() => { void loadAssets(); void loadAssetLibrary() }, [])
 
-  const q = query.trim().toLowerCase()
-  const filtering = !!q || tags.length > 0
-  const shown = subjects.filter((s) => (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)) && (!tags.length || tags.some((x) => s.tags?.includes(x))))
-    .sort((a, b) => (order === 'desc' ? b.created - a.created : a.created - b.created))
-  const itemsIn = (id: string) => shown.filter((s) => locationOf(s) === id)
-  const foldersIn = (id: string | undefined) => folders.filter((f) => f.parent === id)
-  const has = (id: string): boolean => itemsIn(id).length > 0 || foldersIn(id).some((f) => has(f.id))
-  const toggle = (id: string) => setOpen(open.includes(id) ? open.filter((x) => x !== id) : [...open, id])
-  const pick = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])
+  const filtering = !!query.trim() || tags.length > 0
+  const found = filtering ? assets.filter((a) => matchesAsset(a, query, tags)).sort((x, y) => y.created - x.created) : []
   const expand = (id: string) => setOpen((o) => (o.includes(id) ? o : [...o, id]))
+  const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))
+  const later = (run: () => void) => { clearTimeout(clicking.current); clicking.current = setTimeout(run, CLICK_MS) }
+  const exitBatch = () => { setBatch(false); setPicked([]); setTicked([]) }
+  const add = (more: string[]) => {
+    const next = pickMore(picked, more)
+    if (next.over) toast(t('massets.pickLimit', 300), true)
+    setPicked(next.picked)
+  }
+  const pickAsset = (id: string) => {
+    if (!picked.includes(id)) return add([id])
+    setPicked(picked.filter((x) => x !== id))
+    setTicked(ticked.filter((f) => !assetsUnder(f, assets, folders).some((a) => a.id === id)))
+  }
+  const pickFolder = (id: string) => {
+    const held = assetsUnder(id, assets, folders).map((a) => a.id)
+    if (ticked.includes(id)) {
+      setTicked(ticked.filter((x) => x !== id))
+      setPicked(picked.filter((x) => !held.includes(x)))
+    } else {
+      setTicked([...ticked, id])
+      add(held)
+    }
+  }
+  const pool = filtering ? found : assets
+  const allPicked = pool.length > 0 && pool.every((a) => picked.includes(a.id))
 
-  const newFolder = async () => {
-    setPop(null)
-    setRenaming(await addFolder(t('lib.newFolder')))
-  }
-  const rename = (value: string, apply: (name: string) => unknown) => {
-    setRenaming(null)
-    if (value.trim()) void apply(value.trim())
-  }
-  const nameField = (id: string, name: string, apply: (name: string) => unknown) => (renaming === id
-    ? (
-      <input
-        className="cr-tree-rename"
-        autoFocus
-        defaultValue={name}
-        maxLength={40}
-        onClick={(e) => e.stopPropagation()}
-        onFocus={(e) => e.target.select()}
-        onBlur={(e) => rename(e.target.value, apply)}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenaming(null) } }}
-      />
-    )
-    : <span className="cr-tree-name" title={t('lib.renameHint')} onDoubleClick={(e) => { e.stopPropagation(); clearTimeout(clicking.current); if (!batch) setRenaming(id) }}>{name}</span>)
-  const later = (run: () => void) => {
-    clearTimeout(clicking.current)
-    clicking.current = setTimeout(run, CLICK_MS)
-  }
-  const show = (s: Subject, e: MouseEvent<HTMLElement>) => {
+  const show = (a: MediaAsset, e: MouseEvent<HTMLElement>) => {
     const row = e.currentTarget.getBoundingClientRect()
-    const drawer = e.currentTarget.closest('.cr-drawer, .cr-side')?.getBoundingClientRect()
-    later(() => setCard({ subject: s, left: Math.max(8, (drawer?.right ?? row.right) + 5), top: Math.max(8, Math.min(row.top, innerHeight - CARD_HEIGHT)) }))
+    const drawer = e.currentTarget.closest('.cr-drawer')?.getBoundingClientRect()
+    later(() => setPreview({ asset: a, left: Math.max(8, (drawer?.right ?? row.right) + 5), top: Math.max(8, Math.min(row.top, innerHeight - POP_HEIGHT)) }))
+  }
+  const rename = (entry: Entry, name: string | null) => {
+    setRenaming(null)
+    if (!name) return
+    if (entry.asset) void renameAsset(entry.asset.id, name)
+    else void renameAssetFolder(entry.folder.id, name)
+  }
+  const makeFolder = async (parent: string, name: string | null) => {
+    setMaking(null)
+    if (!name) return
+    await addAssetFolder(name, parent || undefined)
+    toast(t('massets.createSuccess'))
+    if (parent) expand(parent)
   }
   const accepts = (e: DragEvent, id: string) => {
     const types = e.dataTransfer.types
-    if (!types.includes(SUBJECT_MIME) && !types.includes(FOLDER_MIME)) return
+    const ok = types.includes(ASSET_MIME) || (types.includes(ASSET_FOLDER_MIME) && !!dragging.current && dragging.current !== id && canMoveFolder(dragging.current, id))
+    if (!ok) return
     e.preventDefault()
     e.stopPropagation()
     setOver(id)
@@ -104,152 +107,113 @@ export function AssetLibrary() {
     e.preventDefault()
     e.stopPropagation()
     setOver(null)
-    const [subject, moved] = [e.dataTransfer.getData(SUBJECT_MIME), e.dataTransfer.getData(FOLDER_MIME)]
-    if (subject) void moveSubjects([subject], id)
-    else if (moved && moved !== id && !KIND_FOLDERS.includes(id as never) && !KIND_FOLDERS.includes(moved as never) && !within(id, moved) && depthOf(id) < MAX_DEPTH) void moveFolder(moved, id)
+    const asset = assets.find((a) => a.id === e.dataTransfer.getData(ASSET_MIME))
+    const moved = e.dataTransfer.getData(ASSET_FOLDER_MIME)
+    if (asset && placeOf(asset, folders) !== id) void moveAssets([asset.id], id).then(() => toast(t('massets.moved')))
+    if (moved && moved !== id && canMoveFolder(moved, id)) void moveAssetFolder(moved, id).then(() => toast(t('massets.moved')))
     expand(id)
   }
-  const check = (id: string) => batch && (
-    <button className="cr-lib-pick" onClick={() => pick(id)}>
-      <i className={`cr-lib-check${picked.includes(id) ? ' is-on' : ''}`}>{picked.includes(id) && <IconCheck size={12} />}</i>
-    </button>
-  )
-  const more = (target: MenuTarget) => !batch && (
-    <span className="cr-tree-acts">
-      <button title={t('assets.more')} onClick={(e) => setMenu({ target, anchor: e.currentTarget })}><IconMore size={14} /></button>
-    </span>
-  )
-
-  const item = (s: Subject, depth: number) => (
-    <div
-      key={s.id}
-      className="cr-tree-row"
-      style={{ paddingLeft: depth * 22 + 24 }}
-      title={batch ? s.description : t('p2.dragHint')}
-      draggable={!batch}
-      onDragStart={(e) => dragSubject(e, s.id, s.name)}
-    >
-      <button className="cr-tree-main" onClick={(e) => (batch ? pick(s.id) : show(s, e))}>
-        <img className="cr-tree-thumb" src={s.image} loading="lazy" />
-        {nameField(s.id, s.name, (name) => updateSubject(s.id, (x) => ({ ...x, name })))}
-        {!!s.tags?.length && <small className="cr-lib-tag">{s.tags[0]}{s.tags.length > 1 ? ` +${s.tags.length - 1}` : ''}</small>}
-      </button>
-      {more({ subject: s })}
-      {check(s.id)}
+  const newFolderRow = (parent: string, depth: number) => making === parent && (
+    <div className="cr-tree-row cr-asset-row" style={{ paddingLeft: depth * INDENT + INDENT }}>
+      <span className="cr-asset-newrow"><NameInput value={t('massets.newFolder')} onDone={(name) => void makeFolder(parent, name)} /></span>
     </div>
   )
 
-  const folder = (id: string, name: string, depth: number, builtin: boolean): ReactNode => {
-    if (filtering && !has(id)) return null
-    const expanded = open.includes(id) || filtering
+  const row = (entry: Entry, depth: number, trail?: string): ReactNode => {
+    const { asset, folder } = entry
+    const id = (asset ?? folder).id
+    const expanded = !!folder && open.includes(folder.id)
     return (
-      <div key={id}>
-        <div
-          className={`cr-tree-row${over === id ? ' is-over' : ''}`}
-          style={{ paddingLeft: depth * 22 }}
-          draggable={!batch}
-          onDragStart={(e) => { e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData(FOLDER_MIME, id); e.dataTransfer.setData('text/plain', name) }}
-          onDragOver={(e) => accepts(e, id)}
-          onDragLeave={() => setOver(null)}
-          onDrop={(e) => drop(e, id)}
-        >
-          <button className="cr-tree-twist" aria-expanded={expanded} onClick={() => toggle(id)}><span className={expanded ? '' : 'is-closed'}><IconChevron /></span></button>
-          <button className="cr-tree-main" onClick={() => later(() => toggle(id))}>
-            <span className="cr-tree-folder"><IconFolder size={22} /></span>
-            {builtin ? <span className="cr-tree-name">{name}</span> : nameField(id, name, (next) => renameFolder(id, next))}
-            <small>{countIn(id, subjects)}</small>
-          </button>
-          {more({ folder: id, name })}
-          {!builtin && check(id)}
-        </div>
-        {expanded && (
-          <>
-            {foldersIn(id).map((f) => folder(f.id, f.name, depth + 1, false))}
-            {itemsIn(id).map((s) => item(s, depth + 1))}
-            {!filtering && !foldersIn(id).length && !itemsIn(id).length && <div className="cr-lib-empty" style={{ paddingLeft: depth * 22 + 60 }}>{t('lib.emptyFolder')}</div>}
-          </>
-        )}
-      </div>
+      <AssetRow
+        key={id}
+        entry={entry}
+        depth={depth}
+        expanded={expanded}
+        trail={trail}
+        batch={batch}
+        check={folder ? (ticked.includes(id) ? 'checked' : checkOf(id, picked, assets, folders)) : picked.includes(id) ? 'checked' : 'none'}
+        renaming={renaming === id}
+        over={!!folder && (over === id || dropHover === id)}
+        onClick={(e) => (batch ? (folder ? pickFolder(id) : pickAsset(id)) : folder ? later(() => toggle(id)) : show(asset, e))}
+        onRename={(name) => rename(entry, name)}
+        onRenameStart={() => { clearTimeout(clicking.current); setRenaming(id) }}
+        onPick={() => (folder ? pickFolder(id) : pickAsset(id))}
+        onMore={(anchor) => setMenu({ target: entry, anchor })}
+        onDragStart={(e) => { dragging.current = folder ? id : null; dragAsset(e, folder ? ASSET_FOLDER_MIME : ASSET_MIME, id, (asset ?? folder).name) }}
+        drop={folder ? { onDragOver: (e) => accepts(e, id), onDragLeave: () => setOver(null), onDrop: (e) => drop(e, id) } : undefined}
+      >
+        {expanded && <>{entriesIn(id, assets, folders).map((e) => row(e, depth + 1))}{newFolderRow(id, depth + 1)}</>}
+      </AssetRow>
     )
   }
 
-  const pickedItems = subjects.filter((s) => picked.includes(s.id))
-  const pickedFolders = folders.filter((f) => picked.includes(f.id)).map((f) => f.id)
+  const createDefaults = async () => {
+    setBusy(true)
+    await addDefaultFolders().finally(() => setBusy(false))
+    toast(t('massets.createSuccess'))
+  }
+  const empty = !assets.length && !folders.length && !filtering
+  const closeSearch = () => { setSearching(false); setQuery('') }
+
   return (
-    <>
+    <div className="cr-asset-panel" data-asset-panel>
       <div className="cr-drawer-bar">
         {searching ? (
           <label className="cr-drawer-search">
             <IconSearch />
-            <input
-              autoFocus
-              placeholder={t('assets.searchAssets')}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setSearching(false); setQuery('') } }}
-            />
-            <button onClick={() => { setSearching(false); setQuery('') }}><IconClose size={14} /></button>
+            <input autoFocus placeholder={t('massets.searchPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); closeSearch() } }} />
+            <button title={t('ask.cancel')} onClick={closeSearch}><IconClose size={14} /></button>
           </label>
         ) : (
-          <button className="cr-drawer-icon" title={t('assets.searchAssets')} onClick={() => setSearching(true)}><IconSearch /></button>
+          <>
+            <button className="cr-drawer-icon" title={t('massets.search')} onClick={() => setSearching(true)}><IconSearch /></button>
+            <button className={`cr-drawer-icon${batch ? ' is-active' : ''}`} title={t('massets.batch')} onClick={() => (batch ? exitBatch() : setBatch(true))}><IconBatch /></button>
+            <button ref={filterRef} className={`cr-drawer-icon${tags.length ? ' is-active' : ''}`} title={t('massets.filter')} onClick={() => setPop('filter')}><IconFilter /></button>
+            <span className="cr-gen-fill" />
+            <button ref={createRef} className="cr-drawer-icon" title={t('massets.create')} onClick={() => setPop('create')}><IconPlus size={16} /></button>
+            <button className="cr-asset-manage" title={t('massets.manage')} onClick={() => useUi.setState({ panel: 'history', library: 'saved' })}><IconManage />{t('massets.manage')}</button>
+          </>
         )}
-        <button className={`cr-drawer-icon${batch ? ' is-active' : ''}`} title={t('lib.batch')} onClick={() => { setBatch(!batch); setPicked([]) }}><IconBatch /></button>
-        <button ref={filterRef} className={`cr-drawer-icon${tags.length ? ' is-active' : ''}`} title={t('lib.filter')} onClick={() => setPop('filter')}><IconFilter /></button>
-        <button className="cr-drawer-icon" title={t(order === 'desc' ? 'lib.sortNewest' : 'lib.sortOldest')} onClick={() => setOrder(order === 'desc' ? 'asc' : 'desc')}>
-          <span style={{ display: 'flex', transform: order === 'asc' ? 'scaleY(-1)' : undefined }}><IconSort size={16} /></span>
-        </button>
-        <span className="cr-gen-fill" />
-        <button ref={createRef} className={`cr-drawer-icon${adding ? ' is-active' : ''}`} title={t('lib.create')} onClick={() => setPop('create')}><IconPlus size={16} /></button>
       </div>
       <Popover anchor={createRef.current} open={pop === 'create'} onClose={() => setPop(null)} placement="bottom" className="cr-zoom-menu cr-lib-menu">
-        <button onClick={() => { setPop(null); setEditing(null) }}>{t('subj.createTitle')}</button>
-        <button onClick={() => void newFolder()}>{t('lib.newFolder')}</button>
-        <button onClick={() => { setPop(null); setAdding(!adding) }}>{t('library.save')}</button>
+        <button onClick={() => { setPop(null); setMaking('') }}>{t('massets.newFolder')}</button>
+        <button onClick={() => { setPop(null); openSaveAsset([]) }}>{t('massets.uploadTitle')}</button>
       </Popover>
       {pop === 'filter' && <TagFilter anchor={filterRef.current} value={tags} onApply={setTags} onClose={() => setPop(null)} />}
-      {adding && <SaveSubject onDone={() => setAdding(false)} />}
-      <div className="cr-tree">
-        {KIND_FOLDERS.map((k) => folder(k, t(`library.kind.${k}`), 0, true))}
-        {foldersIn(undefined).map((f) => folder(f.id, f.name, 0, false))}
-        {filtering && !shown.length && <div className="cr-side-empty">{t('assets.noMatch')}</div>}
-      </div>
+      {empty && making === null ? (
+        <div className="cr-asset-empty">
+          <b>{t('massets.noResource')}</b>
+          <button className="is-primary" disabled={busy} onClick={() => void createDefaults()}>{t('massets.createDefaults')}</button>
+          <button onClick={() => openSaveAsset([])}>{t('massets.uploadTitle')}</button>
+        </div>
+      ) : filtering && !found.length ? (
+        <div className="cr-asset-empty">
+          <b>{t('massets.noMatchTitle')}</b>
+          <p>{t('massets.noMatchDesc')}</p>
+          <button onClick={() => { setQuery(''); setTags([]) }}>{t('massets.clearKeyword')}</button>
+        </div>
+      ) : (
+        <div className="cr-tree">
+          {filtering
+            ? found.map((a) => row({ asset: a }, 0, folderPath(placeOf(a, folders)).map((f) => f.name).join(' / ')))
+            : entriesIn(undefined, assets, folders).map((e) => row(e, 0))}
+          {!filtering && newFolderRow('', -1)}
+        </div>
+      )}
       {batch && (
-        <BatchBar
-          items={pickedItems}
-          folders={pickedFolders}
-          total={subjects.length + folders.length}
-          onAll={() => setPicked([...subjects.map((s) => s.id), ...folders.map((f) => f.id)])}
-          onClear={() => setPicked([])}
-          onExit={() => { setBatch(false); setPicked([]) }}
-        />
+        <BatchBar picked={picked} ticked={ticked} all={allPicked} onAll={() => add(pool.map((a) => a.id))} onClear={() => { setPicked([]); setTicked([]) }} onExit={exitBatch} />
       )}
       {menu && (
         <AssetMenu
           target={menu.target}
           anchor={menu.anchor}
           onClose={() => setMenu(null)}
-          onRename={() => setRenaming('subject' in menu.target ? menu.target.subject.id : menu.target.folder)}
-          onEdit={setEditing}
-          onSubfolder={(id) => { if ('folder' in menu.target) expand(menu.target.folder); setRenaming(id) }}
+          onRename={() => setRenaming((menu.target.asset ?? menu.target.folder).id)}
+          onSubfolder={(parent) => { expand(parent); setMaking(parent) }}
         />
       )}
-      {card && createPortal(
-        <>
-          <div className="cr-lib-card-mask" onClick={() => setCard(null)} />
-          <div className="cr-lib-card" style={{ left: card.left, top: card.top }}>
-            <img src={card.subject.image} />
-            <b>{card.subject.name}</b>
-            {card.subject.description && <p>{card.subject.description}</p>}
-            {!!card.subject.tags?.length && <div className="cr-lib-card-tags">{card.subject.tags.map((x) => <small key={x} className="cr-lib-tag">{x}</small>)}</div>}
-            <div className="cr-lib-card-acts">
-              <button onClick={() => { setEditing(card.subject); setCard(null) }}>{t('lib.edit')}</button>
-              <button className="is-primary" onClick={() => { insertSubject(card.subject, centre()); setCard(null) }}>{t('chars.addToCanvas')}</button>
-            </div>
-          </div>
-        </>,
-        document.body,
-      )}
-      {editing !== undefined && <SubjectDialog subject={editing ?? undefined} onClose={() => setEditing(undefined)} />}
-    </>
+      {preview && <AssetPreview asset={preview.asset} left={preview.left} top={preview.top} onClose={() => setPreview(null)} />}
+    </div>
   )
 }

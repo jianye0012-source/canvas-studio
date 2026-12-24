@@ -308,10 +308,6 @@
   "director.attach": "添加附件",
   "director.localUpload": "本地上传",
   "director.fromLibrary": "素材库添加",
-  "director.subjects": "主体库",
-  "director.noSubjects": "主体库还是空的",
-  "director.canvasMedia": "画布素材",
-  "director.noCanvasMedia": "画布上还没有图片或视频",
   "director.subject": "主体",
   "director.fromSelection": "来自画布选中",
   "director.fromSelectionHint": "画布上选中的「{0}」会随这条消息一起发送，点 × 不带它",
@@ -537,5 +533,9 @@
   "agent.tool.which.done": "已查找模型文件",
   "agent.tool.which.fail": "模型文件查找失败",
   "bot.tool.edit_video_frame": "修改参考帧",
-  "bot.tool.edit_video": "视频修改"
+  "bot.tool.edit_video": "视频修改",
+  "bot.tool.read_script": "读取分镜表",
+  "agent.tool.read_script.run": "正在读取分镜表",
+  "agent.tool.read_script.done": "已读取分镜表",
+  "agent.tool.read_script.fail": "分镜表读取失败"
 }
