@@ -1,6 +1,8 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
+import { desktop } from './settings/api'
+
 import { t } from './platform/i18n'
 import { startJobs } from './generation/jobs'
 import { LONG_JOBS } from './generation/longVideo'
@@ -26,6 +28,16 @@ import './styles/common.css'
 const PhonePage = lazy(() => import('./director3d/vcam/PhonePage').then((m) => ({ default: m.PhonePage })))
 
 const saved = (ok: boolean) => (ok ? toast(t('sync.saved')) : toast(t('sync.saveFailed'), true, { label: t('sync.retryNow'), run: () => void flush() }))
+
+/** The desktop shell asks before it closes the window: save first, then say it may go. */
+function CloseHandshake() {
+  useEffect(() => {
+    const bridge = desktop()
+    if (!bridge?.onBeforeClose) return
+    return bridge.onBeforeClose(() => { void flush().finally(() => bridge.closeReady?.()) })
+  }, [])
+  return null
+}
 
 function Editor({ id }: { id: string }) {
   const [loaded, setLoaded] = useState<{ project: Project | null } | null>(null)
@@ -72,4 +84,4 @@ function Page() {
 
 watchStaleBuild()
 
-export const App = () => <ErrorBoundary><Page /><BotSettingsDialog /><SettingsCenter /><SkillBrowser /><StaleNotice /></ErrorBoundary>
+export const App = () => <ErrorBoundary><CloseHandshake /><Page /><BotSettingsDialog /><SettingsCenter /><SkillBrowser /><StaleNotice /></ErrorBoundary>

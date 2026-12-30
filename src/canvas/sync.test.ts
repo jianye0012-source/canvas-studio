@@ -161,6 +161,13 @@ describe('sync', () => {
     expect(texts(reel.projects.p.data as Project)['n-a']).toBe('hello')
   })
 
+  it('does nothing when no canvas is open', async () => {
+    const reel = serveReel()
+    useReel.setState({ id: '' })
+    await flush()
+    expect(reel.requests).toEqual([])
+  })
+
   it('saves only what changed, not the whole canvas', async () => {
     const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
     await open()

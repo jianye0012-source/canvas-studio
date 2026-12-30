@@ -153,6 +153,7 @@ async function write(tries = 0): Promise<void> {
 }
 
 export async function flush() {
+  if (!id) return
   clearTimeout(retry)
   try {
     await exclusive(write)
@@ -191,6 +192,8 @@ export function startSync(projectId: string, loaded: Project | null, onSaved: (s
   const channel = projectChannel(id)
   channel.onmessage = (e: MessageEvent<{ rev: number }>) => { if (e.data.rev > rev) pull().catch(() => {}) }
   const hidden = () => { if (document.hidden) save() }
+  // the page is going away for good: the request may not finish, but the Electron shell waits for flush() instead
+  const gone = () => { void flush() }
   const leave = (e: BeforeUnloadEvent) => {
     const project = persisted()
     if (dirty(project)) {
@@ -200,6 +203,7 @@ export function startSync(projectId: string, loaded: Project | null, onSaved: (s
     if (failing) e.preventDefault()
   }
   document.addEventListener('visibilitychange', hidden)
+  addEventListener('pagehide', gone)
   addEventListener('beforeunload', leave)
   if (!loaded) save()
   return () => {
@@ -207,6 +211,7 @@ export function startSync(projectId: string, loaded: Project | null, onSaved: (s
     clearTimeout(timer)
     channel.close()
     document.removeEventListener('visibilitychange', hidden)
+    removeEventListener('pagehide', gone)
     removeEventListener('beforeunload', leave)
     save()
   }

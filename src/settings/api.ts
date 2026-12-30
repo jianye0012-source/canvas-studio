@@ -74,5 +74,8 @@ export interface DesktopBridge {
   downloadUpdate(): Promise<void>
   installUpdate(): Promise<void>
   onUpdateStatus(cb: (status: UpdateStatus) => void): () => void
+  /** Asks the page to save before the window closes; call closeReady() when it is done. */
+  onBeforeClose?(cb: () => void): () => void
+  closeReady?(): void
 }
 export const desktop = (): DesktopBridge | undefined => (window as unknown as { desktop?: DesktopBridge }).desktop

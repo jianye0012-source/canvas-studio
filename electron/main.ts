@@ -139,6 +139,31 @@ function openKuanyanWindow(url: string) {
   kuanyanWindow = win
 }
 
+/**
+ * Closing the main window waits for the page to save: the last request of a big canvas is more than a
+ * page unload may carry, and the window would be gone before the answer.
+ */
+function holdForSave(win: BrowserWindow) {
+  let closing = false
+  win.on('close', (e) => {
+    if (closing) return
+    e.preventDefault()
+    closing = true
+    let finished = false
+    const finish = () => {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      ipcMain.removeListener('app:close-ready', finish)
+      win.destroy()
+    }
+    const timer = setTimeout(finish, 3000)
+    ipcMain.once('app:close-ready', finish)
+    win.webContents.once('destroyed', finish)
+    try { win.webContents.send('app:before-close') } catch { finish() }
+  })
+}
+
 function openWindow(url: string, main = false): BrowserWindow {
   const saved = prefs()
   const win = new BrowserWindow({
@@ -174,6 +199,7 @@ function openWindow(url: string, main = false): BrowserWindow {
       if (/^https?:/.test(target)) void shell.openExternal(target)
     }
   })
+  if (main) holdForSave(win)
   if (main) {
     const remember = () => {
       if (win.isDestroyed()) return

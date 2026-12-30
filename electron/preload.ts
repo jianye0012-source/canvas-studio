@@ -16,4 +16,11 @@ contextBridge.exposeInMainWorld('desktop', {
     ipcRenderer.on('update:status', listener)
     return () => ipcRenderer.removeListener('update:status', listener)
   },
+  // the window asks the page to save before it closes, and the page answers when the last request is done
+  onBeforeClose: (cb: () => void) => {
+    const listener = () => cb()
+    ipcRenderer.on('app:before-close', listener)
+    return () => ipcRenderer.removeListener('app:before-close', listener)
+  },
+  closeReady: () => ipcRenderer.send('app:close-ready'),
 })
