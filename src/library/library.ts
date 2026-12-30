@@ -8,7 +8,7 @@ import { listItems, syncItems } from '../platform/gateway/userStore'
 import { shortId } from '../platform/id'
 import type { SpeechSettings } from '../generation/settings'
 import { parseProject } from '../canvas/parse'
-import type { Project } from '../canvas/store'
+import type { Project, ReelNode } from '../canvas/store'
 
 export type SubjectKind = 'character' | 'scene' | 'prop' | 'effect' | 'other' | 'none'
 
@@ -232,6 +232,10 @@ const versions = (project: string, rest = '') => `/comfyreel/projects/${encodeUR
 export const listVersions = async (project: string) => (await call<{ versions: VersionEntry[] }>(versions(project)))?.versions ?? []
 
 export const saveVersion = (project: string, data: Project, label: string) => call<VersionEntry>(versions(project), send('POST', { project: data, label }))
+
+/** A snapshot may have been taken while jobs were running: a restored node must not believe it still is. */
+export const forRestore = (nodes: ReelNode[]): ReelNode[] =>
+  nodes.map((n) => ({ ...n, selected: false, data: { ...n.data, job: null, failedJob: undefined } }) as ReelNode)
 
 export async function loadVersion(project: string, id: string) {
   const raw = await call<unknown>(versions(project, `/${encodeURIComponent(id)}`))

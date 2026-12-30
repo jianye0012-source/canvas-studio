@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { serveReel } from '../__tests__/reelApi'
 import {
-  addSubject, addVoice, backfillHistory, loadSubjects, rateHistory, recordHistory, removeHistory, removeSubject, removeVoice, updateSubject, useHistory, useLibrary, useVoices, type Subject,
+  addSubject, addVoice, backfillHistory, forRestore, loadSubjects, rateHistory, recordHistory, removeHistory, removeSubject, removeVoice, updateSubject,
+  useHistory, useLibrary, useVoices, type Subject,
 } from './library'
 
 afterEach(() => vi.mocked(fetch).mockReset())
@@ -77,5 +78,19 @@ describe('history', () => {
       { method: 'PATCH', body: { srcs: ['/a.png'], removed: true } },
     ])
     await vi.waitFor(() => expect(useHistory.getState().entries.map((e) => e.src)).toEqual(['/a.png']))
+  })
+})
+
+describe('restoring a version', () => {
+  it('clears the running job a snapshot may have caught, and keeps the rest', () => {
+    const nodes = [
+      { id: 'a', type: 'video', position: { x: 0, y: 0 }, selected: true, data: { name: 'A', prompt: 'p', job: { id: 'j', started: 1, result: '' }, failedJob: 'old', outputs: ['/x.png'] } },
+    ] as never
+    const [back] = forRestore(nodes)
+    expect(back.selected).toBe(false)
+    expect(back.data.job).toBeNull()
+    expect(back.data.failedJob).toBeUndefined()
+    expect(back.data.outputs).toEqual(['/x.png'])
+    expect(back.data.prompt).toBe('p')
   })
 })

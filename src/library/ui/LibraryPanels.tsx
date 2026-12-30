@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { lang, t } from '../../platform/i18n'
 import { BASE } from '../../canvas/layout'
-import { deleteVersion, listVersions, loadVersion, saveVersion, subjectLink, type Slot, type Subject, type VersionEntry } from '../library'
+import { deleteVersion, forRestore, listVersions, loadVersion, saveVersion, subjectLink, type Slot, type Subject, type VersionEntry } from '../library'
 import type { Kind } from '../../generation/models'
 import { freeSpot } from '../../canvas/placement'
 import { persisted, useReel } from '../../canvas/store'
@@ -42,7 +42,7 @@ export function VersionsPanel() {
     if (!data) return
     await saveVersion(project, persisted(), t('versions.beforeRestore'))
     const { setGraph, setName } = useReel.getState()
-    setGraph(data.nodes.map((n) => ({ ...n, selected: false })), data.edges)
+    setGraph(forRestore(data.nodes), data.edges)
     setName(data.name)
     refresh()
   }
