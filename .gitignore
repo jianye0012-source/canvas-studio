@@ -25,3 +25,6 @@ kuanyan/test-artifacts/
 
 # Noodle runtime state
 .noodle/
+
+# noodle worktree create 放这里
+.worktrees/

@@ -1,6 +1,28 @@
-# Noodle reads this file for its loop. This project only installed the noodle skill:
-# skills are written here and invoked directly, no backlog adapters or scheduler run yet.
+# Noodle — 设计部画布应用（Electron + Vite + React 的画布桌面应用）
+#
+# mode = "manual"：不自动跑循环。调度和派活都由人手动触发（noodle start / noodle worktree ...），
+# 这样在 worktree 里并行改代码时不会被后台循环抢着 merge。
 mode = "manual"
 
 [skills]
 paths = [".agents/skills"]
+
+# 只用本机已安装的 codex 作为 provider（claude 没配，别回退过去）。
+# model 必须和 `codex` 自己能用的型号一致；这里填的是 ~/.codex/config.toml 里的 model = "gpt-6.1-sol"
+# （custom provider / 本地网关）。换机器或换网关时改这一行，或删掉 model 让 codex 用它自己的默认值。
+# 注意：codex 未登录或上游网关不可用时，noodle 派出去的会话会直接失败；先用
+# `codex login status` 和 `echo hi | codex exec -` 确认 codex 自己能回话。
+[routing.defaults]
+provider = "codex"
+model = "gpt-6.1-sol"
+
+# backlog 就是仓库根目录的 todos.md，走 Noodle 默认的四段脚本（子命令 sync / add / done / edit）。
+# 脚本由 adapters/backlog-* 提供，参数契约见 https://poteto.github.io/noodle/concepts/adapters
+[adapters.backlog]
+skill = "backlog"
+
+[adapters.backlog.scripts]
+sync = "adapters/backlog-sync"
+add = "adapters/backlog-add"
+done = "adapters/backlog-done"
+edit = "adapters/backlog-edit"
