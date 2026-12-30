@@ -54,4 +54,4 @@ node /tmp/e2e/drag-big.mjs
 
 - Electron 主进程的退出流程（`before-quit` 等 server 关闭）只能靠读代码和手工退出验证。
 - Windows 上的文件占用、保留设备名、命令行长度（时间轴片段特别多时）没有实机验证。
-- 弱网/休眠导致的 WebSocket 半开连接：服务端已加 ping/pong，仍建议在真机上试一次。
+- 弱网/休眠导致的 WebSocket 半开连接：服务端已加 ping/pong（30s，两周期无响应即断开）与升级 Origin 校验，但仍建议在真机上试一次。

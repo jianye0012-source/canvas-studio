@@ -9,6 +9,7 @@ import { openDb } from './db'
 import { Hub } from './hub'
 import { setFfmpeg } from './media'
 import { cleanupTemp } from './files'
+import { originAllowed } from './guard'
 import { fileSecretBox, type SecretBox } from './secrets'
 import { createServices } from './services'
 import { MODULES } from './modules'
@@ -36,6 +37,8 @@ export async function startServer(cfg: ServerConfig, secrets?: SecretBox): Promi
 
   const server: Server = createServer(getRequestListener(app.fetch))
   server.on('upgrade', (req, socket, head) => {
+    // another site's page must not open a socket to the app and listen in on its events
+    if (!originAllowed(req.headers.origin, req.headers.host)) { socket.destroy(); return }
     const path = (req.url ?? '').split('?')[0]
     if (path === '/ws') hub.handleUpgrade(req, socket, head)
     else if (services.upgrade?.(req, socket, head)) return

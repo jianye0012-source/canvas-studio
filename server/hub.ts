@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
-import { WebSocketServer, type WebSocket } from 'ws'
+import { WebSocket, WebSocketServer } from 'ws'
 
 type Listener = (clientId: string, msg: { type?: string; data?: unknown }) => void
 
@@ -10,6 +10,26 @@ export class Hub {
   private sockets = new Map<string, Set<WebSocket>>()
   private listeners = new Set<Listener>()
   private closeListeners = new Set<(clientId: string) => void>()
+  /** Whether each socket answered the last ping; a laptop that slept leaves the TCP side half open. */
+  private alive = new Map<WebSocket, boolean>()
+  private beat: ReturnType<typeof setInterval>
+
+  constructor(heartbeatMs = 30_000) {
+    this.beat = setInterval(() => this.checkAlive(), heartbeatMs)
+    this.beat.unref?.()
+  }
+
+  private checkAlive() {
+    for (const [ws, ok] of this.alive) {
+      if (!ok) {
+        this.alive.delete(ws)
+        ws.terminate()
+        continue
+      }
+      this.alive.set(ws, false)
+      try { ws.ping() } catch { /* already closing */ }
+    }
+  }
 
   handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
     const url = new URL(req.url ?? '/', 'http://localhost')
@@ -17,6 +37,8 @@ export class Hub {
     this.wss.handleUpgrade(req, socket, head, (ws) => {
       if (!this.sockets.has(clientId)) this.sockets.set(clientId, new Set())
       this.sockets.get(clientId)!.add(ws)
+      this.alive.set(ws, true)
+      ws.on('pong', () => this.alive.set(ws, true))
       ws.send(JSON.stringify({ type: 'status', data: { sid: clientId, status: { exec_info: { queue_remaining: 0 } } } }))
       ws.on('message', (raw) => {
         let msg: { type?: string; data?: unknown }
@@ -24,6 +46,7 @@ export class Hub {
         for (const l of this.listeners) l(clientId, msg)
       })
       ws.on('close', () => {
+        this.alive.delete(ws)
         const set = this.sockets.get(clientId)
         set?.delete(ws)
         if (set && !set.size) {
@@ -35,7 +58,8 @@ export class Hub {
   }
 
   isLive(clientId: string) {
-    return (this.sockets.get(clientId)?.size ?? 0) > 0
+    const set = this.sockets.get(clientId)
+    return !!set && [...set].some((ws) => ws.readyState === WebSocket.OPEN)
   }
 
   liveClients(): string[] {
@@ -60,7 +84,9 @@ export class Hub {
   }
 
   close() {
+    clearInterval(this.beat)
     for (const set of this.sockets.values()) for (const ws of set) ws.close()
+    this.alive.clear()
     this.wss.close()
   }
 }
