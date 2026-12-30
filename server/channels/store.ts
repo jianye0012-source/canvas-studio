@@ -26,8 +26,9 @@ export const protocolOf = (id: string): Protocol => {
 }
 
 function hint(s: ChannelSecret) {
+  // Only the tail of the key is shown, enough to tell keys apart without revealing the front.
   const k = s.apiKey || s.accessKey || ''
-  return k ? `${k.slice(0, 4)}…${k.slice(-4)}` : ''
+  return k ? k.slice(-4) : ''
 }
 
 interface Row { id: string; data: string; secret: string; pos: number }
@@ -65,16 +66,20 @@ export class ChannelStore {
   }
 
   private save(ch: Channel, secret?: ChannelSecret) {
-    const now = nowMs()
-    const exists = this.ctx.db.prepare('SELECT 1 FROM channels WHERE id = ?').get(ch.id)
-    if (exists) {
-      this.ctx.db.prepare('UPDATE channels SET data = ?, updated = ? WHERE id = ?').run(JSON.stringify(ch), now, ch.id)
-      if (secret) this.ctx.db.prepare('UPDATE channels SET secret = ? WHERE id = ?').run(this.ctx.secrets.encrypt(JSON.stringify(secret)), ch.id)
-    } else {
-      const pos = ((this.ctx.db.prepare('SELECT MAX(pos) AS m FROM channels').get() as { m: number | null }).m ?? 0) + 1
-      this.ctx.db.prepare('INSERT INTO channels (id, data, secret, pos, created, updated) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(ch.id, JSON.stringify(ch), this.ctx.secrets.encrypt(JSON.stringify(secret ?? {})), pos, now, now)
-    }
+    const db = this.ctx.db
+    // data and secret are one row: a half-written channel would leave the UI showing a key that is not there.
+    tx(db, () => {
+      const now = nowMs()
+      const exists = db.prepare('SELECT 1 FROM channels WHERE id = ?').get(ch.id)
+      if (exists) {
+        db.prepare('UPDATE channels SET data = ?, updated = ? WHERE id = ?').run(JSON.stringify(ch), now, ch.id)
+        if (secret) db.prepare('UPDATE channels SET secret = ? WHERE id = ?').run(this.ctx.secrets.encrypt(JSON.stringify(secret)), ch.id)
+      } else {
+        const pos = ((db.prepare('SELECT MAX(pos) AS m FROM channels').get() as { m: number | null }).m ?? 0) + 1
+        db.prepare('INSERT INTO channels (id, data, secret, pos, created, updated) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(ch.id, JSON.stringify(ch), this.ctx.secrets.encrypt(JSON.stringify(secret ?? {})), pos, now, now)
+      }
+    })
   }
 
   create(input: Partial<Channel> & { secret?: ChannelSecret }): ChannelView {
@@ -113,11 +118,16 @@ export class ChannelStore {
   }
 
   remove(id: string) {
-    this.ctx.db.prepare('DELETE FROM channels WHERE id = ?').run(id)
-    const defaults = this.defaults()
-    let changed = false
-    for (const [slot, ref] of Object.entries(defaults)) if (ref && ref.startsWith(`${id}${REF_SEP}`)) { delete defaults[slot as DefaultSlot]; changed = true }
-    if (changed) kvSet(this.ctx.db, 'model-defaults', defaults)
+    const db = this.ctx.db
+    // Deleting a channel and dropping it from the default slots must not be split: a default pointing at a removed
+    // channel would make every canvas request fail to resolve a model.
+    tx(db, () => {
+      db.prepare('DELETE FROM channels WHERE id = ?').run(id)
+      const defaults = this.defaults()
+      let changed = false
+      for (const [slot, ref] of Object.entries(defaults)) if (ref && ref.startsWith(`${id}${REF_SEP}`)) { delete defaults[slot as DefaultSlot]; changed = true }
+      if (changed) kvSet(db, 'model-defaults', defaults)
+    })
   }
 
   reorder(ids: string[]) {

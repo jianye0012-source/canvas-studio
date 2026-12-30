@@ -81,11 +81,52 @@ const ADDED_COLUMNS: Record<string, [string, string][]> = {
   folders: [['cover', 'TEXT']],
 }
 
+const ALTER_ATTEMPTS = 5
+const ALTER_BACKOFF_MS = 20
+
+/** node:sqlite is synchronous, so a retry wait has to block the thread; openDb has nothing else to do yet. */
+function sleepSync(ms: number) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+function sqliteText(e: unknown): string {
+  if (!(e instanceof Error)) return String(e)
+  const detail = (e as Error & { errstr?: string }).errstr ?? ''
+  return `${e.message} ${detail}`
+}
+
+/** SQLITE_BUSY (5) or SQLITE_LOCKED (6): another process is writing the same file right now. */
+function isBusy(e: unknown): boolean {
+  const code = (e as { errcode?: number } | undefined)?.errcode
+  return code === 5 || code === 6 || /sqlite_busy|sqlite_locked|database (table )?is locked|database is busy/i.test(sqliteText(e))
+}
+
+/** Another process won the race for a new column between our PRAGMA and ALTER; the column is there, so keep going. */
+function isDuplicateColumn(e: unknown): boolean {
+  return /duplicate column name/i.test(sqliteText(e))
+}
+
+/**
+ * Adds the columns an older database is missing. Two processes can open the same data directory at once (Electron and
+ * `npm run serve`), so an ALTER that loses the race either finds the column already added or waits it out briefly.
+ */
 export function addColumns(db: Db) {
   for (const [table, columns] of Object.entries(ADDED_COLUMNS)) {
     const have = new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name))
     for (const [name, type] of columns) {
-      if (!have.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`)
+      if (have.has(name)) continue
+      let delay = ALTER_BACKOFF_MS
+      for (let attempt = 1; attempt <= ALTER_ATTEMPTS; attempt++) {
+        try {
+          db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`)
+          break
+        } catch (e) {
+          if (isDuplicateColumn(e)) break
+          if (!isBusy(e) || attempt === ALTER_ATTEMPTS) throw e
+          sleepSync(delay)
+          delay *= 2
+        }
+      }
     }
   }
 }
@@ -98,14 +139,41 @@ export function newId(bytes = 12): string {
   return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** Savepoint names only nest as deep as a call stack gets; a counter keeps them unique per outer transaction. */
+interface TxState { seq: number }
+
+const TX_STATES = new WeakMap<Db, TxState>()
+
+/** Runs fn in a write transaction. Nested calls become savepoints, so callers can compose them freely. */
 export function tx<T>(db: Db, fn: () => T): T {
-  db.exec('BEGIN')
+  const state = TX_STATES.get(db)
+  if (state) return nestedTx(db, state, fn)
+  // IMMEDIATE takes the write lock before the first read: a read-then-write transaction cannot lose the lock to
+  // another process halfway through and fail with SQLITE_BUSY on its own write.
+  db.exec('BEGIN IMMEDIATE')
+  TX_STATES.set(db, { seq: 0 })
   try {
     const out = fn()
     db.exec('COMMIT')
     return out
   } catch (e) {
-    db.exec('ROLLBACK')
+    // COMMIT can fail after the transaction already ended; rolling back then throws again and must not hide e.
+    try { db.exec('ROLLBACK') } catch { /* no transaction left to roll back */ }
+    throw e
+  } finally {
+    TX_STATES.delete(db)
+  }
+}
+
+function nestedTx<T>(db: Db, state: TxState, fn: () => T): T {
+  const name = `dsh_sp_${state.seq++}`
+  db.exec(`SAVEPOINT ${name}`)
+  try {
+    const out = fn()
+    db.exec(`RELEASE ${name}`)
+    return out
+  } catch (e) {
+    try { db.exec(`ROLLBACK TO ${name}`); db.exec(`RELEASE ${name}`) } catch { /* keep the original error */ }
     throw e
   }
 }
