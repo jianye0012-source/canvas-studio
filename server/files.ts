@@ -8,7 +8,7 @@ import type { Ctx } from './context'
 import { HttpError, badRequest, notFound } from './http'
 import { newId } from './db'
 import { galleryFile, galleryLocal, galleryRel } from './galleryFiles'
-import { safeProject } from './guard'
+import { safeProject, uploadLength } from './guard'
 
 export interface FileRef { filename: string; subfolder: string; type: string }
 
@@ -196,13 +196,7 @@ function safeName(name: string) {
   return RESERVED.test(clean) ? `_${clean}` : clean
 }
 
-/** How large one upload may be; larger files are refused before they are read into memory. */
-export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
-
-function tooLarge(c: { req: { header: (name: string) => string | undefined } }) {
-  const length = Number(c.req.header('content-length') ?? 0)
-  if (length > MAX_UPLOAD_BYTES) throw new HttpError(413, `file is larger than ${Math.round(MAX_UPLOAD_BYTES / 1024 ** 3)} GB`)
-}
+const tooLarge = (c: { req: { header: (name: string) => string | undefined } }) => uploadLength(c.req.header('content-length'))
 
 function uniqueIn(dir: string, name: string, overwrite: boolean) {
   if (overwrite || !existsSync(join(dir, name))) return name

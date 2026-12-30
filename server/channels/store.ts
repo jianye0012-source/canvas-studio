@@ -1,6 +1,7 @@
 import type { Ctx } from '../context'
 import { kvGet, kvSet, newId, nowMs, tx } from '../db'
 import { HttpError, errorText, parseJson } from '../http'
+import { assertEndpoint } from '../guard'
 import { inferKinds } from './infer'
 import { anthropic } from './protocols/anthropic'
 import { ark } from './protocols/ark'
@@ -84,6 +85,7 @@ export class ChannelStore {
 
   create(input: Partial<Channel> & { secret?: ChannelSecret }): ChannelView {
     const protocol = protocolOf(String(input.protocol ?? 'openai'))
+    if (input.baseUrl) assertEndpoint(String(input.baseUrl).trim())
     const ch: Channel = {
       id: newId(6),
       name: String(input.name || protocol.label),
@@ -105,7 +107,10 @@ export class ChannelStore {
     const ch: Channel = { ...cur.channel }
     if (patch.name !== undefined) ch.name = String(patch.name)
     if (patch.protocol !== undefined) ch.protocol = protocolOf(patch.protocol).id
-    if (patch.baseUrl !== undefined) ch.baseUrl = String(patch.baseUrl).trim()
+    if (patch.baseUrl !== undefined) {
+      assertEndpoint(String(patch.baseUrl).trim() || 'http://127.0.0.1')
+      ch.baseUrl = String(patch.baseUrl).trim()
+    }
     if (patch.enabled !== undefined) ch.enabled = !!patch.enabled
     if (patch.headers !== undefined) ch.headers = patch.headers
     if (patch.note !== undefined) ch.note = patch.note
@@ -140,6 +145,7 @@ export class ChannelStore {
 
   /** Lists the provider's models with the given (possibly unsaved) settings. */
   async probe(protocolId: string, baseUrl: string, secret: ChannelSecret, headers: Record<string, string> = {}) {
+    assertEndpoint(baseUrl || 'http://127.0.0.1')
     const protocol = protocolOf(protocolId)
     const started = Date.now()
     const conn: Conn = { baseUrl: baseUrl || protocol.defaultBaseUrl, headers, secret, options: {} }

@@ -67,3 +67,22 @@ test('origin and content type helpers agree with the middleware', () => {
   assert.equal(cleanType('application/x-www-form-urlencoded'), false)
   assert.equal(cleanType(undefined), false)
 })
+
+test('an upload must declare its size, and cloud metadata endpoints are refused', async () => {
+  const { uploadLength, assertEndpoint } = await import('./guard')
+  assert.throws(() => uploadLength(undefined), /Content-Length/)
+  assert.throws(() => uploadLength('0'), /Content-Length/)
+  assert.throws(() => uploadLength(String(3 * 1024 ** 3)), /larger than/)
+  assert.equal(uploadLength('1024'), 1024)
+
+  assert.throws(() => assertEndpoint('ftp://example.com'), /http/)
+  assert.throws(() => assertEndpoint('not a url'), /合法 URL/)
+  assert.throws(() => assertEndpoint('http://169.254.169.254/latest/meta-data'), /云元数据/)
+  assert.throws(() => assertEndpoint('http://[::ffff:169.254.169.254]/'), /云元数据/)
+  assert.throws(() => assertEndpoint('http://metadata.google.internal/'), /云元数据/)
+  assert.throws(() => assertEndpoint('http://100.100.100.200/latest/meta-data'), /云元数据/)
+  // the point of a custom channel: local and intranet model servers stay reachable
+  assert.doesNotThrow(() => assertEndpoint('http://127.0.0.1:11434/v1'))
+  assert.doesNotThrow(() => assertEndpoint('http://192.168.1.20:8000/v1'))
+  assert.doesNotThrow(() => assertEndpoint('https://api.openai.com/v1'))
+})

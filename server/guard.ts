@@ -1,5 +1,7 @@
 import type { MiddlewareHandler } from 'hono'
 
+import { HttpError } from './http'
+
 /** Requests that change state must be JSON or a multipart form: a browser cannot send either cross-site without a preflight. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -32,6 +34,35 @@ export const cleanType = (type: string | undefined): boolean => {
 }
 
 export const hasBody = (length: string | undefined, type: string | undefined) => Number(length ?? 0) > 0 || !!type
+
+/** The upload size, refusing a request that does not declare one: a chunked body could not be capped before it is read. */
+export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
+
+export function uploadLength(header: string | undefined): number {
+  const length = Number(header ?? NaN)
+  if (!Number.isFinite(length) || length <= 0) throw new HttpError(411, '上传必须带 Content-Length')
+  if (length > MAX_UPLOAD_BYTES) throw new HttpError(413, `file is larger than ${Math.round(MAX_UPLOAD_BYTES / 1024 ** 3)} GB`)
+  return length
+}
+
+/**
+ * Cloud metadata services answer with the machine's credentials, so a user-supplied endpoint must not
+ * reach them. Local models (Ollama, LM Studio) and intranet relays stay allowed: they are the point of
+ * a custom channel.
+ */
+const METADATA_HOSTS = new Set(['169.254.169.254', '169.254.170.2', '100.100.100.200', 'metadata.google.internal', '::ffff:a9fe:a9fe', 'fd00:ec2::254'])
+
+export function assertEndpoint(url: string): void {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new HttpError(400, '接口地址不是合法 URL')
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new HttpError(400, '接口地址只支持 http / https')
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (METADATA_HOSTS.has(host) || host.endsWith('.metadata.google.internal')) throw new HttpError(400, '接口地址不能指向云元数据服务')
+}
 
 /**
  * Keeps the local API to this app: no page of another site may read or change the canvas, and no
