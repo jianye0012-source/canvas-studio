@@ -4,6 +4,7 @@ import { t } from '../../platform/i18n'
 import { downloadOpening } from '../jobs'
 import { bottomOf, cancelSplit, mergeOpeningLayers, startSplit } from '../layers'
 import { addVersion, openingOf, setTool, stageVersion, updateVersion, useOpening, type OpeningLayer, type OpeningVersion } from '../store'
+import { useProgress } from '../../generation/progress'
 import { useReel } from '../../canvas/store'
 import { ask } from '../../ui/ask'
 import { IconDownload } from '../../ui/icons'
@@ -56,7 +57,7 @@ function Failed({ v, nodeId }: { v: OpeningVersion; nodeId: string }) {
 }
 
 function Splitting({ v, nodeId }: { v: OpeningVersion; nodeId: string }) {
-  const progress = useReel((s) => (v.split?.job ? s.progress[v.split.job] ?? 0 : 0))
+  const progress = useProgress((s) => (v.split?.job ? s[v.split.job] ?? 0 : 0))
   const cancel = async () => {
     if (await ask({ title: t('op.cancelTitle'), message: t('op.cancelMessage'), confirm: t('op.cancelConfirm'), danger: true })) await cancelSplit(nodeId, v)
   }

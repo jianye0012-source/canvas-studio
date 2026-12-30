@@ -4,7 +4,7 @@ import { ASSET_KINDS, type AssetKind } from './assets'
 import { cancelEdit, editImage, KEEP } from './edit'
 import { blankLook, lookKey, lookParams, useLook } from './look'
 import { addSubject, newState, stateImage, stateOf, updateSubject, useLibrary, type StateLook, type Subject } from '../library/library'
-import { useReel } from '../canvas/store'
+import { setProgress } from '../generation/progress'
 
 const HISTORY_MAX = 50
 
@@ -63,7 +63,7 @@ export async function apply(instruction: string, reference?: string, from = work
     return false
   } finally {
     const { job } = useSession.getState()
-    if (job) useReel.getState().setProgress(job, null)
+    if (job) setProgress(job, null)
     if (useSession.getState().subject === subject) useSession.setState({ busy: false, job: null })
   }
 }

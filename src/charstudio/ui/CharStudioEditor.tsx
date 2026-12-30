@@ -6,7 +6,7 @@ import { cancel, openSession, save, saveAsNew, step, useSession } from '../sessi
 import { t } from '../../platform/i18n'
 import { stateOf, updateSubject, useLibrary, useVoices, type Subject } from '../../library/library'
 import { VOICES } from '../../generation/models'
-import { useReel } from '../../canvas/store'
+import { useProgress } from '../../generation/progress'
 import { IconBack, IconCheck, IconClose, IconRedo, IconUndo } from '../../ui/icons'
 import { IconCompare, IconFullBody, IconHalfBody } from './icons'
 import { MarkLayer } from './MarkLayer'
@@ -26,7 +26,7 @@ interface Props {
 export function CharStudioEditor({ subject, state: initial, onBack, onClose, onInsert }: Props) {
   const live = useLibrary((s) => s.subjects.find((x) => x.id === subject.id)) ?? subject
   const { history, index, busy, job, error, state } = useSession()
-  const progress = useReel((s) => (job ? s.progress[job] : undefined))
+  const progress = useProgress((s) => (job ? s[job] : undefined))
   const [section, setSection] = useState<Section>(SECTIONS[0].id)
   const [full, setFull] = useState(!SECTIONS[0].half)
   const [comparing, setComparing] = useState(false)

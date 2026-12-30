@@ -2,6 +2,7 @@ import { addEdge, applyEdgeChanges, applyNodeChanges, type Connection, type Edge
 import { create } from 'zustand'
 
 import type { Board } from './board'
+import { nodeIndex } from './derived'
 import { swapMention } from './mentions'
 import type { Composition, DirectorPanorama } from '../director3d/model'
 import { shortId } from '../platform/id'
@@ -110,7 +111,6 @@ export interface Project {
 
 interface State extends Project {
   id: string
-  progress: Record<string, number>
   picked: string[]
   load: (id: string, project: Project) => void
   setName: (name: string) => void
@@ -122,7 +122,6 @@ interface State extends Project {
   patch: (id: string, data: NodePatch) => void
   link: (source: string, target: string) => void
   moveLink: (target: string, source: string, onto: string) => void
-  setProgress: (promptId: string, value: number | null) => void
   setGraph: (nodes: ReelNode[], edges: Edge[]) => void
 }
 
@@ -161,7 +160,6 @@ export const useReel = create<State>((set, get) => ({
   nodes: [],
   edges: [],
   viewport: { x: 0, y: 0, zoom: 1 },
-  progress: {},
   picked: [],
   load: (id, project) => set({ id, ...project, nodes: project.nodes.map((n) => ({ ...n, selected: false })), picked: [] }),
   setName: (name) => set({ name }),
@@ -213,11 +211,8 @@ export const useReel = create<State>((set, get) => ({
     edges.splice(to, 0, ...edges.splice(from, 1))
     set({ edges })
   },
-  setProgress: (promptId, value) => {
-    const { [promptId]: _, ...rest } = get().progress
-    set({ progress: value === null ? rest : { ...rest, [promptId]: value } })
-  },
-  setGraph: (nodes, edges) => set({ nodes, edges }),
+  // `picked` mirrors `selected`, so a selection check is a length read instead of a scan of every node each frame
+  setGraph: (nodes, edges) => set({ nodes, edges, picked: nodes.flatMap((n) => (n.selected ? [n.id] : [])) }),
 }))
 
 export function persisted(): Project {
@@ -234,9 +229,29 @@ export function kindNode<K extends Kind>(id: string, kind: K) {
 
 export const editData = (name = t('add.edit')): NodePatch => ({ op: { type: 'concat' }, name })
 
+const incoming = (() => {
+  const cache = new WeakMap<Edge[], Map<string, string[]>>()
+  return (edges: Edge[]) => {
+    let map = cache.get(edges)
+    if (!map) {
+      map = new Map()
+      for (const e of edges) {
+        const list = map.get(e.target)
+        if (list) list.push(e.source)
+        else map.set(e.target, [e.source])
+      }
+      cache.set(edges, map)
+    }
+    return map
+  }
+})()
+
 export function upstream(id: string): ReelNode[] {
   const { nodes, edges } = useReel.getState()
-  return edges.filter((e) => e.target === id).map((e) => nodes.find((n) => n.id === e.source)).filter((n): n is ReelNode => !!n)
+  const sources = incoming(edges).get(id)
+  if (!sources?.length) return []
+  const index = nodeIndex(nodes)
+  return sources.map((s) => index.get(s)).filter((n): n is ReelNode => !!n)
 }
 
 export function currentOutput(node: ReelNode): string | null {

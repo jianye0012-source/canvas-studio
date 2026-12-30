@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { compactChat, errorText, useBot, type BotMessage } from '../bot'
 import { t } from '../../platform/i18n'
+import { attempt } from '../../ui/Toast'
 import '../../styles/agent.css'
 
 const AUTO_COMPACT = 0.9
@@ -25,12 +26,13 @@ export function ContextMeter() {
   const ratio = chat && size ? usedRatio(messages, size) : null
   const last = messages.at(-1)
   const auto = !!chat && !chat.busy && ratio !== null && ratio >= AUTO_COMPACT && !!last && !isCompact(last)
-  useEffect(() => { if (auto) void compactChat(chat!.id) }, [auto, chat])
+  useEffect(() => { if (auto) compactChat(chat!.id).catch(() => {}) }, [auto, chat])
   if (ratio === null) return null
   const remaining = Math.round((1 - ratio) * 100)
   const label = t('agent.context.remaining', remaining)
   return (
-    <button className="cr-agent-context" title={`${label} · ${t('agent.context.compress')}`} aria-label={label} disabled={chat!.busy || !messages.length} onClick={() => void compactChat(chat!.id)}>
+    <button className="cr-agent-context" title={`${label} · ${t('agent.context.compress')}`} aria-label={label} disabled={chat!.busy || !messages.length}
+      onClick={() => attempt(compactChat(chat!.id))}>
       <svg width={12} height={12} viewBox="0 0 12 12" fill="none" aria-hidden>
         <circle cx={6} cy={6} r={5.25} stroke="currentColor" strokeWidth={1.5} opacity={0.25} />
         <circle cx={6} cy={6} r={5.25} stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - ratio)} transform="rotate(-90 6 6)" />

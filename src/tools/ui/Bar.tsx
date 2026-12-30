@@ -74,8 +74,9 @@ export const Sep = ({ tall }: { tall?: boolean }) => <span className={`cr-tb-sep
 export function Menu({ items, close }: { items: Item[]; close: () => void }) {
   return (
     <div className="cr-tb-menu" role="menu">
-      {items.map((i) => (
-        <Fragment key={i.label}>
+      {items.map((i, at) => (
+        // labels are not unique (the grid presets all read "split into N"): position keeps the list stable
+        <Fragment key={`${i.label}#${at}`}>
           {i.sep && <hr className="cr-tb-menu-sep" />}
           {i.sub ? <SubItem item={i} close={close} /> : <button role="menuitem" disabled={i.disabled} title={i.title} onClick={() => { close(); i.act() }}>{i.icon}{i.label}</button>}
         </Fragment>

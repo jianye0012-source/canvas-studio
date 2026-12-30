@@ -52,3 +52,20 @@ export const edgeTargets = memo((edges: Edge[]) => new Set(edges.map((e) => e.ta
 export const nodeIndex = memo((nodes: ReelNode[]) => new Map(nodes.map((n) => [n.id, n])))
 
 export const selectedIds = memo((nodes: ReelNode[]) => nodes.filter((n) => n.selected).map((n) => n.id))
+
+let sigNodes: ReelNode[] | null = null
+let sigEdges: Edge[] | null = null
+let sig = ''
+
+/**
+ * What prompt editing reads from the graph: node names, kinds and results, and how nodes are wired.
+ * A subscription on this string ignores selection, dragging and progress, which change the arrays every frame.
+ */
+export function promptSignature(nodes: ReelNode[], edges: Edge[]) {
+  if (nodes === sigNodes && edges === sigEdges) return sig
+  sig = nodes.map((n) => `${n.id}\u0001${n.type}\u0001${n.data.name}\u0001${n.data.outputs.join('\u0002')}\u0001${n.data.current}`).join('\u0003')
+    + `\u0004${edges.map((e) => `${e.source}>${e.target}`).join(',')}`
+  sigNodes = nodes
+  sigEdges = edges
+  return sig
+}

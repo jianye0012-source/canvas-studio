@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { TopToolbar } from '../canvas/ui/TopToolbar'
 
 import { t } from '../platform/i18n'
-import { selectedCount } from '../canvas/derived'
 import { BASE } from '../canvas/layout'
 import { useReel, type NodeOf } from '../canvas/store'
 import { describeImages, describeLinked, textToMusic, textToVideo } from './textActions'
@@ -45,7 +44,7 @@ export function TextNode(props: NodeProps<NodeOf<'text'>>) {
   const [live, setLive] = useState<[number, number] | null>(null)
   const drag = useRef<{ x: number; y: number; w: number; h: number; zoom: number } | null>(null)
   const spot = useRef<{ x: number; y: number } | null>(null)
-  const alone = useReel((s) => selectedCount(s.nodes) === 1)
+  const alone = useReel((s) => s.picked.length === 1)
   const empty = !node.data.text && !writing && !node.data.job
   const [w, h] = live ?? node.data.size ?? [BASE, BASE]
 

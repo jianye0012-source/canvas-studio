@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type RefObject } from 'react'
 
 import { REF_MIME } from '../../canvas/refDrag'
+import { promptSignature } from '../../canvas/derived'
 import { cameraName, camerasDeferred, loadCameraPresets, syncCameras, useCameraPanel, useCameraPresets } from '../cameraPresets'
 import { t } from '../../platform/i18n'
 import { likeOf, isSpeech } from '../models'
@@ -61,8 +62,7 @@ function context(node: ReelNode): PromptContext {
 interface AreaProps { node: ReelNode; area: RefObject<HTMLDivElement | null>; className: string; onSubmit: () => void; hint?: string; disabled?: boolean }
 
 function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaProps) {
-  useReel((s) => s.nodes)
-  useReel((s) => s.edges)
+  useReel((s) => promptSignature(s.nodes, s.edges))
   useCameraPresets((s) => s.custom)
   const [mention, setMention] = useState<{ span: [number, number]; swap: boolean } | null>(null)
   const [caret, setCaret] = useState(0)

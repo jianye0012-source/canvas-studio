@@ -8,19 +8,23 @@ const RETRY_MS = 3000
 
 type Item = { id: string } & Record<string, any>
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+const graph = ({ name, nodes, edges }: Project) => JSON.stringify({ name, nodes, edges })
+
 let id = ''
 let base: Project = { name: '', nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } }
+/** `base` as its saved JSON, so a save can tell whether anything changed without writing it twice. */
+let baseJson = graph(base)
 let rev = 0
 let view = ''
 let failing = false
 let retry = 0
 let report: (saved: boolean) => void = () => {}
+/** One save at a time: a second flush queued behind the first sees its result instead of racing it. */
+let writes: Promise<void> = Promise.resolve()
 
 /** True from a failed save until the next save goes through. */
 export const useUnsaved = create<boolean>(() => false)
-
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-const graph = ({ name, nodes, edges }: Project) => JSON.stringify({ name, nodes, edges })
 
 function pick(b: Record<string, any>, l: Record<string, any>, r: Record<string, any>) {
   const out: Record<string, any> = {}
@@ -57,6 +61,7 @@ function adopt(remote: Project) {
   const edges = mergeList(base.edges, local.edges, remote.edges)
   const name = local.name === base.name ? remote.name : local.name
   base = remote
+  baseJson = graph(remote)
   rev = remote.rev ?? 0
   if (graph({ ...local, name, nodes, edges }) === graph(local)) return
   const live = new Map(state.nodes.map((n) => [n.id, n]))
@@ -65,34 +70,47 @@ function adopt(remote: Project) {
   state.setGraph(nodes.map((n) => ({ ...n, selected: live.get(n.id)?.selected, dragging: live.get(n.id)?.dragging })), edges.map((e) => ({ ...e, selected: picked.has(e.id) })))
 }
 
-const exclusive = (fn: () => Promise<void>) => (navigator.locks ? navigator.locks.request(`comfyreel-project-${id}`, fn) : fn())
+const exclusive = (fn: () => Promise<void>) => {
+  const run = () => (navigator.locks ? navigator.locks.request(`comfyreel-project-${id}`, fn) : fn())
+  const next = writes.then(run, run)
+  writes = next.catch(() => {})
+  return next
+}
 
 async function refresh() {
   const remote = await loadProject(id)
   if (remote && (remote.rev ?? 0) !== rev) adopt(remote)
 }
 
-const dirty = (project: Project) => graph(project) !== graph(base) || JSON.stringify(project.viewport) !== view
+const dirty = (project: Project) => graph(project) !== baseJson || JSON.stringify(project.viewport) !== view
 
 export const pull = () => exclusive(refresh)
 
-async function write(): Promise<void> {
+const CONFLICT_TRIES = 3
+
+async function write(tries = 0): Promise<void> {
+  // Read first so another tab's edit is merged before the write: the canvas lock is held either way, and a
+  // conflict retry would serialize both sides a second time.
   await refresh()
   const project = persisted()
-  if (!dirty(project)) return
+  const json = graph(project)
+  const viewJson = JSON.stringify(project.viewport)
+  if (json === baseJson && viewJson === view) return
   try {
     rev = await saveProject(id, project, rev)
   } catch (e) {
-    if (e instanceof SaveConflict) return write()
-    throw e
+    // another tab wrote while this one was merging: read its revision again, but do not loop for good
+    if (!(e instanceof SaveConflict)) throw e
+    if (tries >= CONFLICT_TRIES) throw e
+    return write(tries + 1)
   }
   base = { ...project, rev }
-  view = JSON.stringify(project.viewport)
+  baseJson = json
+  view = viewJson
   announce(id, rev)
 }
 
 export async function flush() {
-  if (!dirty(persisted())) return
   clearTimeout(retry)
   try {
     await exclusive(write)
@@ -110,13 +128,19 @@ export async function flush() {
 
 export function startSync(projectId: string, loaded: Project | null, onSaved: (saved: boolean) => void) {
   id = projectId
+  writes = Promise.resolve()
   report = onSaved
   base = loaded ?? { ...base, name: '', nodes: [], edges: [] }
+  baseJson = graph(base)
   rev = loaded?.rev ?? 0
   view = JSON.stringify(useReel.getState().viewport)
   let timer = 0
   const save = () => void flush()
-  const unsub = useReel.subscribe(() => {
+  // Only what gets saved may schedule a save: generation progress and selections change state many times a second.
+  const saved = (s: ReturnType<typeof useReel.getState>, prev: ReturnType<typeof useReel.getState>) =>
+    s.nodes !== prev.nodes || s.edges !== prev.edges || s.name !== prev.name || s.viewport !== prev.viewport
+  const unsub = useReel.subscribe((s, prev) => {
+    if (!saved(s, prev)) return
     clearTimeout(timer)
     timer = window.setTimeout(save, SAVE_MS)
   })

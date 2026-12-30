@@ -14,6 +14,8 @@ let current: Snapshot | null = null
 let timer = 0
 let applying = false
 let arrived = new Set<string>()
+/** the live arrays the last snapshot was taken from: a write that only touched progress or selection changes neither */
+let snapped: { nodes: ReelNode[] | null; edges: Edge[] | null } = { nodes: null, edges: null }
 
 const edits = (d: ReelNode['data']) => Object.fromEntries(Object.entries(d).filter(([k]) => !(LIVE as readonly string[]).includes(k)))
 
@@ -52,6 +54,8 @@ function noteArrivals(next: Snapshot, prev: Snapshot) {
 }
 
 function settle() {
+  const live = useReel.getState()
+  if (current && live.nodes === snapped.nodes && live.edges === snapped.edges) return
   const next = capture()
   if (current) noteArrivals(next, current)
   if (current && next.key !== current.key && !generatedOnly(next, current)) {
@@ -60,6 +64,7 @@ function settle() {
     future = []
   }
   current = next
+  snapped = { nodes: live.nodes, edges: live.edges }
 }
 
 export function startHistory() {
@@ -67,6 +72,7 @@ export function startHistory() {
   future = []
   arrived = new Set()
   current = capture()
+  snapped = { nodes: useReel.getState().nodes, edges: useReel.getState().edges }
   return useReel.subscribe(() => {
     if (applying) return
     clearTimeout(timer)
@@ -92,6 +98,7 @@ function apply(snap: Snapshot) {
   }), snap.edges)
   applying = false
   current = capture()
+  snapped = { nodes: useReel.getState().nodes, edges: useReel.getState().edges }
 }
 
 export const canUndo = () => past.length > 0 || (!!current && capture().key !== current.key)

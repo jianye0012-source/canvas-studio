@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 import { captureFrame, type FrameAt } from '../tools/video/frames'
 import { t } from '../platform/i18n'
 import { sizeOf } from '../canvas/mediaSize'
-import { selectedCount } from '../canvas/derived'
 import { nodeById, useReel } from '../canvas/store'
 import { isViewUrl, previewUrl } from '../canvas/thumbs'
 import { useUi } from '../canvas/ui/uiState'
@@ -15,15 +14,15 @@ import { MissingSource, useSourceState } from './MissingSource'
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
+const PLAYHEAD_MS = 200
+
+/** The play position while playing, at the rate a clock and a progress bar need: 60 renders a second would buy nothing. */
 export function usePlayhead(media: RefObject<HTMLMediaElement | null>, playing: boolean) {
   const [time, setTime] = useState(0)
   useEffect(() => {
     if (!playing) return
-    let frame = requestAnimationFrame(function tick() {
-      setTime(media.current?.currentTime ?? 0)
-      frame = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(frame)
+    const id = setInterval(() => setTime(media.current?.currentTime ?? 0), PLAYHEAD_MS)
+    return () => clearInterval(id)
   }, [media, playing])
   return [time, setTime] as const
 }
@@ -46,7 +45,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
   const [hover, setHover] = useState(false)
   const [rested, setRested] = useState(false)
   const hoverPlay = useUi((s) => s.hoverPlay)
-  const alone = useReel((s) => selected && selectedCount(s.nodes) === 1)
+  const alone = useReel((s) => selected && s.picked.length === 1)
   const [wanted, setWanted] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [source, failed] = useSourceState(src)

@@ -6,6 +6,7 @@ import { inputKey } from './generate'
 import { t } from '../platform/i18n'
 import { shortId } from '../platform/id'
 import { cancel, run, runBuilt, setSteps, type JobKind } from './jobs'
+import { setProgress } from './progress'
 import { BASE } from '../canvas/layout'
 import { ask } from '../platform/llm'
 import { fill } from '../platform/prompt'
@@ -152,7 +153,7 @@ function pump(id: string, job: string): Promise<boolean> {
       const finished = nodes.filter(([, v]) => done(v)).length + nodes.filter(([f]) => f && done(f)).length
       if (finished !== shown) {
         shown = finished
-        useReel.getState().setProgress(job, (0.95 * finished) / steps)
+        setProgress(job, (0.95 * finished) / steps)
         setSteps(job, [Math.min(finished + 1, steps), steps + 1])
       }
       if (nodes.every(([, v]) => done(v))) {
@@ -176,7 +177,7 @@ function pump(id: string, job: string): Promise<boolean> {
 async function finish(id: string, job: string) {
   const ok = await pump(id, job)
   const node = nodeById(id)
-  useReel.getState().setProgress(job, null)
+  setProgress(job, null)
   setSteps(job, null)
   if (node?.data.job?.id !== job) return
   if (!ok) return useReel.getState().patch(id, { job: null, error: t('long.failed') })

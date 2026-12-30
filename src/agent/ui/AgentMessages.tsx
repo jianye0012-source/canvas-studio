@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 
 import { errorText, toolName, useBot, type BotBlock, type BotMessage } from '../bot'
 import { toolArg } from '../toolText'
@@ -141,7 +141,7 @@ function Edited({ ids }: { ids: string[] }) {
   )
 }
 
-export function Assistant({ m }: { m: BotMessage }) {
+function AssistantView({ m }: { m: BotMessage }) {
   const results = new Map(m.blocks.filter((b) => b.type === 'tool_result' && b.id).map((b) => [b.id, b]))
   const live = m.status === 'streaming'
   const stopping = useBot((s) => s.stopping === m.chat_id)
@@ -181,7 +181,7 @@ export function Assistant({ m }: { m: BotMessage }) {
   )
 }
 
-export function User({ m }: { m: BotMessage }) {
+function UserView({ m }: { m: BotMessage }) {
   const media = m.blocks.filter((b) => b.type === 'image' || b.type === 'video')
   const files = m.blocks.filter((b) => b.type === 'audio' || b.type === 'pdf')
   const skill = m.blocks.find((b) => b.type === 'skill')
@@ -211,3 +211,7 @@ export function User({ m }: { m: BotMessage }) {
     </div>
   )
 }
+
+/** A message object is replaced only when that message changes, so a streaming turn leaves the history untouched. */
+export const Assistant = memo(AssistantView)
+export const User = memo(UserView)

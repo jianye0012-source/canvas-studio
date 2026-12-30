@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { project, serveReel } from '../__tests__/reelApi'
 import { loadProject } from './projects'
 import { useReel, type Project, type ReelNode } from './store'
+import { setProgress } from '../generation/progress'
 import { flush, startSync, useUnsaved } from './sync'
 
 const memo = (id: string, text: string) => ({
@@ -119,5 +120,48 @@ describe('sync', () => {
     expect(report.mock.calls).toEqual([[false], [true]])
     expect(useUnsaved.getState()).toBe(false)
     expect(texts(reel.projects.p.data as Project)['n-a']).toBe('edited')
+  })
+
+  it('does not save when only generation progress changes', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    await open()
+    reel.requests.length = 0
+    vi.useFakeTimers()
+    try {
+      for (const value of [0.1, 0.2, 0.3, 0.4]) setProgress('job-1', value)
+      await vi.advanceTimersByTimeAsync(2000)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(reel.requests).toEqual([])
+  })
+
+  it('saves once for a burst of edits, not once per keystroke', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    await open()
+    reel.requests.length = 0
+    vi.useFakeTimers()
+    try {
+      for (const text of ['h', 'he', 'hel', 'hell', 'hello']) {
+        useReel.getState().patch('n-a', { text })
+        await vi.advanceTimersByTimeAsync(100)
+      }
+      await vi.advanceTimersByTimeAsync(700)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(reel.requests.map((r) => r.method)).toEqual(['GET', 'PUT'])
+    expect(texts(reel.projects.p.data as Project)['n-a']).toBe('hello')
+  })
+
+  it('does not write again when nothing changed since the last save', async () => {
+    const reel = serveReel({ projects: { p: project(canvas('a', 'b'), 1) } })
+    await open()
+    useReel.getState().patch('n-a', { text: 'once' })
+    await flush()
+    reel.requests.length = 0
+    await flush()
+    expect(reel.requests.filter((r) => r.method === 'PUT')).toEqual([])
+    expect(reel.projects.p.rev).toBe(2)
   })
 })

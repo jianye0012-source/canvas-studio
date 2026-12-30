@@ -11,6 +11,7 @@ import { chainDef } from './chains'
 import { regenerated, scriptError } from '../script/script'
 import { isEdit, isKind, newNodeId, nodeById, useReel, type ChainPlan, type Job, type ReelNode } from '../canvas/store'
 import { flush, pull } from '../canvas/sync'
+import { setProgress, useProgress } from './progress'
 import { finishRender } from '../timeline/export'
 import { onComfyEvent, PREVIEW } from '../platform/gateway/ws'
 import { clearPreview, setExecuting, showPreview } from './previews'
@@ -113,7 +114,7 @@ function track(nodeId: string, promptId: string, queue: QueueState): boolean {
 
 function forget(promptId: string) {
   unfollow(promptId)
-  useReel.getState().setProgress(promptId, null)
+  setProgress(promptId, null)
   setSteps(promptId, null)
   usePhase.setState(({ [promptId]: _, ...rest }) => rest, true)
   usePrepared.setState(({ [promptId]: _, ...rest }) => rest, true)
@@ -231,13 +232,13 @@ const chainOf = (nodeId: string, jobId: string) => {
 }
 
 async function driveChain(nodeId: string, jobId: string) {
-  const { patch, setProgress } = useReel.getState()
+  const { patch } = useReel.getState()
   let inner = ''
-  const mirror = useReel.subscribe((s) => {
+  const mirror = useProgress.subscribe((all) => {
     const job = chainOf(nodeId, jobId)
     if (!job?.chain || !inner) return
-    const value = (job.chain.done.length + (s.progress[inner] ?? 0)) / job.chain.plan.steps
-    if (s.progress[jobId] !== value) setProgress(jobId, value)
+    const value = (job.chain.done.length + (all[inner] ?? 0)) / job.chain.plan.steps
+    if (all[jobId] !== value) setProgress(jobId, value)
   })
   try {
     for (;;) {
@@ -473,7 +474,7 @@ export function startJobs(extra: JobKind[]): () => void {
   }
   const stops = [
     onComfyEvent('progress', (d: { prompt_id?: string; value?: number; max?: number; node?: string }) => {
-      if (d?.prompt_id && d.max) useReel.getState().setProgress(d.prompt_id, Number(d.value) / Number(d.max))
+      if (d?.prompt_id && d.max) setProgress(d.prompt_id, Number(d.value) / Number(d.max))
       if (d?.prompt_id && d.node && sizes.has(d.prompt_id)) {
         tick(d.prompt_id, d.node)
         setLoading(d.prompt_id, false)
@@ -509,7 +510,7 @@ export function startJobs(extra: JobKind[]): () => void {
         const prev = usePhase.getState()[id]
         if (!prev || 'ahead' in prev) usePhase.setState({ [id]: { since: Date.now() } })
         if (!useExecuting.getState()[id]) useExecuting.setState({ [id]: true })
-        if (state.progress > 0) useReel.getState().setProgress(id, state.progress)
+        if (state.progress > 0) setProgress(id, state.progress)
       }
     }
   }))

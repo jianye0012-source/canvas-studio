@@ -1,3 +1,4 @@
+import { useProgress } from '../../generation/progress'
 import { currentOutput, isEdit, nodeById, useReel, type ReelNode } from '../../canvas/store'
 import { nodeOf, TEXT_LIMIT, type Args } from '../command'
 
@@ -9,7 +10,7 @@ const POLL_MS = 1000
 /** A smart edit's own state: its export running, the node its last export landed in, or not exported yet. */
 function editStatus(n: ReelNode) {
   const { job } = n.data
-  if (job) return { id: n.id, status: 'exporting', progress: useReel.getState().progress[job.id], result_node: job.target }
+  if (job) return { id: n.id, status: 'exporting', progress: useProgress.getState()[job.id], result_node: job.target }
   if (n.data.error) return { id: n.id, status: 'error', error: errorOf(n) }
   const { nodes, edges } = useReel.getState()
   const linked = edges.filter((e) => e.source === n.id).map((e) => nodes.find((x) => x.id === e.target)).filter((x) => x?.type === 'video' && currentOutput(x)).pop()
@@ -22,7 +23,7 @@ function editStatus(n: ReelNode) {
 function status(n: ReelNode | undefined) {
   if (!n) return { status: 'missing' }
   if (isEdit(n)) return editStatus(n)
-  if (n.data.job) return { id: n.id, status: 'running', progress: useReel.getState().progress[n.data.job.id] }
+  if (n.data.job) return { id: n.id, status: 'running', progress: useProgress.getState()[n.data.job.id] }
   if (n.data.error) return { id: n.id, status: 'error', error: errorOf(n) }
   if (n.type === 'text') return { id: n.id, status: 'done', text: n.data.text.slice(0, TEXT_LIMIT), text_length: n.data.text.length > TEXT_LIMIT ? n.data.text.length : undefined }
   if (n.type === 'script') return { id: n.id, status: n.data.script ? 'done' : 'idle', shots: n.data.script?.shots.length }

@@ -30,6 +30,8 @@ export function SelectionFrame({ nodes }: { nodes: ReelNode[] }) {
   const rf = useReactFlow()
   const zoom = useStore((s) => s.transform[2])
   const moving = useRef<{ x: number; y: number; start: Map<string, XYPosition> } | null>(null)
+  const frame = useRef(0)
+  const pending = useRef<{ x: number; y: number } | null>(null)
   const pull = useRef<{ x: number; y: number; at: number; dragging: boolean } | null>(null)
   const [pointer, setPointer] = useState<XYPosition | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; flow?: XYPosition } | null>(null)
@@ -54,12 +56,26 @@ export function SelectionFrame({ nodes }: { nodes: ReelNode[] }) {
     e.currentTarget.setPointerCapture(e.pointerId)
     moving.current = { x: e.clientX, y: e.clientY, start: new Map(top.map((n) => [n.id, n.position])) }
   }
-  const drag = (e: PointerEvent) => {
+  // a pointer can move several times between two frames: one canvas write per frame is enough to keep up
+  const flushMove = () => {
+    frame.current = 0
     const m = moving.current
-    if (!m) return
-    const [dx, dy] = [(e.clientX - m.x) / zoom, (e.clientY - m.y) / zoom]
+    const at = pending.current
+    pending.current = null
+    if (!m || !at) return
+    const [dx, dy] = [(at.x - m.x) / zoom, (at.y - m.y) / zoom]
     const { nodes: all, edges, setGraph } = useReel.getState()
     setGraph(all.map((n) => (m.start.has(n.id) ? { ...n, position: { x: m.start.get(n.id)!.x + dx, y: m.start.get(n.id)!.y + dy } } : n)), edges)
+  }
+  const drag = (e: PointerEvent) => {
+    if (!moving.current) return
+    pending.current = { x: e.clientX, y: e.clientY }
+    if (!frame.current) frame.current = requestAnimationFrame(flushMove)
+  }
+  const stopMove = () => {
+    cancelAnimationFrame(frame.current)
+    flushMove()
+    moving.current = null
   }
 
   const press = (e: PointerEvent) => {
@@ -100,8 +116,8 @@ export function SelectionFrame({ nodes }: { nodes: ReelNode[] }) {
           style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}
           onPointerDown={grab}
           onPointerMove={drag}
-          onPointerUp={() => { moving.current = null }}
-          onPointerCancel={() => { moving.current = null }}
+          onPointerUp={stopMove}
+          onPointerCancel={stopMove}
         >
           <button
             className="cr-sel-plus"

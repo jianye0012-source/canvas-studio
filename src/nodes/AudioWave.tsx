@@ -25,6 +25,9 @@ function peaksOf(buffer: AudioBuffer): number[] {
 
 export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: string; tools?: boolean }) {
   const audio = useRef<HTMLAudioElement>(null)
+  const host = useRef<HTMLDivElement>(null)
+  /** decoding a whole track costs real memory and CPU: wait until the card is near the viewport */
+  const [near, setNear] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [peaks, setPeaks] = useState<number[]>([])
   const [length, setLength] = useState(0)
@@ -39,6 +42,20 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
   useEffect(() => { if (audio.current) audio.current.playbackRate = rate }, [rate])
 
   useEffect(() => {
+    const el = host.current
+    if (!el) return
+    if (typeof IntersectionObserver === 'undefined') { setNear(true); return }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setNear(true)
+      observer.disconnect()
+    }, { rootMargin: '200px' })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!near) return
     let live = true
     fetch(src)
       .then((r) => r.arrayBuffer())
@@ -46,7 +63,7 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
       .then((buffer) => { if (live) { setPeaks(peaksOf(buffer)); setLength(buffer.duration) } })
       .catch(() => { if (live) { setPeaks([]); failed() } })
     return () => { live = false }
-  }, [src])
+  }, [near, src, failed])
 
   useEffect(() => {
     const c = canvas.current!
@@ -125,7 +142,7 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
   const pct = (v: number) => `${length ? (v / length) * 100 : 0}%`
   if (source === 'missing') return <MissingSource />
   return (
-    <div className={`cr-wave${trimming ? ' is-trimming' : ''}`}>
+    <div ref={host} className={`cr-wave${trimming ? ' is-trimming' : ''}`}>
       <audio ref={audio} src={src} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={(e) => tick(e.currentTarget.currentTime)} />
       <div className={`cr-wave-box${trimming ? ' nodrag nopan nowheel' : ''}`} onPointerDown={trimming ? down : undefined} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <canvas ref={canvas} />

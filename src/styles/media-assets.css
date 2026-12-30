@@ -80,6 +80,8 @@
 .cr-assetgrid-body { flex: 1; min-height: 0; overflow: auto; padding: 16px 22px; display: flex; flex-direction: column; }
 .cr-assetgrid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px; align-content: start; }
 .cr-assetgrid-card { position: relative; display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+/* a library of hundreds of cards only lays out and paints the ones on screen */
+.cr-assetgrid-card { content-visibility: auto; contain-intrinsic-size: 148px 190px; }
 .cr-assetgrid-face { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 16px; background: var(--white-06); }
 .cr-assetgrid-face .cr-asset-thumb { width: 100% !important; height: 100% !important; border-radius: 0; }
 .cr-assetgrid-card.is-picked .cr-assetgrid-face { outline: 2px solid var(--white); outline-offset: -2px; }

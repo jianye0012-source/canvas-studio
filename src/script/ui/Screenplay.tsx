@@ -75,8 +75,11 @@ export function ScreenplayEditor({ node, onClose }: { node: NodeOf<'script'>; on
     setPicked({ text, x: Math.min(Math.max(16, rect.left + rect.width / 2 - 180), innerWidth - 376), y: rect.bottom + 8 })
   }
   const send = (instruction: string) => {
-    askAbout(live, label(active), picked!.text, instruction).then(() => setSent(t('screenplay.sent')), (e) => setSent(e instanceof Error ? e.message : String(e)))
-    setPicked(null)
+    // the selection stays put until the request is through, so a failure can be retried where it was
+    return askAbout(live, label(active), picked!.text, instruction).then(() => {
+      setPicked(null)
+      setSent(t('screenplay.sent'))
+    }, (e) => setSent(e instanceof Error ? e.message : String(e)))
   }
   const add = (instruction: string) => {
     quoteToChat(live, label(active), picked!.text, instruction)

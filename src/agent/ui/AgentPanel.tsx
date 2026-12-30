@@ -84,7 +84,12 @@ export function AgentPanel() {
   const ask = usePendingAsk()
   const toBottom = () => list.current?.scrollTo({ top: list.current.scrollHeight })
   useEffect(() => setAway(false), [chatId])
-  useEffect(() => { if (!away) toBottom() }, [messages, away])
+  // streaming changes `messages` many times a second: scroll once per frame, and only when the reader is at the bottom
+  useEffect(() => {
+    if (away) return
+    const id = requestAnimationFrame(toBottom)
+    return () => cancelAnimationFrame(id)
+  }, [messages, away])
   useEffect(() => { if (open) void loadSubjects() }, [open])
   useEffect(() => keepSession(useReel.getState().id), [])
   useEffect(() => {

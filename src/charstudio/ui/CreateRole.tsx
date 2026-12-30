@@ -5,13 +5,13 @@ import { t } from '../../platform/i18n'
 import { useLibrary, type Subject } from '../../library/library'
 import { copyToLibrary, isBuiltin, loadCast, useCast } from '../../library/builtinCast'
 import { recentFirst } from '../../library/recent'
-import { useReel } from '../../canvas/store'
+import { useProgress } from '../../generation/progress'
 import { IconChevronRight, IconCopy, IconSpark, IconUpload } from '../../ui/icons'
 import '../../styles/charstudio.css'
 
 function CreationProgress() {
   const { stage, percent, job, error } = useCreation()
-  const progress = useReel((s) => (job ? s.progress[job] : undefined))
+  const progress = useProgress((s) => (job ? s[job] : undefined))
   if (stage === 'failed') return <div className="cr-subj-error">{t('p3s.createFailed')} {error}</div>
   if (!running(stage)) return null
   const shown = stage === 'generating' && progress !== undefined ? 36 + Math.round(54 * progress) : percent

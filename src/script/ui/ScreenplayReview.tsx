@@ -32,20 +32,26 @@ export function Review({ id, change, at }: { id: string; change: Change; at: num
 
 export interface Picked { text: string; x: number; y: number }
 
-export function SelectionAsk({ picked, onAdd, onSend }: { picked: Picked; onAdd: (instruction: string) => void; onSend: (instruction: string) => void }) {
+export function SelectionAsk({ picked, onAdd, onSend }: { picked: Picked; onAdd: (instruction: string) => void; onSend: (instruction: string) => Promise<void> }) {
   const [value, setValue] = useState('')
-  const ready = !!value.trim()
+  const [sending, setSending] = useState(false)
+  const ready = !!value.trim() && !sending
+  const send = () => {
+    setSending(true)
+    void onSend(value.trim()).finally(() => setSending(false))
+  }
   return (
     <div className="cr-sp-ask" style={{ left: picked.x, top: picked.y }} onMouseDown={(e) => e.stopPropagation()}>
       <input
         value={value}
+        readOnly={sending}
         placeholder={t('screenplay.askPlaceholder')}
         onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && ready) onSend(value.trim()) }}
+        onKeyDown={(e) => { if (e.key === 'Enter' && ready) send() }}
       />
       <span className="cr-sp-ask-rule" />
       <button className="cr-sp-ask-add" onClick={() => onAdd(value.trim())}>{t('screenplay.addToChat')}</button>
-      <button className="cr-sp-ask-send" title={t('screenplay.send')} disabled={!ready} onClick={() => onSend(value.trim())}><IconArrowUp /></button>
+      <button className="cr-sp-ask-send" title={t('screenplay.send')} disabled={!ready} onClick={send}><IconArrowUp /></button>
     </div>
   )
 }

@@ -4,9 +4,10 @@ import { gatherInputs, inputKey, type Inputs } from '../generation/generate'
 import { t } from '../platform/i18n'
 import { cancel, queuedThisSession, run, runOn, useCancelling, useExecuting, useLoadingModels, usePhase, usePrepared, useSteps } from '../generation/jobs'
 import { usePreview } from '../generation/previews'
+import { useProgress } from '../generation/progress'
 import { hostNames, useInstances } from '../platform/gateway/instances'
 import { useUnreachable } from '../platform/gateway/queue'
-import { nodeIndex } from '../canvas/derived'
+import { staleIds } from '../canvas/stale'
 import { nodeById, upstream, useReel, type Job, type ReelNode } from '../canvas/store'
 import { ask } from '../ui/ask'
 import { IconCheck, IconChevron, IconClose, IconCopy, IconRefresh, stroke } from '../ui/icons'
@@ -30,7 +31,7 @@ const NEARLY_DONE = 0.9
 export async function stopJob(node: ReelNode) {
   const job = node.data.job
   if (!job) return
-  const progress = useReel.getState().progress[job.id]
+  const progress = useProgress.getState()[job.id]
   const phase = usePhase.getState()[job.id]
   const pct = `${Math.round((progress ?? 0) * 100)}%`
   const title = phase && 'ahead' in phase ? '' : progress ? t(progress >= NEARLY_DONE ? 'job.cancelAt' : 'job.cancelProgress', pct) : node.type === 'video' ? t('job.cancelVideo') : ''
@@ -39,7 +40,7 @@ export async function stopJob(node: ReelNode) {
 
 /** around the node frame: fills with the progress, sweeps while none is known (queued, loading models) */
 export function JobRing({ job }: { job: Job }) {
-  const progress = useReel((s) => s.progress[job.id])
+  const progress = useProgress((s) => s[job.id])
   const queued = usePhase((s) => !!s[job.id] && 'ahead' in s[job.id])
   const p = !queued && progress ? progress : 0
   return <div className="cr-ring" data-wait={p > 0 ? undefined : ''} style={{ '--cr-p': p } as CSSProperties} />
@@ -50,7 +51,7 @@ export function JobRing({ job }: { job: Job }) {
  * generating with its progress, or preparing. `prompt` is the ComfyUI prompt that runs now when it differs from `id` (a chain step).
  */
 export function useJobStatus(id: string, started: number, prompt = id) {
-  const progress = useReel((s) => s.progress[id])
+  const progress = useProgress((s) => s[id])
   const phase = usePhase((s) => s[id])
   const prepared = usePrepared((s) => s[id])
   const executing = useExecuting((s) => !!s[id])
@@ -114,10 +115,7 @@ function upstreamChanged(node: ReelNode): boolean {
 export function Stale({ node }: { node: ReelNode }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const stale = useReel((s) => {
-    const live = nodeIndex(s.nodes).get(node.id)
-    return !!live?.data.genKey && !live.data.job && live.data.outputs.length > 0 && inputKey(live) !== live.data.genKey
-  })
+  const stale = useReel((s) => staleIds(s.nodes, s.edges).has(node.id))
   if (!stale) return null
   const close = () => setOpen(false)
   return (
