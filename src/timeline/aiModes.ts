@@ -1,6 +1,6 @@
 import { t } from '../platform/i18n'
 import { defaultVideoResolution } from '../generation/defaults'
-import { cappedSize, largestOf, ratioSize } from './outSize'
+import { cappedSize, widestOf, ratioSize } from './outSize'
 import { currentOutput, upstream, type EditNode, type ReelNode } from '../canvas/store'
 import { AUTO_RATIO } from '../generation/models'
 
@@ -29,11 +29,11 @@ const STALE_MS = 3600_000
 export const paramsOf = (node: EditNode): AiEditParams => ({ ...DEFAULTS, resolution: defaultVideoResolution().toUpperCase(), ...node.data.aiEdit })
 export const modeOf = (id: AiMode) => AI_MODES.find((m) => m.id === id) ?? AI_MODES[0]
 export const agentBusy = (node: EditNode) => !!node.data.agentEditing && Date.now() - node.data.agentEditing.startedAt < STALE_MS
-/** The size the cut will really have: the chosen resolution, capped by the largest connected clip (its shape wins over the ratio). */
+/** The size the cut will really have: the chosen resolution, capped by the widest connected clip (its shape wins over the ratio). */
 /** The real size of the cut: the chosen aspect at the chosen resolution, its short side never above the clips'. */
 export const cutSize = (p: AiEditParams, sources: [number, number][]): [number, number] | null => {
-  const largest = largestOf(sources)
-  return largest && (ratioSize(p.ratio, largest, parseInt(p.resolution)) ?? cappedSize(largest, parseInt(p.resolution)))
+  const widest = widestOf(sources)
+  return widest && (ratioSize(p.ratio, widest, parseInt(p.resolution)) ?? cappedSize(widest, parseInt(p.resolution)))
 }
 
 export const ratioLabel = (ratio: string) => (ratio === AUTO_RATIO ? t('gen.ratioAuto') : ratio)

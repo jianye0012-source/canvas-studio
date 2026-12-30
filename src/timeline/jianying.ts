@@ -17,9 +17,12 @@ const segmentBase = (id: string, material: string, target: { start: number; dura
   enable_color_correct_adjust: false, enable_color_match_adjust: false, enable_smart_color_adjust: false,
 })
 
-function mediaSegment(item: Item, p: Project, materials: Map<string, string>, speeds: object[], render: number) {
+function mediaSegment(item: Item, p: Project, materials: Map<string, string>, speeds: object[], fades: object[], render: number) {
   const speed = { id: guid(), type: 'speed', mode: 0, speed: item.speed, curve_speed: null }
   speeds.push(speed)
+  const faded = item.fadeIn > 0 || item.fadeOut > 0
+  const fade = { id: guid(), type: 'audio_fade', fade_type: 0, fade_in_duration: us(item.fadeIn), fade_out_duration: us(item.fadeOut) }
+  if (faded) fades.push(fade)
   const gain = dbToGain(item.decibel) * (item.type === 'video' ? p.videoVolume : p.audioVolume)
   const m = item.transform
   const visual = item.type === 'video'
@@ -32,7 +35,7 @@ function mediaSegment(item: Item, p: Project, materials: Map<string, string>, sp
   return {
     ...segmentBase(guid(), materials.get(`${item.type}:${item.src}`)!, range(item.startTime, item.endTime - item.startTime), render, !item.trackHidden),
     source_timerange: range(item.startPosition, item.endPosition - item.startPosition), speed: item.speed, volume: round(gain), last_nonzero_volume: 1,
-    extra_material_refs: [speed.id], is_tone_modify: false, ...visual,
+    extra_material_refs: [speed.id, ...(faded ? [fade.id] : [])], is_tone_modify: false, ...visual,
   }
 }
 
@@ -57,6 +60,7 @@ function jianyingDraft(full: Project, paths: Map<string, string>) {
   const videos: object[] = []
   const audios: object[] = []
   const speeds: object[] = []
+  const fades: object[] = []
   const texts: object[] = []
   const materials = new Map<string, string>()
   for (const item of [...p.videoItems, ...p.audioItems]) {
@@ -80,10 +84,10 @@ function jianyingDraft(full: Project, paths: Map<string, string>) {
     }
   }
   const video = tracksOf(p.videoItems).map((track, i) => ({
-    id: guid(), type: 'video', attribute: 0, flag: 0, is_default_name: true, name: '', segments: track.map((item) => mediaSegment(item, p, materials, speeds, i)),
+    id: guid(), type: 'video', attribute: 0, flag: 0, is_default_name: true, name: '', segments: track.map((item) => mediaSegment(item, p, materials, speeds, fades, i)),
   }))
   const audio = tracksOf(p.audioItems).map((track) => ({
-    id: guid(), type: 'audio', attribute: 0, flag: 0, is_default_name: true, name: '', segments: track.map((item) => mediaSegment(item, p, materials, speeds, 0)),
+    id: guid(), type: 'audio', attribute: 0, flag: 0, is_default_name: true, name: '', segments: track.map((item) => mediaSegment(item, p, materials, speeds, fades, 0)),
   }))
   const text = textTracks(p.texts).map((track, i) => ({
     id: guid(), type: 'text', attribute: 0, flag: 0, is_default_name: true, name: '', segments: track.map((x) => {
@@ -105,7 +109,7 @@ function jianyingDraft(full: Project, paths: Map<string, string>) {
     keyframes: { adjusts: [], audios: [], effects: [], filters: [], handwrites: [], stickers: [], texts: [], videos: [] },
     keyframe_graph_list: [], relationships: [], free_render_index_mode_on: false, render_index_track_mode_on: false, create_time: 0, update_time: 0,
     materials: {
-      videos, audios, texts, speeds, canvases: [], transitions: [], material_animations: [], sound_channel_mappings: [], audio_fades: [], effects: [], video_effects: [],
+      videos, audios, texts, speeds, canvases: [], transitions: [], material_animations: [], sound_channel_mappings: [], audio_fades: fades, effects: [], video_effects: [],
       beats: [], stickers: [], text_templates: [], placeholders: [], masks: [], images: [], tail_leaders: [], audio_effects: [], drafts: [], flowers: [], handwrites: [],
     },
     tracks: [...video, ...audio, ...text],

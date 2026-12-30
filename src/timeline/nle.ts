@@ -1,7 +1,7 @@
 import { t } from '../platform/i18n'
 import type { NodeOf } from '../canvas/store'
 import { exportHeight, FPS, outputSize } from './export'
-import { endOf, mainTrack, speedOf, videoEnd, type Matrix, type TextItem, type Timeline } from './model'
+import { endOf, fadesOf, mainTrack, speedOf, videoEnd, type Matrix, type TextItem, type Timeline } from './model'
 import { sourceUrl } from './sources'
 import { shownTexts } from './text'
 import { zip, type ZipEntry } from './zip'
@@ -20,6 +20,8 @@ export interface Item {
   sourceDuration: number
   speed: number
   decibel: number
+  fadeIn: number
+  fadeOut: number
   /** the sound of a video clip, placed on an audio track of the project */
   embedded?: boolean
   width: number
@@ -72,11 +74,12 @@ export function projectOf(tl: Timeline, node: NodeOf<'video'>): Project {
     const src = new URL(url, location.origin)
     const muted = c.type === 'video' && (c.embedAudioMuted || tl.videoAudioMutedPerTrack[c.zIndex])
     const until = c.type === 'audio' ? Math.min(endOf(c), end) : endOf(c)
+    const [fadeIn, fadeOut] = c.type === 'audio' ? fadesOf(tl, c) : [0, 0]
     const item: Item = {
       clipId: c.id, type: c.type, name: src.searchParams.get('filename') ?? c.type, src: src.href,
       track: c.type === 'video' ? main - c.zIndex : audioTrack, trackHidden: c.type === 'video' && !!tl.videoTrackHiddenPerTrack[c.zIndex],
       startTime: c.startTime, endTime: until, startPosition: c.sourceOffset, endPosition: c.sourceOffset + (until - c.startTime) * speedOf(c), sourceDuration: c.sourceDuration,
-      speed: speedOf(c), decibel: muted ? -60 : c.decibel ?? 0, width: c.width, height: c.height,
+      speed: speedOf(c), decibel: muted ? -60 : c.decibel ?? 0, fadeIn, fadeOut, width: c.width, height: c.height,
       ...(c.type === 'video' && c.transform ? { transform: [[c.transform[0][0], 0, c.transform[0][2] * k], [0, c.transform[1][1], c.transform[1][2] * k]] as Matrix } : {}),
     }
     // a video clip's own sound goes on an audio track below the added audio, as the MP4 mixes it in

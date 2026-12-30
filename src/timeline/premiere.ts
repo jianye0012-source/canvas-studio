@@ -66,6 +66,17 @@ function fileXml(file: MediaFile, item: Item, p: Project) {
   ]
 }
 
+function fadeKeys(item: Item, p: Project, inF: number, outF: number) {
+  const full = level(item, p)
+  const to = (sec: number) => secToFrames(sec * item.speed, p.fps)
+  const keys: [number, number][] = [
+    ...(item.fadeIn ? [[inF, 0], [Math.min(outF, inF + to(item.fadeIn)), full]] as [number, number][] : []),
+    ...(item.fadeOut ? [[Math.max(inF, outF - to(item.fadeOut)), full], [outF, 0]] as [number, number][] : []),
+  ]
+  return keys.sort((a, b) => a[0] - b[0])
+    .flatMap(([when, v]) => ['              <keyframe>', `                <when>${when}</when>`, `                <value>${num(v)}</value>`, '              </keyframe>'])
+}
+
 function clipitem(item: Item, p: Project, index: number, file: MediaFile) {
   const start = secToFrames(item.startTime, p.fps)
   const end = Math.max(start + 1, secToFrames(item.endTime, p.fps))
@@ -100,6 +111,7 @@ function clipitem(item: Item, p: Project, index: number, file: MediaFile) {
       '              <valuemin>0</valuemin>',
       `              <valuemax>${LEVEL_MAX}</valuemax>`,
       `              <value>${num(level(item, p))}</value>`,
+      ...(item.type === 'audio' ? fadeKeys(item, p, inF, outF) : []),
       '            </parameter>',
     ]) : []),
     '      </clipitem>',

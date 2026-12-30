@@ -20,7 +20,9 @@ export default (args: Args) => {
   const given = args.x != null && args.y != null ? { x: Number(args.x), y: Number(args.y) } : null
   const linked = inputs.filter((n) => n.type === 'image' && currentOutput(n)).map((n) => n.id)
   const ctx = { model: modelsFor(real)[0]?.id ?? '', linked }
-  const data: NodePatch = { ...nodeFields(args, real, defaultSettings(real), ctx), ...(kind === 'edit' ? editData(args.name ?? undefined) : {}) }
+  // a smart edit starts from its own defaults (1080p), and the settings the agent asked for still win over them
+  const blank: NodePatch = kind === 'edit' ? editData(args.name ?? undefined) : {}
+  const data: NodePatch = { ...blank, ...nodeFields(args, real, blank.settings ?? defaultSettings(real), ctx) }
   if (args.url != null) {
     if (!['image', 'video', 'audio'].includes(kind) || !String(args.url).startsWith('/api/view?')) throw new Error('url must be an attached /api/view URL on an image, video or audio node')
     data.outputs = [String(args.url)]
@@ -36,4 +38,3 @@ export default (args: Args) => {
   const moved = given && (at.x !== given.x || at.y !== given.y)
   return { id, x: at.x, y: at.y, ...(moved ? { note: `moved from (${given.x}, ${given.y}) to the nearest free spot so it does not overlap other nodes` } : {}) }
 }
-

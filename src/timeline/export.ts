@@ -4,7 +4,7 @@ import { loadFonts } from '../fonts/library'
 import { t } from '../platform/i18n'
 import { mediaTask, type Built } from '../generation/ops'
 import { rightOf } from '../canvas/placement'
-import { cappedSize, largestOf, ratioSize } from './outSize'
+import { cappedSize, widestOf, ratioSize } from './outSize'
 import { nodeById, useReel, type NodeOf } from '../canvas/store'
 import { covers, dbToGain, fadesOf, mainClips, mainTrack, round, videoEnd, type TextItem, type Timeline } from './model'
 import { STILL } from './motion'
@@ -19,10 +19,10 @@ export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 export const FPS = 30
 const TRANSITION_KIND: Record<string, string> = { fade: 'fade', dissolve: 'fade', fadeblack: 'black', fadewhite: 'white' }
 
-/** The cut's picture size: of the aspect the user chose, else of its largest clip; its short side at most `short`. */
+/** The cut's picture size: of the aspect the user chose, else of its widest clip; its short side at most `short`. */
 export const outputSize = (tl: Timeline, short: number): [number, number] => {
-  const largest = largestOf(mainClips(tl).map((c) => [c.width, c.height]))
-  return (tl.ratio && ratioSize(tl.ratio, largest, short)) || cappedSize(largest, short)
+  const widest = widestOf(mainClips(tl).map((c) => [c.width, c.height]))
+  return (tl.ratio && ratioSize(tl.ratio, widest, short)) || cappedSize(widest, short)
 }
 
 export function exportHeight(node: NodeOf<'video'>): number {
@@ -93,7 +93,7 @@ export async function timelineGraph(node: NodeOf<'video'>): Promise<Built> {
     return c.type === 'audio' && !tl.audioTrackHiddenPerTrack[track] && !tl.audioTrackMutedPerTrack[track] && c.startTime < end
   }).map((c) => ({
     src: src(c.sourceNodeId), start: c.startTime, duration: Math.min(c.duration, end - c.startTime), offset: c.sourceOffset, speed: c.speed ?? 1,
-    volume: tl.audioTrackVolume * dbToGain(c.decibel),
+    volume: tl.audioTrackVolume * dbToGain(c.decibel), fadeIn: fadesOf(tl, c)[0], fadeOut: fadesOf(tl, c)[1],
   }))
   const format = formats.get(node.id) ?? 'mp4'
   formats.delete(node.id)

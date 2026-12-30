@@ -30,7 +30,7 @@ export interface VisualSpec {
   fadeIn?: number
   fadeOut?: number
 }
-export interface SoundSpec { src: string; start: number; duration: number; offset?: number; speed?: number; volume?: number }
+export interface SoundSpec { src: string; start: number; duration: number; offset?: number; speed?: number; volume?: number; fadeIn?: number; fadeOut?: number }
 export interface OverlaySpec { image: string; x: number; y: number; start: number; duration: number; animation?: string }
 
 const r3 = (n: number) => Math.max(0, Math.round(n * 1000) / 1000)
@@ -137,7 +137,7 @@ export async function renderTimeline(spec: TimelineSpec, resolve: (src: string) 
     if (a.duration <= 0 || (a.volume ?? 1) <= 0) continue
     const speed = a.speed && a.speed > 0 ? a.speed : 1
     args.push('-ss', String(r3(a.offset ?? 0)), '-t', String(r3(a.duration * speed)), '-i', resolve(a.src))
-    sounds.push(soundFilter(input++, r3(a.start), r3(a.duration), speed, a.volume ?? 1, 0, sounds.length))
+    sounds.push(soundFilter(input++, r3(a.start), r3(a.duration), speed, a.volume ?? 1, 0, sounds.length, a.fadeIn ?? 0, a.fadeOut ?? 0))
   }
   let audioMap: string[] = []
   if (sounds.length) {
@@ -155,10 +155,16 @@ export async function renderTimeline(spec: TimelineSpec, resolve: (src: string) 
   await ffmpeg(args, { signal: run.signal })
 }
 
-function soundFilter(idx: number, start: number, duration: number, speed: number, volume: number, skip: number, n: number) {
+function soundFilter(idx: number, start: number, duration: number, speed: number, volume: number, skip: number, n: number, fadeIn = 0, fadeOut = 0) {
   const parts = [`[${idx}:a]asetpts=PTS-STARTPTS`]
   if (skip > 0) parts.push(`atrim=start=${r3(skip)}`, 'asetpts=PTS-STARTPTS')
   if (speed !== 1) parts.push(atempo(speed))
-  parts.push(`atrim=duration=${duration}`, `volume=${volume.toFixed(4)}`, 'aresample=48000', 'aformat=channel_layouts=stereo', `adelay=${Math.round(start * 1000)}:all=1`)
+  parts.push(`atrim=duration=${duration}`, `volume=${volume.toFixed(4)}`)
+  // fades are counted in the clip's own seconds, after any speed change and cut, and never longer than the clip
+  const fadeInS = Math.min(Math.max(0, fadeIn), duration)
+  const fadeOutS = Math.min(Math.max(0, fadeOut), duration)
+  if (fadeInS > 0) parts.push(`afade=t=in:st=0:d=${r3(fadeInS)}`)
+  if (fadeOutS > 0) parts.push(`afade=t=out:st=${r3(Math.max(0, duration - fadeOutS))}:d=${r3(fadeOutS)}`)
+  parts.push('aresample=48000', 'aformat=channel_layouts=stereo', `adelay=${Math.round(start * 1000)}:all=1`)
   return `${parts.join(',')}[a${n}]`
 }

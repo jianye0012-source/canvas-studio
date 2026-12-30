@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { NodeOf } from '../canvas/store'
 import { emptyTimeline, type Clip, type Timeline } from './model'
+import { jianyingEntries } from './jianying'
 import { projectOf } from './nle'
 import { premiereEntries, srtOf } from './premiere'
 
@@ -25,6 +26,18 @@ describe('NLE projects', () => {
     expect(music.endTime).toBeCloseTo(5.67)
     expect(music.endPosition).toBeCloseTo(5.67)
     expect(p.audioItems.some((x) => x.clipId === 'v1' && x.embedded)).toBe(true)
+  })
+
+  it('carry the fades of the music into a Jianying draft and a Premiere project', () => {
+    const tl = timeline()
+    const p = projectOf({ ...tl, clips: [tl.clips[0], { ...tl.clips[1], fadeIn: 1, fadeOut: 2 }] }, node)
+    const paths = new Map([...p.videoItems, ...p.audioItems].map((x) => [x.src, `Resources/${x.name}`]))
+    const draft = JSON.parse(String(jianyingEntries(p, paths)[0].data))
+    const [fade] = draft.materials.audio_fades
+    expect(fade).toMatchObject({ fade_in_duration: 1e6, fade_out_duration: 2e6 })
+    expect(draft.tracks.find((x: { type: string }) => x.type === 'audio').segments[0].extra_material_refs).toContain(fade.id)
+    const xml = String(premiereEntries(p, paths)[0].data)
+    expect([...xml.matchAll(/<when>(\d+)<\/when>\s*<value>([\d.]+)<\/value>/g)].map((m) => [Number(m[1]), Number(m[2])])).toEqual([[0, 0], [30, 1], [110, 1], [170, 0]])
   })
 
   it('give Premiere linear audio levels, one definition per file, an SRT and a Windows helper', () => {

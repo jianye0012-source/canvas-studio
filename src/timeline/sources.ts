@@ -17,6 +17,18 @@ export function probe(url: string): Promise<Meta> {
   return metas.get(url)!
 }
 
+/**
+ * The size of the file behind a node, asked twice before giving up: a media element that has not loaded
+ * yet reports no duration, and taking that at face value makes a zero long clip instead of an error.
+ */
+export async function measured(node: ReelNode): Promise<Meta> {
+  const url = currentOutput(node)!
+  const first = await probe(url)
+  const meta = first.duration ? first : await probe(url)
+  if (!meta.duration) throw new Error(`the page could not read the file of "${node.data.name}"; call again`)
+  return meta
+}
+
 const strips = new Map<string, Promise<{ step: number; frames: string[] }>>()
 
 const stepFor = (duration: number) => (duration <= 15 ? 0.5 : duration <= 60 ? 1 : duration <= 180 ? 2 : duration <= 600 ? 5 : 10)
@@ -32,7 +44,7 @@ export function filmstrip(url: string): Promise<{ step: number; frames: string[]
         c.height = 64
         c.width = Math.round(64 * v.videoWidth / Math.max(1, v.videoHeight))
         c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
-        frames.push(c.toDataURL('image/jpeg', 0.6))
+        frames.push(c.toDataURL('image/webp', 0.6))
         const next = frames.length * step
         if (next < v.duration) v.currentTime = next
         else { v.removeAttribute('src'); resolve({ step, frames }) }

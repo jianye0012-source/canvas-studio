@@ -21,6 +21,8 @@
   "edit.rate": "Rate",
   "edit.duration": "Duration",
   "edit.volume": "Volume",
+  "edit.fadeIn": "Fade in",
+  "edit.fadeOut": "Fade out",
   "edit.gain": "Gain",
   "edit.noNext": "There is no clip after this one",
   "edit.pickVideoClip": "Select a video clip",

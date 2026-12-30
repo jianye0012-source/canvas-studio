@@ -93,6 +93,9 @@
 .cr-tl-clip-name svg { margin-left: 4px; vertical-align: -2px; }
 .cr-tl-text .cr-tl-clip-name { top: 50%; transform: translateY(-50%); }
 .cr-tl-volband { position: absolute; left: 0; right: 0; top: 4px; bottom: 4px; pointer-events: none; }
+.cr-tl-fade { position: absolute; top: 0; bottom: 0; pointer-events: none; background: rgba(0, 0, 0, 0.55); }
+.cr-tl-fade.is-in { left: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.cr-tl-fade.is-out { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .cr-tl-volband.is-strip { top: auto; bottom: 0; height: 14px; }
 .cr-tl-volband i { position: absolute; left: 0; right: 0; height: 7px; margin-bottom: -3px; cursor: ns-resize; pointer-events: auto; background: linear-gradient(transparent 3px, rgba(255, 255, 255, 0.75) 3px, rgba(255, 255, 255, 0.75) 4px, transparent 4px); }
 .cr-tl-volband i:hover { background: linear-gradient(transparent 2px, var(--white) 2px, var(--white) 5px, transparent 5px); }

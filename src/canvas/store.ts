@@ -227,7 +227,8 @@ export function kindNode<K extends Kind>(id: string, kind: K) {
   return isKind(n, kind) ? n : undefined
 }
 
-export const editData = (name = t('add.edit')): NodePatch => ({ op: { type: 'concat' }, name })
+/** A new smart edit exports at 1080p when its clips allow it, rather than at the video model's own default. */
+export const editData = (name = t('add.edit')): NodePatch => ({ op: { type: 'concat' }, name, settings: { ...defaultSettings('video'), resolution: '1080p' } })
 
 const incoming = (() => {
   const cache = new WeakMap<Edge[], Map<string, string[]>>()

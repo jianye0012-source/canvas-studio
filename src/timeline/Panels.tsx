@@ -119,6 +119,12 @@ export function ClipPanel() {
       <TimelineSlider label={t('edit.duration')} value={clip.duration} step={0.1} min={span / fastest} max={span / MIN_RATE} unit="s" onChange={(v) => retime(span / v)} />
       <h4>{t('edit.volume')}</h4>
       <TimelineSlider label={t('edit.gain')} value={clip.decibel ?? 0} min={-60} max={20} step={0.5} unit=" dB" onChange={(v) => commit(patchClip(tl, clip.id, { decibel: v }), `gain:${clip.id}`)} />
+      {clip.type === 'audio' && (['fadeIn', 'fadeOut'] as const).map((side) => (
+        <TimelineSlider
+          key={side} label={t(`edit.${side}`)} value={clip[side] ?? 0} min={0} max={clip.duration} step={0.1} unit="s"
+          onChange={(v) => commit(patchClip(tl, clip.id, { [side]: v || undefined }), `${side}:${clip.id}`)}
+        />
+      ))}
       {clip.type === 'video' && <SizeEditor clip={clip} />}
     </div>
   )

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 
+import { useReel } from '../canvas/store'
 import { loadFonts, useFonts } from '../fonts/library'
 import { useEdit } from './editStore'
 import { outputSize } from './export'
 import { fitRect, maskRect, matrixOf } from './layout'
-import { covers, dbToGain, endOf, fadesOf, mainTrack, speedOf, videoEnd, type Clip, type Timeline } from './model'
+import { covers, dbToGain, endOf, fadesOf, heardUntil, mainTrack, speedOf, videoEnd, type Clip, type Timeline } from './model'
 import { motionAt } from './motion'
 import { sourceUrl } from './sources'
 import { activeTexts, drawText, shownTexts, wordAt } from './text'
@@ -31,14 +32,15 @@ function volumeOf(tl: Timeline, c: Clip): number {
 
 function fadeOf(tl: Timeline, c: Clip, time: number): number {
   if (time < c.startTime || time >= endOf(c)) return 0
-  if (c.type !== 'video' || c.zIndex !== mainTrack(tl)) return 1
+  if (c.type === 'video' && c.zIndex !== mainTrack(tl)) return 1
   const [fadeIn, fadeOut] = fadesOf(tl, c)
-  return (fadeIn ? Math.min(1, (time - c.startTime) / fadeIn) : 1) * (fadeOut ? Math.min(1, (endOf(c) - time) / fadeOut) : 1)
+  const end = c.type === 'audio' ? heardUntil(tl, c) : endOf(c)
+  return (fadeIn ? Math.min(1, (time - c.startTime) / fadeIn) : 1) * (fadeOut ? Math.max(0, Math.min(1, (end - time) / fadeOut)) : 1)
 }
 
 export function Preview() {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const pool = useRef(new Map<string, { el: HTMLMediaElement; gain: GainNode }>())
+  const pool = useRef(new Map<string, { el: HTMLMediaElement; gain: GainNode; url: string }>())
   const tl = useEdit((s) => s.tl)
   const [ow, oh] = outputSize(tl, 1080)
   const families = [...new Set(shownTexts(tl).map((x) => x.style.fontFamily))].join('\n')
@@ -55,6 +57,8 @@ export function Preview() {
     const touch = () => { dirty = true }
     const unsub = useEdit.subscribe((s, p) => { if (s.time !== p.time || s.tl !== p.tl || s.playing !== p.playing) dirty = true })
     const unsubFonts = useFonts.subscribe((s, p) => { if (s.loaded !== p.loaded) dirty = true })
+    // a node regenerated into a new file keeps its id: the old element would play the old file forever
+    const unsubSources = useReel.subscribe((s, p) => { if (s.nodes !== p.nodes) dirty = true })
     const hide = () => {
       if (!document.hidden) return
       useEdit.getState().setPlaying(false)
@@ -62,17 +66,23 @@ export function Preview() {
     }
     document.addEventListener('visibilitychange', hide)
     const media = (c: Clip) => {
+      const url = sourceUrl(c.sourceNodeId) ?? ''
       let entry = els.get(c.id)
+      if (entry && entry.url !== url) {
+        entry.el.pause()
+        entry.gain.disconnect()
+        entry = undefined
+      }
       if (!entry) {
         const el = document.createElement(c.type === 'video' ? 'video' : 'audio')
         el.preload = 'auto'
         el.addEventListener('seeked', touch)
         el.addEventListener('loadeddata', touch)
         if (el instanceof HTMLVideoElement) el.playsInline = true
-        el.src = sourceUrl(c.sourceNodeId) ?? ''
+        el.src = url
         const gain = audio.createGain()
         audio.createMediaElementSource(el).connect(gain).connect(audio.destination)
-        entry = { el, gain }
+        entry = { el, gain, url }
         els.set(c.id, entry)
       }
       return entry
@@ -172,6 +182,7 @@ export function Preview() {
       cancelAnimationFrame(raf)
       unsub()
       unsubFonts()
+      unsubSources()
       document.removeEventListener('visibilitychange', hide)
       for (const { el } of els.values()) el.pause()
       els.clear()

@@ -20,4 +20,15 @@ describe('get_timeline', () => {
     expect(tl.clips.map((c) => [c.start, c.end])).toEqual([[0, 5.167], [5.167, 10.334], [10.334, 15.501]])
     expect(tl.subtitles[0]).toMatchObject({ start: 1, end: 3 })
   })
+
+  it('keeps the fades and the length of a short piece of sound', async () => {
+    const shot = { ...node('video', { outputs: [media('a.mp4')] }), id: 'v-a' }
+    const cut = { ...node('video', editData('Ad')), id: 'v-edit' }
+    useReel.setState({ nodes: [shot, cut], edges: [] })
+    await editTimeline({ id: cut.id, clips: [{ source: shot.id }], audio: [{ source: shot.id, start: 0, fade_in: 1, fade_out: 2.5 }, { source: shot.id, start: 5, in: 2, out: 2.168 }] })
+    const { audio } = await getTimeline({ id: cut.id })
+    expect(audio[0]).toMatchObject({ fade_in: 1, fade_out: 2.5 })
+    expect(audio[1]).toMatchObject({ start: 5, end: 5.168 })
+    expect(audio[1]).not.toHaveProperty('fade_in')
+  })
 })

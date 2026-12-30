@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  compact, cutAt, dbToGain, detachAudio, emptyTimeline, fadesOf, mainClips, MIN_CLIP, MIN_TOTAL, moveClip, normalizeTracks,
-  removeClips, setSpeed, setTransition, split, syncSources, topVideoAt, trimEdge, type Source, type Timeline,
+  compact, cutAt, dbToGain, detachAudio, emptyTimeline, fadesOf, heardUntil, mainClips, MIN_CLIP, MIN_TOTAL, moveClip, normalizeTracks,
+  patchClip, removeClips, setSpeed, setTransition, split, syncSources, topVideoAt, trimEdge, type Source, type Timeline,
 } from './model'
 
 const video = (id: string, duration: number, width = 1280, height = 720): Source => ({ id, kind: 'video', duration, width, height })
@@ -237,6 +237,26 @@ describe('setTransition', () => {
     const next = setTransition(tl, tl.clips.map((c) => c.id), { type: 'dissolve', duration: 1 })
     expect(clipOf(next, 'a').transitionIn).toBeUndefined()
     expect(clipOf(next, 'b').transitionIn).toEqual({ type: 'dissolve', duration: 1 })
+  })
+})
+
+describe('audio fades', () => {
+  const cut = (length = 10) => {
+    const tl = make([video('v', length), audio('m', 30)])
+    return patchClip(tl, clipOf(tl, 'm').id, { fadeIn: 2, fadeOut: 3 })
+  }
+
+  it('end with the picture when the music is longer', () => {
+    const tl = cut()
+    expect(fadesOf(tl, clipOf(tl, 'm'))).toEqual([2, 3])
+    expect(heardUntil(tl, clipOf(tl, 'm'))).toBe(10)
+    expect(fadesOf(cut(1), clipOf(tl, 'm'))).toEqual([1, 1])
+  })
+
+  it('stay at the outer ends of a clip that is split', () => {
+    const tl = cut()
+    const [a, b] = split(tl, clipOf(tl, 'm').id, 5).clips.filter((c) => c.type === 'audio')
+    expect([a.fadeIn, a.fadeOut, b.fadeIn, b.fadeOut]).toEqual([2, undefined, undefined, 3])
   })
 })
 

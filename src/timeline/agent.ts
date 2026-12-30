@@ -1,13 +1,14 @@
 import { uuid } from '../platform/id'
 import { isEdit, nodeById, useReel, type EditNode } from '../canvas/store'
 import { useEdit } from './editStore'
+import { FPS } from './export'
 import { clampScale, matrix, matrixOf } from './layout'
 import {
   audioTrackOf, compact, emptyTimeline, endOf, mainClips, mainTrack, normalizeTracks, round, TEXT_ANIMATIONS, TRANSITIONS, videoEnd,
   type Clip, type TextAnimation, type TextItem, type TextStyle, type Timeline, type TransitionType,
 } from './model'
 import { DURATIONS } from './motion'
-import { connectedSources, probe, sourceUrl, syncedTimeline } from './sources'
+import { connectedSources, measured, sourceUrl, syncedTimeline } from './sources'
 import { DEFAULT_STYLE, TEXT_STYLE } from './text'
 
 type Args = Record<string, any>
@@ -20,6 +21,8 @@ function editNode(id: unknown): EditNode {
 
 const num = (v: unknown, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback)
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+/** Shortest clip a cut allows: one frame, so a 0.2 s sound effect or a fade tail is not stretched into a clip. */
+const LEAST = 1 / FPS
 
 function frame(c: Clip) {
   if (!c.transform && !c.maskShape) return {}
@@ -38,6 +41,7 @@ export async function getTimeline(args: Args) {
   const media = (c: Clip) => ({
     source: c.sourceNodeId, name: name(c.sourceNodeId), in: c.sourceOffset, out: round(c.sourceOffset + c.duration * (c.speed ?? 1)),
     ...(c.speed ? { speed: c.speed } : {}), ...(c.decibel ? { volume_db: c.decibel } : {}), ...(c.embedAudioMuted ? { muted: true } : {}),
+    ...(c.fadeIn ? { fade_in: c.fadeIn } : {}), ...(c.fadeOut ? { fade_out: c.fadeOut } : {}),
   })
   const link = (c: Clip) => {
     const i = main.findIndex((x) => x.id === c.linkedVideoClipId)
@@ -61,19 +65,22 @@ async function sourceOf(id: unknown, kinds: string[]) {
   const node = nodeById(String(id))
   const url = node && kinds.includes(node.type!) ? sourceUrl(node.id) : null
   if (!node || !url) throw new Error(`source ${JSON.stringify(id)} is not a ${kinds.join(' or ')} node with a result`)
-  return { node, meta: await probe(url) }
+  return { node, meta: await measured(node) }
 }
 
 async function clipOf(raw: Args, type: Clip['type'], zIndex: number, startTime: number): Promise<Clip> {
   const { node: src, meta } = await sourceOf(raw.source, type === 'video' ? ['video'] : ['audio', 'video'])
   const speed = clamp(num(raw.speed, 1), 0.25, 4)
-  const start = clamp(num(raw.in), 0, meta.duration - 0.5)
-  const end = Math.max(start + 0.5, Math.min(meta.duration, num(raw.out, meta.duration)))
+  const fade = (key: 'fadeIn' | 'fadeOut', v: unknown) => (type === 'audio' && num(v) > 0 ? { [key]: round(num(v)) } : {})
+  if (num(raw.in) >= meta.duration) throw new Error(`in ${raw.in} is past the end of "${src.data.name}", which is ${round(meta.duration)} s long`)
+  const start = clamp(num(raw.in), 0, meta.duration - LEAST)
+  const end = Math.max(start + LEAST, Math.min(meta.duration, num(raw.out, meta.duration)))
   return {
     id: uuid(), sourceNodeId: src.id, type, zIndex, startTime: round(Math.max(0, startTime)), duration: round((end - start) / speed), sourceOffset: round(start), sourceDuration: round(meta.duration),
     width: type === 'video' ? meta.width : 0, height: type === 'video' ? meta.height : 0,
     ...(speed !== 1 ? { speed } : {}),
     ...(raw.volume_db !== undefined || type === 'audio' ? { decibel: clamp(num(raw.volume_db), -60, 20) } : {}),
+    ...fade('fadeIn', raw.fade_in), ...fade('fadeOut', raw.fade_out),
     ...(type === 'video' && raw.muted ? { embedAudioMuted: true } : {}),
     ...(type === 'video' && (raw.scale !== undefined || raw.x !== undefined || raw.y !== undefined) ? { transform: matrix(clampScale(num(raw.scale, 1)), num(raw.x), num(raw.y)) } : {}),
     ...(type === 'video' && raw.mask === 'circle' ? { maskShape: 'circle' as const } : {}),

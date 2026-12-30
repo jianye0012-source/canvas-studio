@@ -29,6 +29,9 @@ export interface Clip {
   speed?: number
   decibel?: number
   embedAudioMuted?: boolean
+  /** seconds of fade in and out for an audio clip, shortened when the clip is shorter */
+  fadeIn?: number
+  fadeOut?: number
   linkedVideoClipId?: string
   transitionIn?: Transition
   transform?: Matrix
@@ -99,9 +102,16 @@ export const mainClips = (tl: Timeline) => tl.clips.filter((c) => c.type === 'vi
 export const dbToGain = (db: number | undefined) => (db === undefined ? 1 : db <= -60 ? 0 : 10 ** (db / 20))
 
 export function fadesOf(tl: Timeline, c: Clip): [number, number] {
+  if (c.type === 'audio') {
+    const length = Math.max(0, heardUntil(tl, c) - c.startTime)
+    return [Math.max(0, Math.min(c.fadeIn ?? 0, length)), Math.max(0, Math.min(c.fadeOut ?? 0, length))]
+  }
   const next = tl.clips.find((x) => x.type === 'video' && x.zIndex === c.zIndex && Math.abs(x.startTime - endOf(c)) < 1e-3)
   return [(c.transitionIn?.duration ?? 0) / 2, (next?.transitionIn?.duration ?? 0) / 2]
 }
+
+/** Where a sound stops in the picture: audio reaching past the last clip is cut there, so its fade out ends there too. */
+export const heardUntil = (tl: Timeline, c: Clip) => Math.min(endOf(c), videoEnd(tl))
 
 export function emptyTimeline(): Timeline {
   return {
@@ -182,8 +192,10 @@ function refit(c: Clip, s: Source): Clip {
   const sourceDuration = round(s.duration)
   if (s.duration <= 0 || (sourceDuration === c.sourceDuration && (c.type === 'audio' || (s.width === c.width && s.height === c.height)))) return c
   const speed = speedOf(c)
-  const sourceOffset = round(Math.min(c.sourceOffset, Math.max(0, sourceDuration - MIN_CLIP * speed)))
-  const duration = round(Math.max(MIN_CLIP, Math.min(c.duration, (sourceDuration - sourceOffset) / speed)))
+  // a clip already shorter than the minimum keeps its length instead of being pushed past the end of its source
+  const least = Math.min(MIN_CLIP, c.duration)
+  const sourceOffset = round(Math.min(c.sourceOffset, Math.max(0, sourceDuration - least * speed)))
+  const duration = round(Math.max(least, Math.min(c.duration, (sourceDuration - sourceOffset) / speed)))
   return { ...c, sourceDuration, sourceOffset, duration, ...(c.type === 'video' ? { width: s.width, height: s.height } : {}) }
 }
 
@@ -227,8 +239,9 @@ export function split(tl: Timeline, id: string, t: number): Timeline {
   if (!c || !canSplit(c, t)) return tl
   if (c.type === 'video' && tl.clips.filter((x) => x.type === 'video').length >= MAX_VIDEO_CLIPS) return tl
   const left = round(t - c.startTime)
-  const a: Clip = { ...c, id: uuid(), duration: left }
-  const b: Clip = { ...c, id: uuid(), startTime: round(t), duration: round(c.duration - left), sourceOffset: round(c.sourceOffset + left * speedOf(c)), transitionIn: undefined }
+  // the outer ends keep the fades; the new cut in the middle is a hard edge
+  const a: Clip = { ...c, id: uuid(), duration: left, fadeOut: undefined }
+  const b: Clip = { ...c, id: uuid(), startTime: round(t), duration: round(c.duration - left), sourceOffset: round(c.sourceOffset + left * speedOf(c)), transitionIn: undefined, fadeIn: undefined }
   const clips = tl.clips.flatMap((x) => (x.id === id ? [a, b] : [x.linkedVideoClipId === id ? { ...x, linkedVideoClipId: a.id } : x]))
   return tidy({ ...tl, clips })
 }
@@ -323,7 +336,7 @@ export function setSpeed(tl: Timeline, id: string, speed: number): Timeline {
   const c = tl.clips.find((x) => x.id === id)
   if (!c) return tl
   const span = c.duration * speedOf(c)
-  const s = Math.max(0.0625, Math.min(span / MIN_CLIP, speed))
+  const s = Math.max(0.0625, Math.min(Math.max(1, span / MIN_CLIP), speed))
   const duration = round(span / s)
   const delta = duration - c.duration
   const clips = tl.clips.map((x) => {

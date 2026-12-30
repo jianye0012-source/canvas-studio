@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 
 import { t } from '../platform/i18n'
-import { nodeById } from '../canvas/store'
+import { nodeById, useReel } from '../canvas/store'
 import { IconSoundOff, IconTransition } from '../ui/icons'
 import { useEdit } from './editStore'
 import {
-  audioTrackCount, audioTrackOf, clock, dbToGain, endOf, mainClips, mainTrack, moveClip, patchClip, round, setTransition, speedOf, trimEdge,
+  audioTrackCount, audioTrackOf, clock, dbToGain, endOf, fadesOf, heardUntil, mainClips, mainTrack, moveClip, patchClip, round, setTransition, speedOf, trimEdge,
   type Clip, type TextItem, type Timeline,
 } from './model'
 import { filmstrip, sourceUrl, waveform } from './sources'
@@ -43,10 +43,11 @@ function rowsOf(tl: Timeline): Row[] {
 
 function VideoStrip({ clip, width, height }: { clip: Clip; width: number; height: number }) {
   const [strip, setStrip] = useState<{ step: number; frames: string[] } | null>(null)
+  // a regenerated node keeps its id but changes file: the strip has to follow the new one
+  const url = useReel(() => sourceUrl(clip.sourceNodeId))
   useEffect(() => {
-    const url = sourceUrl(clip.sourceNodeId)
     if (url) void filmstrip(url).then(setStrip)
-  }, [clip.sourceNodeId])
+  }, [url])
   if (!strip?.frames.length) return <div className="cr-tl-thumbs" />
   const tile = Math.max(1, (height * clip.width) / Math.max(1, clip.height))
   const span = clip.duration * speedOf(clip)
@@ -325,6 +326,9 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
       >
         {c.type === 'video' ? <VideoStrip clip={c} width={w} height={(c.zIndex === main ? ROW.main : ROW.video) - 4 - (c.embedAudioMuted ? 0 : 14)} /> : <Wave clip={c} width={w} />}
         {c.type === 'video' && !c.embedAudioMuted && <Wave clip={c} width={w} strip />}
+        {c.type === 'audio' && fadesOf(tl, c).map((s, i) => s > 0 && (
+          <span key={i} className={`cr-tl-fade is-${i ? 'out' : 'in'}`} style={{ width: s * scale, ...(i ? { right: (endOf(c) - heardUntil(tl, c)) * scale } : {}) }} />
+        ))}
         {(c.type === 'audio' || !c.embedAudioMuted) && (
           <span className={`cr-tl-volband${c.type === 'video' ? ' is-strip' : ''}`} onPointerDown={(e) => { if ((e.target as HTMLElement).tagName === 'I') begin(e, 'volume', c.id) }}>
             <i style={{ bottom: `${Math.min(1, dbToGain(c.decibel)) * 100}%` }} title={`${c.decibel ?? 0} dB`} />
