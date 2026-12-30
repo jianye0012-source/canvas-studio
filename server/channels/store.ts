@@ -12,13 +12,14 @@ import { minimax } from './protocols/minimax'
 import { fal } from './protocols/fal'
 import { openai } from './protocols/openai'
 import { runninghub } from './protocols/runninghub'
+import { toumingren } from './protocols/toumingren'
 import type { Conn, Protocol } from './protocol'
 import {
   MODEL_KINDS, REF_SEP, SLOT_KINDS, refOf, splitRef,
   type Channel, type ChannelModel, type ChannelSecret, type ChannelView, type DefaultSlot, type FetchedModel, type ModelKind, type ModelRef, type ProtocolId,
 } from './types'
 
-export const PROTOCOLS: Record<ProtocolId, Protocol> = { openai, anthropic, gemini, ark, dashscope, kling, minimax, fal, runninghub }
+export const PROTOCOLS: Record<ProtocolId, Protocol> = { openai, anthropic, gemini, ark, dashscope, kling, minimax, fal, runninghub, toumingren }
 
 export const protocolOf = (id: string): Protocol => {
   const p = PROTOCOLS[id as ProtocolId]

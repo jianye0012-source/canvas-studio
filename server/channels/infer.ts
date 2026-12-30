@@ -3,7 +3,7 @@ import type { ModelKind, ProtocolId } from './types'
 
 const IMAGE = /(gpt-image|dall-?e|imagen|seedream|seededit|flux|sdxl|stable-?diffusion|\bsd3|kolors|qwen-image|wanx|wan[\d.]*-t2i|t2i|text2image|jimeng|midjourney|\bmj[-_]|ideogram|recraft|hidream|cogview|kling-image|kolors|image-preview|-image\b|image-\d|nano-?banana|hunyuan-image|z-image|janus)/i
 const IMAGE_EDIT = /(edit|seededit|gpt-image|flux-kontext|kontext|qwen-image-edit|image-preview|nano-?banana|gemini.*image|seedream-?[45]|i2i|omni-image|wan[\d.]*-i2i|instruct-pix)/i
-const VIDEO = /(video|sora|veo|kling-v|kling[\d.-]*(master|pro|std|turbo)|seedance|hailuo|t2v|i2v|wan[\d.]*-(t2v|i2v|r2v|flf|kf2v|vace)|vidu|runway|\bgen-?[34]|luma|\bray-|pika|cogvideo|hunyuan-video|pixverse|s2v|minimax-h|happyhorse|director)/i
+const VIDEO = /(video|sora|veo|kling-v|kling-?\d|kling[\d.-]*(master|pro|std|turbo)|seedance|hailuo|t2v|i2v|wan[\d.]*-(t2v|i2v|r2v|flf|kf2v|vace)|vidu|runway|\bgen-?[34]|luma|\bray-|pika|cogvideo|hunyuan-video|pixverse|s2v|minimax-h|happyhorse|happywan|director)/i
 const SPEECH = /(tts|text-to-speech|speech-[\d.]+|\bt2a|cosyvoice|sambert|speech-0|speech-2|qwen-tts|voice-|cloning|elevenlabs|fish-?audio)/i
 const TRANSCRIBE = /(whisper|transcri|\basr\b|paraformer|sensevoice|fun-asr|qwen-audio-asr|speech-to-text|stt)/i
 const MUSIC = /(music|suno|udio|lyria|song)/i
