@@ -1,0 +1,6 @@
+# Noodle reads this file for its loop. This project only installed the noodle skill:
+# skills are written here and invoked directly, no backlog adapters or scheduler run yet.
+mode = "manual"
+
+[skills]
+paths = [".agents/skills"]

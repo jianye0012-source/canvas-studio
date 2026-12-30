@@ -22,3 +22,6 @@ kuanyan/款研.html
 kuanyan/启动HTML版.cmd
 kuanyan/浏览器助手/
 kuanyan/test-artifacts/
+
+# Noodle runtime state
+.noodle/
