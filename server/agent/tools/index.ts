@@ -3,7 +3,7 @@ import { dirname, join, relative, sep } from 'node:path'
 
 import type { Ctx } from '../../context'
 import { newId, nowMs } from '../../db'
-import { inside } from '../../files'
+import { inside, workspacePath } from '../../files'
 import { parseJson } from '../../http'
 import { askSpec, RUN_APPROVAL_KIND } from '../asks'
 import type { CommandRelay } from '../relay'
@@ -18,7 +18,8 @@ const STEP = schema({ title: { type: 'string' }, detail: { type: 'string' }, sta
 /** Every tool of the canvas MCP server and the built-in agent. */
 export function buildTools(ctx: Ctx, relay: CommandRelay, info: () => Record<string, unknown>): Record<string, ToolDef> {
   const workspace = (project: string) => {
-    const dir = join(ctx.paths.data, 'workspace', project || 'default')
+    const dir = workspacePath(ctx, project)
+    if (!dir) throw new Error(`unknown project ${JSON.stringify(project)}`)
     mkdirSync(dir, { recursive: true })
     return dir
   }

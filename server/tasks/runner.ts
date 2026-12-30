@@ -51,6 +51,7 @@ export class TaskRunner {
   private live = new Map<string, Live>()
   private queue: string[] = []
   private running = new Map<string, number>()
+  private stopping = false
 
   constructor(private ctx: Ctx, private channels: ChannelStore) {
     // tasks that were running when the app closed cannot be picked up again
@@ -58,6 +59,7 @@ export class TaskRunner {
   }
 
   submit(input: TaskInput): TaskState {
+    if (this.stopping) throw new HttpError(503, '服务正在关闭')
     if (!input || typeof input !== 'object' || !input.kind) throw badRequest('task needs a kind')
     if (!['image', 'video', 'speech', 'music', 'sfx', 'transcribe', 'depth', 'media'].includes(input.kind)) throw badRequest(`unknown task kind ${input.kind}`)
     const params = input.params ?? {}
@@ -104,6 +106,30 @@ export class TaskRunner {
     return [...this.live.values()].filter((l) => l.state.status === 'queued' || l.state.status === 'running').length
   }
 
+  /** Stops the queue and every running task, recording the state before the database closes. */
+  stop() {
+    this.stopping = true
+    this.queue = []
+    for (const live of this.live.values()) {
+      if (live.state.status === 'queued') {
+        live.state.status = 'cancelled'
+        this.record(live, 'cancelled', '应用关闭')
+        continue
+      }
+      if (live.state.status === 'running') live.ctl.abort(new Error('应用关闭'))
+    }
+  }
+
+  /** Writes the final row; during shutdown the database may already be closed, which must not crash the process. */
+  private record(live: Live, status: TaskStatus, error?: string) {
+    try {
+      this.ctx.db.prepare('UPDATE tasks SET status = ?, result = ?, error = ?, updated = ? WHERE id = ?')
+        .run(status, JSON.stringify({ outputs: live.state.outputs, text: live.state.text, meta: live.state.meta }), error ?? live.state.error ?? null, nowMs(), live.state.id)
+    } catch (e) {
+      console.error('[tasks] could not record', live.state.id, errorText(e))
+    }
+  }
+
   private limit(lane: string) {
     return lane === 'media' ? MEDIA_LIMIT : LANE_LIMIT
   }
@@ -129,9 +155,10 @@ export class TaskRunner {
   }
 
   private finish(live: Live, status: TaskStatus, extra: Partial<TaskState> = {}) {
+    // an abort that landed while the last file was written still wins: a cancelled task must not report done
+    if (status === 'done' && live.ctl.signal.aborted) status = 'cancelled'
     Object.assign(live.state, extra, { status, progress: status === 'done' ? 1 : live.state.progress })
-    this.ctx.db.prepare('UPDATE tasks SET status = ?, result = ?, error = ?, updated = ? WHERE id = ?')
-      .run(status, JSON.stringify({ outputs: live.state.outputs, text: live.state.text, meta: live.state.meta }), live.state.error ?? null, nowMs(), live.state.id)
+    this.record(live, status)
     this.emit(live)
     // finished tasks stay readable from the database; keep the live entry a little for late polls
     setTimeout(() => this.live.delete(live.state.id), 10 * 60_000).unref?.()
@@ -151,6 +178,7 @@ export class TaskRunner {
     }
     try {
       const out = live.input.kind === 'media' ? await runMediaOp(this.ctx, live.input.params, run) : await this.generate(live.input, run)
+      if (run.signal.aborted) throw new Error('已取消')
       const outputs: string[] = []
       for (const [i, f] of out.files.entries()) {
         if (run.signal.aborted) throw new Error('已取消')

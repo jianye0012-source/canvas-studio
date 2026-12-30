@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { join } from 'node:path'
 
 import { startServer, type RunningServer } from '../server/index'
+import { sameOrigin } from '../src/platform/url'
 import { fileSecretBox, keychainSecretBox } from '../server/secrets'
 
 /**
@@ -124,11 +125,11 @@ function openKuanyanWindow(url: string) {
   })
   const kuanyanOrigin = `http://127.0.0.1:${KUANYAN_PORT}`
   win.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (/^https?:/.test(target) && !target.startsWith(kuanyanOrigin)) void shell.openExternal(target)
+    if (/^https?:/.test(target) && !sameOrigin(target, kuanyanOrigin)) void shell.openExternal(target)
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (e, target) => {
-    if (!target.startsWith(kuanyanOrigin)) {
+    if (!sameOrigin(target, kuanyanOrigin)) {
       e.preventDefault()
       if (/^https?:/.test(target)) void shell.openExternal(target)
     }
@@ -155,7 +156,8 @@ function openWindow(url: string, main = false): BrowserWindow {
   if (main && saved.maximized) win.maximize()
   const origin = new URL(server!.origin).origin
   win.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (target.startsWith(origin)) {
+    // a prefix test would accept http://this-host@evil.example: compare the parsed origins instead
+    if (sameOrigin(target, origin)) {
       openWindow(target)
       return { action: 'deny' }
     }
@@ -167,7 +169,7 @@ function openWindow(url: string, main = false): BrowserWindow {
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (e, target) => {
-    if (!target.startsWith(origin)) {
+    if (!sameOrigin(target, origin)) {
       e.preventDefault()
       if (/^https?:/.test(target)) void shell.openExternal(target)
     }
@@ -239,5 +241,14 @@ else {
     })
   })
   app.on('window-all-closed', () => app.quit())
-  app.on('before-quit', () => { void server?.close(); kuanyanProcess?.kill() })
+  let stopping = false
+  // wait for the server to stop its tasks and close the database before quitting: otherwise a finishing task writes to a closed db
+  app.on('before-quit', (e) => {
+    if (stopping) return
+    stopping = true
+    e.preventDefault()
+    const done = () => { kuanyanProcess?.kill(); app.quit() }
+    const closing = server?.close() ?? Promise.resolve()
+    void Promise.race([closing, new Promise((r) => setTimeout(r, 4000))]).finally(done)
+  })
 }

@@ -15,6 +15,8 @@ export const MODULES: ServiceModule[] = [
     const tasks = new TaskRunner(ctx, s.channels)
     s.tasks = tasks
     s.routes.push((app) => taskRoutes(app, tasks))
+    // before the database closes: a task that writes its last row afterwards would crash the process
+    s.stop.push(() => tasks.stop())
   },
   (ctx, s) => {
     const tasks = s.tasks as TaskRunner
@@ -33,6 +35,7 @@ export const MODULES: ServiceModule[] = [
       projectOf: (c) => c.req.query('project') ?? relay.ownerProject(),
       version: ctx.cfg.version,
     }))
+    s.stop.push(() => runner.stopAll())
     s.stop.push(() => external.closeAll())
   },
 ]

@@ -1,10 +1,11 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Hono } from 'hono'
 
 import type { Ctx } from '../context'
 import { kvGet, kvSet, nowMs } from '../db'
 import { HttpError, badRequest, errorText, jsonBody, notFound, parseJson } from '../http'
+import { workspacePath } from '../files'
 import type { ChannelStore } from '../channels/store'
 import { PROTOCOLS } from '../channels/store'
 import type { ContentPart } from '../channels/protocol'
@@ -310,7 +311,8 @@ export function agentRoutes(app: Hono, ctx: Ctx, deps: { chats: ChatStore; runne
   app.get('/comfyreel/bot/workspace', (c) => {
     const project = c.req.query('project') ?? ''
     const path = c.req.query('path') ?? ''
-    const root = join(ctx.paths.data, 'workspace', project || 'default')
+    const root = workspacePath(ctx, project)
+    if (!root) throw notFound('unknown project')
     if (!path) {
       if (!existsSync(root)) return c.json({ files: [] })
       const files: { path: string; size: number }[] = []
@@ -323,8 +325,8 @@ export function agentRoutes(app: Hono, ctx: Ctx, deps: { chats: ChatStore; runne
       walk(root, '')
       return c.json({ files })
     }
-    const file = join(root, path)
-    if (!file.startsWith(root) || !existsSync(file)) throw notFound('no such file')
+    const file = workspacePath(ctx, project, path)
+    if (!file || !existsSync(file) || !statSync(file).isFile()) throw notFound('no such file')
     return c.json({ path, text: readFileSync(file, 'utf8') })
   })
 

@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import type { Ctx } from './context'
 import { HttpError, errorText } from './http'
 import { fileRoutes, inside, serveFile } from './files'
+import { localGuard } from './guard'
 import { libraryRoutes } from './routes/library'
 import { assetRoutes } from './routes/assets'
 import { channelRoutes } from './routes/channels'
@@ -16,6 +17,9 @@ import type { Services } from './services'
 /** Builds the HTTP app: API routes, then the built front ends with an SPA fallback. */
 export function createApp(ctx: Ctx, services: Services) {
   const app = new Hono()
+
+  // before every route: only this app's own pages, only sane project names, only JSON or multipart bodies
+  app.use('*', localGuard())
 
   app.onError((err, c) => {
     if (err instanceof HttpError) return c.json({ error: err.message, ...err.extra }, err.status as 400)

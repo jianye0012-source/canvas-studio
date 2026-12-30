@@ -49,9 +49,16 @@ export async function startServer(cfg: ServerConfig, secrets?: SecretBox): Promi
     origin,
     ctx,
     async close() {
+      // stop the work first, so nothing writes to the database or the socket after they are gone
       for (const stop of services.stop) await stop()
       hub.close()
-      await new Promise<void>((r) => server.close(() => r()))
+      const closed = new Promise<void>((r) => server.close(() => r()))
+      server.closeIdleConnections()
+      // a page that holds its socket open must not keep the process alive on quit
+      const force = setTimeout(() => server.closeAllConnections(), 2000)
+      force.unref?.()
+      await closed
+      clearTimeout(force)
       db.close()
     },
   }

@@ -8,6 +8,7 @@ import type { Ctx } from './context'
 import { badRequest, notFound } from './http'
 import { newId } from './db'
 import { galleryFile, galleryLocal, galleryRel } from './galleryFiles'
+import { safeProject } from './guard'
 
 export interface FileRef { filename: string; subfolder: string; type: string }
 
@@ -50,6 +51,18 @@ export function refPath(ctx: Ctx, ref: FileRef): string | null {
 
 export const viewUrl = (ref: FileRef) => `/api/view?${new URLSearchParams({ filename: ref.filename, subfolder: ref.subfolder, type: ref.type })}`
 
+/**
+ * A project's workspace folder, or a file inside it. The project name is checked and the result must
+ * stay under the workspace root, so `?project=..` cannot reach the rest of the disk.
+ */
+export function workspacePath(ctx: Ctx, project: string, ...rest: string[]): string | null {
+  const name = safeProject(project)
+  if (!name) return null
+  const root = inside(ctx.paths.data, 'workspace', name)
+  if (!root) return null
+  return rest.length ? inside(root, ...rest) : root
+}
+
 /** The local file behind a /api/view URL (absolute or relative); throws when it is not one or is missing. */
 export function viewPath(ctx: Ctx, url: string): string {
   let q: URLSearchParams
@@ -59,8 +72,33 @@ export function viewPath(ctx: Ctx, url: string): string {
   return path
 }
 
-/** Reads what a media reference points to: a /api/view URL, a data: URL, an http(s) URL, a builtin asset or 参考图库 path. */
-export async function readMedia(ctx: Ctx, src: string): Promise<{ data: Buffer; mime: string; name: string }> {
+/** How long a remote media file may take, and how large it may be before it is refused. */
+export const MEDIA_TIMEOUT_MS = 120_000
+export const MEDIA_MAX_BYTES = 512 * 1024 * 1024
+
+async function bodyOf(res: Response, maxBytes: number): Promise<Buffer> {
+  const reader = res.body?.getReader()
+  if (!reader) return Buffer.from(await res.arrayBuffer())
+  const chunks: Buffer[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > maxBytes) {
+      await reader.cancel().catch(() => {})
+      throw new Error(`the file is larger than ${Math.round(maxBytes / 1048576)} MB`)
+    }
+    chunks.push(Buffer.from(value))
+  }
+  return Buffer.concat(chunks)
+}
+
+/**
+ * Reads what a media reference points to: a /api/view URL, a data: URL, an http(s) URL, a builtin asset or 参考图库 path.
+ * Remote files get a deadline and a size cap: without them an unresponsive host blocks a task (and its lane) for good.
+ */
+export async function readMedia(ctx: Ctx, src: string, opts: { signal?: AbortSignal; timeoutMs?: number; maxBytes?: number } = {}): Promise<{ data: Buffer; mime: string; name: string }> {
   if (src.startsWith('data:')) {
     const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(src)
     if (!m) throw new Error('bad data URL')
@@ -68,9 +106,18 @@ export async function readMedia(ctx: Ctx, src: string): Promise<{ data: Buffer; 
     return { data, mime: m[1] || 'application/octet-stream', name: 'inline' }
   }
   if (/^https?:\/\//.test(src) && !isLocalUrl(ctx, src)) {
-    const res = await fetch(src)
+    const timeout = AbortSignal.timeout(opts.timeoutMs ?? MEDIA_TIMEOUT_MS)
+    const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout
+    const res = await fetch(src, { signal }).catch((e) => {
+      if (opts.signal?.aborted) throw new Error('已取消')
+      throw new Error(`download failed: ${src} (${e instanceof Error ? e.message : String(e)})`)
+    })
     if (!res.ok) throw new Error(`download failed ${res.status}: ${src}`)
-    return { data: Buffer.from(await res.arrayBuffer()), mime: res.headers.get('content-type') || 'application/octet-stream', name: basename(new URL(src).pathname) }
+    const data = await bodyOf(res, opts.maxBytes ?? MEDIA_MAX_BYTES).catch((e) => {
+      if (opts.signal?.aborted) throw new Error('已取消')
+      throw e
+    })
+    return { data, mime: res.headers.get('content-type') || 'application/octet-stream', name: basename(new URL(src).pathname) }
   }
   const rel = galleryRel(src)
   const path = rel ? await galleryFile(ctx, rel) : localPathOf(ctx, src)

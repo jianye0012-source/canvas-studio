@@ -71,6 +71,12 @@ export class TurnRunner {
     this.active.get(chatId)?.ctl.abort()
   }
 
+  /** Aborts every running turn; called before the database and the socket hub close. */
+  stopAll() {
+    for (const state of this.active.values()) state.ctl.abort()
+    this.queued.clear()
+  }
+
   dropQueued(chatId: string, ids: string[]) {
     const list = (this.queued.get(chatId) ?? []).filter((q) => !ids.includes(q.userMsg.id))
     this.queued.set(chatId, list)

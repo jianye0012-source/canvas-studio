@@ -13,6 +13,8 @@ export interface RunResult { code: number; stderr: string; stdout: Buffer }
 /** Runs ffmpeg; rejects with the tail of its log when it fails. */
 export function ffmpeg(args: string[], opts: { signal?: AbortSignal; allowFail?: boolean; input?: Buffer } = {}): Promise<RunResult> {
   return new Promise((resolve, reject) => {
+    // a cancelled task must not start one more encoder: the abort may have come before this call
+    if (opts.signal?.aborted) { reject(new Error('已取消')); return }
     const proc = spawn(FFMPEG, ['-hide_banner', '-nostdin', ...args], { stdio: [opts.input ? 'pipe' : 'ignore', 'pipe', 'pipe'], windowsHide: true })
     const out: Buffer[] = []
     let err = ''
@@ -21,7 +23,10 @@ export function ffmpeg(args: string[], opts: { signal?: AbortSignal; allowFail?:
     if (opts.input) proc.stdin!.end(opts.input)
     const abort = () => proc.kill('SIGKILL')
     opts.signal?.addEventListener('abort', abort)
-    proc.on('error', (e) => reject(e))
+    proc.on('error', (e) => {
+      opts.signal?.removeEventListener('abort', abort)
+      reject(e)
+    })
     proc.on('close', (code) => {
       opts.signal?.removeEventListener('abort', abort)
       const result = { code: code ?? -1, stderr: err, stdout: Buffer.concat(out) }
