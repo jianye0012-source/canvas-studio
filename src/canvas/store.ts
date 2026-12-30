@@ -215,9 +215,21 @@ export const useReel = create<State>((set, get) => ({
   setGraph: (nodes, edges) => set({ nodes, edges, picked: nodes.flatMap((n) => (n.selected ? [n.id] : [])) }),
 }))
 
+/** The save-time shape of a node, cached per node object: an unchanged node stays the same object between saves. */
+const saved = new WeakMap<object, unknown>()
+function plain<T extends { selected?: boolean; dragging?: boolean }>(item: T): T {
+  let out = saved.get(item)
+  if (!out) {
+    const { selected: _selected, dragging: _dragging, ...rest } = item
+    out = rest
+    saved.set(item, out)
+  }
+  return out as T
+}
+
 export function persisted(): Project {
   const { name, nodes, edges, viewport } = useReel.getState()
-  return { name, nodes: nodes.map(({ selected: _, dragging: __, ...n }) => n), edges: edges.map(({ selected: _, ...e }) => e), viewport }
+  return { name, nodes: nodes.map(plain) as ReelNode[], edges: edges.map(plain) as Edge[], viewport }
 }
 
 export const nodeById = (id: string) => useReel.getState().nodes.find((n) => n.id === id)

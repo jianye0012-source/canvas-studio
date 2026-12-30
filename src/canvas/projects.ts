@@ -32,6 +32,26 @@ const edit = (id: string, fields: { name?: string; cover?: string | null; trashe
 
 export const setCover = (id: string, cover: string | null) => edit(id, { cover })
 
+/** What one save changed, sent instead of the whole canvas. Mirrors the server's ProjectChanges. */
+export interface ProjectChanges {
+  base: number
+  name?: string
+  viewport?: Project['viewport']
+  nodes?: Project['nodes']
+  removed?: string[]
+  order?: string[]
+  edges?: Project['edges']
+  edgesRemoved?: string[]
+  edgeOrder?: string[]
+}
+
+export async function saveChanges(id: string, changes: ProjectChanges): Promise<number> {
+  const res = await api(url(id, '/changes'), { ...send('POST', changes), signal: AbortSignal.timeout(REQUEST_MS) })
+  if (res.status === 409) throw new SaveConflict(`project ${id} was changed elsewhere`)
+  if (!res.ok) throw new Error(`save ${id} failed: ${res.status}`)
+  return ((await res.json()) as ProjectEntry).rev
+}
+
 export async function saveProject(id: string, project: Project, base: number): Promise<number> {
   const res = await api(url(id), { ...send('PUT', { project, base }), signal: AbortSignal.timeout(REQUEST_MS) })
   if (res.status === 409) throw new SaveConflict(`project ${id} was changed elsewhere`)

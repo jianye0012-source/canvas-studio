@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { announce, leaveProject, loadProject, projectChannel, SaveConflict, saveProject } from './projects'
+import { announce, leaveProject, loadProject, projectChannel, SaveConflict, saveChanges, saveProject, type ProjectChanges } from './projects'
 import { persisted, useReel, type Project } from './store'
 
 const SAVE_MS = 600
@@ -20,6 +20,10 @@ let view = ''
 let failing = false
 let retry = 0
 let report: (saved: boolean) => void = () => {}
+/** A canvas that was never saved has to go out whole the first time; after that a save sends only the changes. */
+let fresh = true
+/** Set by the unload save: the server has a revision this tab has not read back yet. */
+let left = false
 /** One save at a time: a second flush queued behind the first sees its result instead of racing it. */
 let writes: Promise<void> = Promise.resolve()
 
@@ -86,24 +90,62 @@ const dirty = (project: Project) => graph(project) !== baseJson || JSON.stringif
 
 export const pull = () => exclusive(refresh)
 
+/** What changed since the last saved project, or null when nothing did. Node objects are immutable, so identity finds the edits. */
+export function changesOf(project: Project, base: Project): ProjectChanges | null {
+  const before = new Map(base.nodes.map((n) => [n.id, n]))
+  const nodes = project.nodes.filter((n) => {
+    const old = before.get(n.id)
+    return !old || (old !== n && !same(old, n))
+  })
+  const live = new Set(project.nodes.map((n) => n.id))
+  const removed = base.nodes.filter((n) => !live.has(n.id)).map((n) => n.id)
+  const sameOrder = project.nodes.length === base.nodes.length && project.nodes.every((n, i) => n.id === base.nodes[i].id)
+
+  const beforeEdges = new Map(base.edges.map((e) => [e.id, e]))
+  const edges = project.edges.filter((e) => {
+    const old = beforeEdges.get(e.id)
+    return !old || (old !== e && !same(old, e))
+  })
+  const liveEdges = new Set(project.edges.map((e) => e.id))
+  const edgesRemoved = base.edges.filter((e) => !liveEdges.has(e.id)).map((e) => e.id)
+  const sameEdgeOrder = project.edges.length === base.edges.length && project.edges.every((e, i) => e.id === base.edges[i].id)
+  const viewport = same(project.viewport, base.viewport) ? undefined : project.viewport
+
+  if (!nodes.length && !removed.length && !edges.length && !edgesRemoved.length && sameOrder && sameEdgeOrder && project.name === base.name && !viewport) return null
+  return {
+    base: 0,
+    ...(nodes.length ? { nodes } : {}),
+    ...(removed.length ? { removed } : {}),
+    ...(sameOrder ? {} : { order: project.nodes.map((n) => n.id) }),
+    ...(edges.length ? { edges } : {}),
+    ...(edgesRemoved.length ? { edgesRemoved } : {}),
+    ...(sameEdgeOrder ? {} : { edgeOrder: project.edges.map((e) => e.id) }),
+    ...(project.name === base.name ? {} : { name: project.name }),
+    ...(viewport ? { viewport } : {}),
+  }
+}
+
 const CONFLICT_TRIES = 3
 
 async function write(tries = 0): Promise<void> {
-  // Read first so another tab's edit is merged before the write: the canvas lock is held either way, and a
-  // conflict retry would serialize both sides a second time.
-  await refresh()
+  // Only an unload save leaves the server ahead of this tab: read that revision back before writing over it.
+  // Otherwise write straight away and merge on a 409, which is the rare case.
+  if (left) { await refresh(); left = false }
   const project = persisted()
   const json = graph(project)
   const viewJson = JSON.stringify(project.viewport)
   if (json === baseJson && viewJson === view) return
+  const changes = fresh ? null : changesOf(project, base)
   try {
-    rev = await saveProject(id, project, rev)
+    rev = changes ? await saveChanges(id, { ...changes, base: rev }) : await saveProject(id, project, rev)
   } catch (e) {
     // another tab wrote while this one was merging: read its revision again, but do not loop for good
     if (!(e instanceof SaveConflict)) throw e
     if (tries >= CONFLICT_TRIES) throw e
+    await refresh()
     return write(tries + 1)
   }
+  fresh = false
   base = { ...project, rev }
   baseJson = json
   view = viewJson
@@ -129,6 +171,8 @@ export async function flush() {
 export function startSync(projectId: string, loaded: Project | null, onSaved: (saved: boolean) => void) {
   id = projectId
   writes = Promise.resolve()
+  fresh = !loaded
+  left = false
   report = onSaved
   base = loaded ?? { ...base, name: '', nodes: [], edges: [] }
   baseJson = graph(base)
@@ -149,7 +193,10 @@ export function startSync(projectId: string, loaded: Project | null, onSaved: (s
   const hidden = () => { if (document.hidden) save() }
   const leave = (e: BeforeUnloadEvent) => {
     const project = persisted()
-    if (dirty(project)) leaveProject(id, project, rev)
+    if (dirty(project)) {
+      left = true
+      leaveProject(id, project, rev)
+    }
     if (failing) e.preventDefault()
   }
   document.addEventListener('visibilitychange', hidden)

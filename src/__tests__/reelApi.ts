@@ -1,5 +1,7 @@
 import { vi } from 'vitest'
 
+import { applyProjectChanges } from '../../server/projectChanges'
+
 type Json = Record<string, any>
 
 export interface ProjectRow { data: Json; rev: number; name: string; cover: string; created: number; updated: number; trashed?: number; customCover?: boolean }
@@ -106,7 +108,7 @@ export function serveReel(seed: Partial<Reel> = {}): Reel {
       if (method === 'DELETE') reel.items[item[1]] = list.filter((x) => x.id !== decodeURIComponent(item[2]))
       return Response.json(method === 'GET' ? { items: list } : { ok: true })
     }
-    const [, kind, raw, sub, rawSub] = /^\/api\/comfyreel\/(projects)(?:\/([^/]+))?(?:\/(versions|duplicate))?(?:\/([^/]+))?$/.exec(url.pathname) ?? []
+    const [, kind, raw, sub, rawSub] = /^\/api\/comfyreel\/(projects)(?:\/([^/]+))?(?:\/(versions|duplicate|changes))?(?:\/([^/]+))?$/.exec(url.pathname) ?? []
     const id = raw && decodeURIComponent(raw)
     const vid = rawSub && decodeURIComponent(rawSub)
     const missing = () => Response.json({ error: 'not found' }, { status: 404 })
@@ -127,6 +129,14 @@ export function serveReel(seed: Partial<Reel> = {}): Reel {
         const found = list.find((v) => v.id === vid)
         if (vid && method === 'GET') return found ? Response.json(found.data) : missing()
         return Response.json({ versions: list.map(({ data: _, ...v }) => v) })
+      }
+      if (sub === 'changes') {
+        if (!row) return missing()
+        if (row.rev !== body!.base) return Response.json({ error: 'conflict', rev: row.rev }, { status: 409 })
+        const rev = row.rev + 1
+        const data = applyProjectChanges(row.data, body as never)
+        reel.projects[id] = { ...row, rev, data: { ...data, rev }, name: String(data.name ?? row.name), updated: 2 }
+        return Response.json({ rev })
       }
       if (sub === 'duplicate') {
         if (!row) return missing()

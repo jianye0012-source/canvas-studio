@@ -2,6 +2,7 @@ import type { Context, Hono } from 'hono'
 
 import type { Ctx } from '../context'
 import { newId, nowMs, tx } from '../db'
+import { applyProjectChanges } from '../projectChanges'
 import { HttpError, badRequest, isInt, isStr, jsonBody, notFound, parseJson } from '../http'
 import {
   UPLOAD_KINDS, addFolder, addUploads, importSubjects, isFolderScope, listFolders, listUploads, migrateLegacyFolders, migrateLegacyTags,
@@ -127,6 +128,26 @@ export function libraryRoutes(app: Hono, ctx: Ctx) {
       }
       row = getRow(id)!
       return entry(row)
+    })
+    return c.json(out)
+  })
+
+  // an incremental save: the page sends only what it changed, so a large canvas does not travel whole on every edit
+  app.post('/comfyreel/projects/:pid/changes', async (c) => {
+    const id = c.req.param('pid')
+    const body = await jsonBody(c)
+    if (!isInt(body.base)) throw badRequest('base must be the revision the save starts from')
+    const out = tx(db, () => {
+      const row = getRow(id)
+      if (!row) throw notFound('project not found')
+      if (row.rev !== body.base) throw new HttpError(409, `project changed elsewhere (revision ${row.rev})`, { rev: row.rev })
+      const rev = row.rev + 1
+      const project = applyProjectChanges(parseJson<Record<string, any>>(row.data, {}), body as never)
+      const data = JSON.stringify({ ...project, rev })
+      const name = String(project.name ?? '')
+      db.prepare('UPDATE projects SET name = ?, data = ?, rev = ?, updated = ?, cover = ? WHERE id = ?')
+        .run(name, data, rev, nowMs(), row.cover || autoCover(project), id)
+      return { rev }
     })
     return c.json(out)
   })
