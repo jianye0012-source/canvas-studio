@@ -43,22 +43,60 @@ export interface TaskState {
   model?: string
 }
 
+const TERMINAL: ReadonlySet<TaskStatus> = new Set(['done', 'failed', 'cancelled'])
+
+export const TERMINAL_KEEP = 200
+
+/** Finished tasks are only a log: keep the newest few so a long session does not grow one state object per task. */
+export function pruneTasks(ended: string[], keep = TERMINAL_KEEP): string[] {
+  const over = ended.length - keep
+  return over > 0 ? ended.slice(0, over) : []
+}
+
+/** Whether two reports say the same thing; the socket repeats a task on every progress tick and completion. */
+export function sameTask(a: TaskState | undefined, b: TaskState): boolean {
+  if (!a) return false
+  return a.status === b.status && a.progress === b.progress && a.note === b.note && a.text === b.text
+    && a.error === b.error && a.model === b.model && a.outputs.length === b.outputs.length
+}
+
 /** Live task states by id, fed by the socket and by polls. */
 export const useTasks = create<Record<string, TaskState>>(() => ({}))
+
+/** Ids of finished tasks, in the order they finished. */
+const ended: string[] = []
+
+/** Records one report: running tasks always update, finished ones are kept to a bounded history. */
+export function learnTask(state: TaskState) {
+  if (sameTask(useTasks.getState()[state.id], state)) {
+    if (TERMINAL.has(state.status)) remember(state.id)
+    return
+  }
+  useTasks.setState({ [state.id]: state })
+  if (TERMINAL.has(state.status)) remember(state.id)
+}
+
+function remember(id: string) {
+  if (!ended.includes(id)) ended.push(id)
+  for (const gone of pruneTasks(ended)) {
+    ended.splice(0, ended.length - TERMINAL_KEEP)
+    useTasks.setState(({ [gone]: _, ...rest }) => rest, true)
+  }
+}
 
 let listening = false
 function listen() {
   if (listening) return
   listening = true
   onComfyEvent('cs-task', (data: TaskState) => {
-    if (data?.id) useTasks.setState({ [data.id]: data })
+    if (data?.id) learnTask(data)
   })
 }
 
 export async function submitTask(task: TaskSpec, client?: string): Promise<TaskState> {
   listen()
   const state = await must<TaskState>('/api/tasks', send('POST', { ...task, client }))
-  useTasks.setState({ [state.id]: state })
+  learnTask(state)
   return state
 }
 
@@ -68,7 +106,7 @@ export async function taskState(id: string): Promise<TaskState | null> {
   const res = await fetch(`/api/tasks/${encodeURIComponent(id)}`, { cache: 'no-store' }).catch(() => null)
   if (!res?.ok) return null
   const state = (await res.json()) as TaskState
-  useTasks.setState({ [id]: state })
+  learnTask(state)
   return state
 }
 

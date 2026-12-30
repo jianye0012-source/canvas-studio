@@ -78,7 +78,19 @@ const setLoading = (promptId: string, on: boolean) => {
   if (!!useLoadingModels.getState()[promptId] !== on) useLoadingModels.setState(({ [promptId]: _, ...rest }) => (on ? { ...rest, [promptId]: true } : rest), true)
 }
 
+const QUEUED_KEEP = 512
+
+/** Prompt ids this tab queued, for the "queued here or elsewhere" label; bounded so a long session cannot grow it forever. */
 const queuedHere = new Set<string>()
+
+function keepQueued(id: string) {
+  queuedHere.add(id)
+  if (queuedHere.size <= QUEUED_KEEP) return
+  for (const old of queuedHere) {
+    if (queuedHere.size <= QUEUED_KEEP) break
+    queuedHere.delete(old)
+  }
+}
 
 const followed = new Set<string>()
 
@@ -114,6 +126,7 @@ function track(nodeId: string, promptId: string, queue: QueueState): boolean {
 
 function forget(promptId: string) {
   unfollow(promptId)
+  queuedHere.delete(promptId)
   setProgress(promptId, null)
   setSteps(promptId, null)
   usePhase.setState(({ [promptId]: _, ...rest }) => rest, true)
@@ -191,7 +204,12 @@ async function tend(id: string, fn: () => Promise<void>) {
 /** How long a job waits for the newest copy of the project before it is followed on the copy at hand. */
 const PULL_WAIT_MS = 4000
 
-const within = (work: Promise<unknown>, ms: number) => Promise.race([work.catch(() => {}), new Promise((resolve) => setTimeout(resolve, ms))])
+const within = (work: Promise<unknown>, ms: number) => new Promise<void>((resolve) => {
+  // one timer, always cleared: a wait that resolved early must not leave a timeout behind on every job
+  const timer = setTimeout(resolve, ms)
+  const done = () => { clearTimeout(timer); resolve() }
+  work.then(done, done)
+})
 
 // following a job must not hang on the project: a request for it that fails or never answers would leave a finished job undelivered
 const follow = (nodeId: string, promptId: string, result: string) => tend(promptId, () => held(promptId, async () => {
@@ -221,7 +239,7 @@ const CHAIN_JOB = 'chain-'
 
 function startChain(nodeId: string, plan: ChainPlan, genKey: string) {
   const id = CHAIN_JOB + shortId()
-  queuedHere.add(id)
+  keepQueued(id)
   useReel.getState().patch(nodeId, { job: { id, started: Date.now(), result: '', chain: { plan, done: [] } }, genKey })
   void tend(id, () => held(id, () => driveChain(nodeId, id)))
 }
@@ -284,6 +302,7 @@ async function driveChain(nodeId: string, jobId: string) {
   } finally {
     mirror()
     if (inner) unfollow(inner)
+    queuedHere.delete(jobId)
     setProgress(jobId, null)
     usePhase.setState(({ [jobId]: _, ...rest }) => rest, true)
     useExecuting.setState(({ [jobId]: _, ...rest }) => rest, true)
@@ -326,7 +345,7 @@ async function enqueue(built: Built, runOn?: string): Promise<string[]> {
   try {
     for (const task of tasksOf(built)) {
       const id = await queuePrompt(task, runOn)
-      queuedHere.add(id)
+      keepQueued(id)
       sizes.set(id, 1)
       const kept = early.get(id)
       early.delete(id)
