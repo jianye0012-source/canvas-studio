@@ -23,11 +23,21 @@ export interface TurnInput { text: string; providerText: string; attachments: { 
 
 interface Active { chatId: string; messageId: string; blocks: Record<string, any>[]; ctl: AbortController; started: number }
 
+/**
+ * Whether the queue starts again after a turn ends. A user stop holds it (the page shows "these wait for you"),
+ * unless the stop was asked for by "send now", which should take one click rather than two.
+ */
+export function resumesQueue(status: 'done' | 'error' | 'stopped', queued: number, forced: boolean): boolean {
+  return status !== 'stopped' || forced || queued === 0
+}
+
 /** Runs agent turns with the chat model of the channels and the canvas tools; pages follow them on the socket. */
 export class TurnRunner {
   active = new Map<string, Active>()
   queued = new Map<string, TurnInput[]>()
   asks = new Asks()
+  /** Chats where "send now" already stopped the turn: its end must start that message, not hold the queue. */
+  private forceDrain = new Set<string>()
 
   constructor(
     private ctx: Ctx,
@@ -75,6 +85,7 @@ export class TurnRunner {
   stopAll() {
     for (const state of this.active.values()) state.ctl.abort()
     this.queued.clear()
+    this.forceDrain.clear()
   }
 
   dropQueued(chatId: string, ids: string[]) {
@@ -89,8 +100,9 @@ export class TurnRunner {
     const item = list.find((q) => q.userMsg.id === id)
     if (!item) return
     this.queued.set(chatId, [item, ...list.filter((q) => q !== item)])
-    if (this.active.has(chatId)) await this.stop(chatId)
-    else this.drain(chatId)
+    if (!this.active.has(chatId)) return this.drain(chatId)
+    this.forceDrain.add(chatId)
+    await this.stop(chatId)
   }
 
   private drain(chatId: string) {
@@ -233,7 +245,8 @@ export class TurnRunner {
         this.chats.update(chat.id, { title })
       }
       this.broadcast('turn_done', { chat_id: chat.id, message_id: state.messageId, status, ...(title ? { title } : {}) })
-      if (status === 'stopped' && (this.queued.get(chat.id)?.length ?? 0) > 0) {
+      const forced = this.forceDrain.delete(chat.id)
+      if (!resumesQueue(status, this.queued.get(chat.id)?.length ?? 0, forced)) {
         this.broadcast('queue_held', { chat_id: chat.id, message_ids: (this.queued.get(chat.id) ?? []).map((q) => q.userMsg.id) })
       } else this.drain(chat.id)
     }
