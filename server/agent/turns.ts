@@ -215,7 +215,7 @@ export class TurnRunner {
           const ext = remote.find((t) => t.qualified === call.name)
           let res
           try {
-            res = ext ? await this.external.call(ext, call.arguments) : await callTool(local, call.name, call.arguments, toolCtx)
+            res = ext ? await this.external.call(ext, call.arguments, state.ctl.signal) : await callTool(local, call.name, call.arguments, toolCtx)
           } catch (e) {
             res = { text: `[error] ${errorText(e)}`, images: [], isError: true }
           }

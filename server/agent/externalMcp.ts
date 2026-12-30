@@ -29,14 +29,27 @@ interface McpSecret { env?: Record<string, string>; headers?: Record<string, str
 
 export interface RemoteTool { server: string; serverName: string; name: string; qualified: string; description: string; inputSchema: Record<string, unknown> }
 
-interface Live { client: Client; tools: RemoteTool[]; error?: string; at: number }
+interface Live { client: Client; tools: RemoteTool[]; at: number; epoch: number }
+
+/** A connection attempt in flight: tracked so disconnect can cancel it and wait for its child process to go away. */
+interface PendingConnect { epoch: number; promise: Promise<Live>; client: Client; abort: AbortController }
+
+interface ConnectError { message: string; at: number }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'mcp'
+const RETRY_AFTER_ERROR_MS = 30_000
 
 /** Connects to the user's MCP servers on demand and keeps them open while the app runs. */
 export class ExternalMcp {
   private live = new Map<string, Live>()
-  private connecting = new Map<string, Promise<Live>>()
+  private connecting = new Map<string, PendingConnect>()
+  private disconnecting = new Map<string, Promise<void>>()
+  /** why the last connection attempt of a server failed; shown in settings and reused as a short backoff */
+  private errors = new Map<string, ConnectError>()
+  /** bumped by every disconnect: a connect that started in an older epoch must not publish its client */
+  private epoch = new Map<string, number>()
+  /** set by closeAll: once shutdown started no new child process may be spawned */
+  private closing = false
 
   constructor(private ctx: Ctx) {}
 
@@ -45,7 +58,8 @@ export class ExternalMcp {
     return rows.map((r) => {
       const cfg = parseJson<McpServerConfig>(r.data, {} as McpServerConfig)
       const live = this.live.get(r.id)
-      return { ...cfg, hasSecret: !!r.secret, status: { connected: !!live && !live.error, tools: live?.tools.length ?? 0, ...(live?.error ? { error: live.error } : {}) } }
+      const error = this.errors.get(r.id)
+      return { ...cfg, hasSecret: !!r.secret, status: { connected: !!live, tools: live?.tools.length ?? 0, ...(error ? { error: error.message } : {}) } }
     })
   }
 
@@ -80,7 +94,7 @@ export class ExternalMcp {
       const pos = ((this.ctx.db.prepare('SELECT MAX(pos) AS m FROM mcp_servers').get() as { m: number | null }).m ?? 0) + 1
       this.ctx.db.prepare('INSERT INTO mcp_servers (id, data, secret, pos, created, updated) VALUES (?, ?, ?, ?, ?, ?)').run(cfg.id, JSON.stringify(cfg), sealed, pos, now, now)
     }
-    void this.disconnect(cfg.id)
+    void this.disconnect(cfg.id).catch(() => {})
     return cfg
   }
 
@@ -89,59 +103,144 @@ export class ExternalMcp {
     this.ctx.db.prepare('DELETE FROM mcp_servers WHERE id = ?').run(id)
   }
 
-  async disconnect(id: string) {
+  /** Close one server. Concurrent calls share one teardown; a connect still in flight is cancelled first. */
+  async disconnect(id: string): Promise<void> {
+    const busy = this.disconnecting.get(id)
+    if (busy) return busy
+    let tracked: Promise<void>
+    tracked = this.doDisconnect(id).finally(() => {
+      if (this.disconnecting.get(id) === tracked) this.disconnecting.delete(id)
+    })
+    this.disconnecting.set(id, tracked)
+    return tracked
+  }
+
+  private async doDisconnect(id: string): Promise<void> {
+    // invalidate every connect that started before this point, then cancel the one in flight (its
+    // initialize request may be waiting for a server that never answers)
+    this.epoch.set(id, this.epochOf(id) + 1)
+    this.errors.delete(id)
+    const pending = this.connecting.get(id)
+    if (pending) {
+      pending.abort.abort()
+      await pending.client.close().catch(() => {})
+      await pending.promise.catch(() => {})
+    }
     const live = this.live.get(id)
-    this.live.delete(id)
-    await live?.client.close().catch(() => {})
+    // a connection that began after this disconnect (epoch === current) is left alone
+    if (live && live.epoch < this.epochOf(id)) {
+      this.live.delete(id)
+      await live.client.close().catch(() => {})
+    }
   }
 
-  async closeAll() {
-    for (const id of [...this.live.keys()]) await this.disconnect(id)
+  /** Stop every server; resolves only after the child processes have exited. */
+  async closeAll(): Promise<void> {
+    this.closing = true
+    // teardown may have been started before shutdown (save/remove): reuse it, then loop again for
+    // anything it left behind, because a connect that began after that disconnect keeps its epoch
+    for (;;) {
+      const ids = new Set([...this.live.keys(), ...this.connecting.keys(), ...this.disconnecting.keys()])
+      if (!ids.size) return
+      await Promise.all([...ids].map((id) => this.disconnect(id)))
+    }
   }
 
-  private async connect(id: string): Promise<Live> {
-    const found = this.get(id)
-    if (!found) throw new Error('MCP 服务不存在')
-    const { cfg, secret } = found
-    const client = new Client({ name: 'canvas-studio', version: this.ctx.cfg.version })
+  private epochOf(id: string): number {
+    return this.epoch.get(id) ?? 0
+  }
+
+  private transportFor(cfg: McpServerConfig, secret: McpSecret) {
+    if (cfg.transport === 'stdio') {
+      return new StdioClientTransport({
+        command: cfg.command!, args: cfg.args ?? [], cwd: cfg.cwd || undefined,
+        env: { ...process.env as Record<string, string>, ...(secret.env ?? {}) }, stderr: 'pipe',
+      })
+    }
+    if (cfg.transport === 'sse') return new SSEClientTransport(new URL(cfg.url!), { requestInit: { headers: secret.headers ?? {} } })
+    return new StreamableHTTPClientTransport(new URL(cfg.url!), { requestInit: { headers: secret.headers ?? {} } })
+  }
+
+  private async connect(id: string, epoch: number, client: Client, signal: AbortSignal): Promise<Live> {
     try {
-      if (cfg.transport === 'stdio') {
-        await client.connect(new StdioClientTransport({
-          command: cfg.command!, args: cfg.args ?? [], cwd: cfg.cwd || undefined,
-          env: { ...process.env as Record<string, string>, ...(secret.env ?? {}) }, stderr: 'pipe',
-        }))
-      } else if (cfg.transport === 'sse') {
-        await client.connect(new SSEClientTransport(new URL(cfg.url!), { requestInit: { headers: secret.headers ?? {} } }))
-      } else {
-        await client.connect(new StreamableHTTPClientTransport(new URL(cfg.url!), { requestInit: { headers: secret.headers ?? {} } }))
-      }
+      const found = this.get(id)
+      if (!found) throw new Error('MCP 服务不存在')
+      // close() may have run before the transport existed: never spawn a process after an abort
+      if (signal.aborted) throw cancelled()
+      await client.connect(this.transportFor(found.cfg, found.secret))
+      if (signal.aborted) throw cancelled()
       const listed = await client.listTools()
-      const prefix = `mcp__${slug(cfg.name)}__`
+      if (signal.aborted || epoch !== this.epochOf(id) || this.closing) throw cancelled()
+      const prefix = `mcp__${slug(found.cfg.name)}__`
       const tools = listed.tools.map((t) => ({
-        server: cfg.id, serverName: cfg.name, name: t.name, qualified: (prefix + t.name).slice(0, 64), description: t.description ?? '',
+        server: found.cfg.id, serverName: found.cfg.name, name: t.name, qualified: (prefix + t.name).slice(0, 64), description: t.description ?? '',
         inputSchema: (t.inputSchema ?? { type: 'object', properties: {} }) as Record<string, unknown>,
       }))
-      const live: Live = { client, tools, at: Date.now() }
+      const live: Live = { client, tools, at: Date.now(), epoch }
       this.live.set(id, live)
+      this.errors.delete(id)
       return live
     } catch (e) {
+      // a half-initialized client owns a transport (and possibly a child process): close both,
+      // and keep the map free of an entry that can never be used
       await client.close().catch(() => {})
-      const live: Live = { client, tools: [], error: errorText(e), at: Date.now() }
-      this.live.set(id, live)
+      if (epoch === this.epochOf(id) && !signal.aborted && !this.closing) {
+        this.errors.set(id, { message: errorText(e), at: Date.now() })
+      }
       throw e
     }
   }
 
-  private ensure(id: string): Promise<Live> {
-    const live = this.live.get(id)
-    if (live && !live.error) return Promise.resolve(live)
-    if (live?.error && Date.now() - live.at < 30_000) return Promise.reject(new Error(live.error))
-    let p = this.connecting.get(id)
-    if (!p) {
-      p = this.connect(id).finally(() => this.connecting.delete(id))
-      this.connecting.set(id, p)
+  private async ensure(id: string): Promise<Live> {
+    for (;;) {
+      const live = this.live.get(id)
+      if (live) return live
+      const error = this.errors.get(id)
+      if (error && Date.now() - error.at < RETRY_AFTER_ERROR_MS) throw new Error(error.message)
+      if (this.closing) throw new Error('MCP 服务正在关闭')
+      const epoch = this.epochOf(id)
+      const pending = this.connecting.get(id)
+      if (pending) {
+        if (pending.epoch === epoch) return pending.promise
+        // a disconnect is cancelling this attempt: wait for its child to go, then connect afresh
+        await pending.promise.catch(() => {})
+        continue
+      }
+      const client = new Client({ name: 'canvas-studio', version: this.ctx.cfg.version })
+      const abort = new AbortController()
+      let tracked: Promise<Live>
+      tracked = this.connect(id, epoch, client, abort.signal).finally(() => {
+        if (this.connecting.get(id)?.promise === tracked) this.connecting.delete(id)
+      })
+      this.connecting.set(id, { epoch, promise: tracked, client, abort })
+      return tracked
     }
-    return p
+  }
+
+  /** ensure() that a stopped turn can interrupt: aborting cancels the pending connect (and its child) too. */
+  private async ensureFor(id: string, signal?: AbortSignal): Promise<Live> {
+    if (!signal) return this.ensure(id)
+    if (signal.aborted) throw abortError()
+    let aborting = false
+    let rejectAbort!: (e: Error) => void
+    const aborted = new Promise<never>((_, reject) => { rejectAbort = reject })
+    const onAbort = () => {
+      if (aborting) return
+      aborting = true
+      void this.disconnect(id).catch(() => {}).then(() => rejectAbort(abortError()))
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    try {
+      if (signal.aborted) onAbort()
+      const connecting = this.ensure(id)
+      const guarded = connecting.then((v) => (aborting ? aborted : v), (e) => {
+        if (aborting) return aborted
+        throw e
+      })
+      return await Promise.race([guarded, aborted])
+    } finally {
+      signal.removeEventListener('abort', onAbort)
+    }
   }
 
   async test(id: string) {
@@ -167,12 +266,48 @@ export class ExternalMcp {
     return out
   }
 
-  async call(tool: RemoteTool, args: Record<string, unknown>): Promise<ToolResult> {
-    const live = await this.ensure(tool.server)
-    const res = await live.client.callTool({ name: tool.name, arguments: args }) as { content?: any[]; isError?: boolean; structuredContent?: unknown }
+  async call(tool: RemoteTool, args: Record<string, unknown>, signal?: AbortSignal): Promise<ToolResult> {
+    if (signal?.aborted) throw abortError()
+    const live = await this.ensureFor(tool.server, signal)
+    if (signal?.aborted) {
+      await this.dropLive(tool.server, live)
+      throw abortError()
+    }
+    const work = live.client.callTool({ name: tool.name, arguments: args }, undefined, signal ? { signal } : undefined) as Promise<{ content?: any[]; isError?: boolean; structuredContent?: unknown }>
+    const res = signal ? await this.raceAbort(tool.server, live, work, signal) : await work
     const text = (res.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n') || (res.structuredContent ? JSON.stringify(res.structuredContent) : '')
     const images = (res.content ?? []).filter((c) => c.type === 'image' && c.data).map((c) => ({ data: c.data, mime: c.mimeType ?? 'image/png' }))
     return { text, images, isError: !!res.isError }
+  }
+
+  /** A stopped turn must not wait for the SDK's 60s timeout: on abort close the connection (and its child) before rejecting. */
+  private async raceAbort<T>(id: string, live: Live, work: Promise<T>, signal: AbortSignal): Promise<T> {
+    let aborting = false
+    let rejectAbort!: (e: Error) => void
+    const aborted = new Promise<never>((_, reject) => { rejectAbort = reject })
+    const onAbort = () => {
+      if (aborting) return
+      aborting = true
+      void this.dropLive(id, live).catch(() => {}).then(() => rejectAbort(abortError()))
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    try {
+      // the signal may have fired between the check in call() and this listener
+      if (signal.aborted) onAbort()
+      // once aborting, both a late reply and the connection-closed error wait for the teardown above
+      const guarded = work.then((v) => (aborting ? aborted : v), (e) => {
+        if (aborting) return aborted
+        throw e
+      })
+      return await Promise.race([guarded, aborted])
+    } finally {
+      signal.removeEventListener('abort', onAbort)
+    }
+  }
+
+  private async dropLive(id: string, live: Live): Promise<void> {
+    if (this.live.get(id) === live) this.live.delete(id)
+    await live.client.close().catch(() => {})
   }
 }
 
@@ -181,6 +316,18 @@ function clean(map?: Record<string, string>) {
   const out: Record<string, string> = {}
   for (const [k, v] of Object.entries(map)) if (k.trim()) out[k.trim()] = String(v ?? '')
   return out
+}
+
+function abortError(): Error {
+  const err = new Error('已停止：MCP 工具调用被取消')
+  err.name = 'AbortError'
+  return err
+}
+
+function cancelled(): Error {
+  const err = new Error('MCP 连接已取消')
+  err.name = 'AbortError'
+  return err
 }
 
 export function externalMcpRoutes(app: Hono, ctx: Ctx, mcp: ExternalMcp) {
