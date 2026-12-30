@@ -8,6 +8,7 @@ import type { Ctx } from './context'
 import { openDb } from './db'
 import { Hub } from './hub'
 import { setFfmpeg } from './media'
+import { cleanupTemp } from './files'
 import { fileSecretBox, type SecretBox } from './secrets'
 import { createServices } from './services'
 import { MODULES } from './modules'
@@ -24,6 +25,9 @@ export async function startServer(cfg: ServerConfig, secrets?: SecretBox): Promi
   const paths = makePaths(cfg)
   setFfmpeg(cfg.ffmpeg)
   const db = openDb(paths.db)
+  cleanupTemp(paths.temp)
+  // finished task rows are only a log: a year of them should not be what makes opening the app slow
+  try { db.prepare("DELETE FROM tasks WHERE created < ? AND status IN ('done','failed','cancelled')").run(Date.now() - 30 * 86400000) } catch { /* older databases without the table */ }
   const hub = new Hub()
   let origin = `http://${cfg.host}:${cfg.port}`
   const ctx: Ctx = { cfg, paths, db, hub, secrets: secrets ?? fileSecretBox(paths.data), origin: () => origin }

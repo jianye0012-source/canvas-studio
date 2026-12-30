@@ -155,8 +155,15 @@ export function libraryRoutes(app: Hono, ctx: Ctx) {
 
   app.delete('/comfyreel/projects/:pid', (c) => {
     const id = c.req.param('pid')
-    db.prepare('DELETE FROM projects WHERE id = ?').run(id)
-    db.prepare('DELETE FROM project_versions WHERE project = ?').run(id)
+    // one transaction: a canvas that is gone must not leave chats, history or uploads pointing at nothing
+    tx(db, () => {
+      db.prepare('DELETE FROM projects WHERE id = ?').run(id)
+      db.prepare('DELETE FROM project_versions WHERE project = ?').run(id)
+      db.prepare('DELETE FROM messages WHERE chat_id IN (SELECT id FROM chats WHERE project = ?)').run(id)
+      db.prepare('DELETE FROM chats WHERE project = ?').run(id)
+      db.prepare('DELETE FROM history WHERE project = ?').run(id)
+      db.prepare('DELETE FROM uploads WHERE project = ?').run(id)
+    })
     return c.json({ ok: true })
   })
 
@@ -185,8 +192,9 @@ export function libraryRoutes(app: Hono, ctx: Ctx) {
     const now = nowMs()
     const nodes = Array.isArray(body.project.nodes) ? body.project.nodes.length : 0
     const label = String(body.label ?? '')
-    db.prepare('INSERT INTO project_versions (project, id, created, nodes, label, data) VALUES (?, ?, ?, ?, ?, ?)').run(pid, String(now), now, nodes, label, JSON.stringify(body.project))
-    return c.json({ id: String(now), created: now, nodes, label })
+    const vid = newId(12)
+    db.prepare('INSERT INTO project_versions (project, id, created, nodes, label, data) VALUES (?, ?, ?, ?, ?, ?)').run(pid, vid, now, nodes, label, JSON.stringify(body.project))
+    return c.json({ id: vid, created: now, nodes, label })
   })
 
   app.get('/comfyreel/projects/:pid/versions/:vid', (c) => {

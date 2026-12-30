@@ -45,10 +45,15 @@ export function createApp(ctx: Ctx, services: Services) {
   kuanyanRoutes(app, ctx)
   for (const register of services.routes) register(app)
 
+  // an unknown API path is a 404 answer, not the app's HTML: clients parse the body as JSON
+  app.all('/api/*', (c) => c.json({ error: 'not found' }, 404))
+  app.all('/comfyreel/*', (c) => c.json({ error: 'not found' }, 404))
+
   const serveDist = (root: string | undefined, prefix: string) => {
     if (!root || !existsSync(root)) return
     app.get(`${prefix}*`, (c) => {
-      const rel = decodeURIComponent(c.req.path.slice(prefix.length)) || 'index.html'
+      let rel = 'index.html'
+      try { rel = decodeURIComponent(c.req.path.slice(prefix.length)) || 'index.html' } catch { return c.json({ error: 'bad path' }, 400) }
       const file = inside(root, rel)
       if (file && existsSync(file) && statSync(file).isFile()) {
         const immutable = rel.startsWith('assets/')

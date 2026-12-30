@@ -15,8 +15,10 @@ const PREFIX = 'v1:'
 export function fileSecretBox(dataDir: string): SecretBox {
   const file = join(dataDir, '.secret-key')
   let key: Buffer
-  if (existsSync(file)) key = Buffer.from(readFileSync(file, 'utf8').trim(), 'base64')
-  else {
+  if (existsSync(file)) {
+    key = Buffer.from(readFileSync(file, 'utf8').trim(), 'base64')
+    if (key.length !== 32) throw new Error(`密钥文件损坏（${file}）：请备份后删除，重新填写渠道密钥`)
+  } else {
     key = randomBytes(32)
     writeFileSync(file, key.toString('base64'), { mode: 0o600 })
   }
@@ -32,10 +34,16 @@ export function fileSecretBox(dataDir: string): SecretBox {
     decrypt(sealed) {
       if (!sealed) return ''
       if (!sealed.startsWith(PREFIX)) return ''
-      const raw = Buffer.from(sealed.slice(PREFIX.length), 'base64')
-      const d = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12))
-      d.setAuthTag(raw.subarray(12, 28))
-      return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8')
+      try {
+        const raw = Buffer.from(sealed.slice(PREFIX.length), 'base64')
+        if (raw.length < 29) return ''
+        const d = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12))
+        d.setAuthTag(raw.subarray(12, 28))
+        return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8')
+      } catch {
+        // a truncated or re-encrypted key reads as empty: the channel asks for the key again instead of failing every request
+        return ''
+      }
     },
   }
 }

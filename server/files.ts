@@ -5,7 +5,7 @@ import { Readable } from 'node:stream'
 import type { Hono } from 'hono'
 
 import type { Ctx } from './context'
-import { badRequest, notFound } from './http'
+import { HttpError, badRequest, notFound } from './http'
 import { newId } from './db'
 import { galleryFile, galleryLocal, galleryRel } from './galleryFiles'
 import { safeProject } from './guard'
@@ -187,9 +187,21 @@ export function refOfPath(ctx: Ctx, path: string): FileRef {
   throw new Error(`not a served file: ${path}`)
 }
 
+/** Windows refuses these device names as files, and a trailing dot or space is silently dropped there. */
+const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i
+
 function safeName(name: string) {
-  const clean = basename(name).replace(/[^\w.\-一-鿿 ]+/g, '_').trim()
-  return clean || `upload_${newId(4)}`
+  const clean = basename(name).replace(/[^\w.\-一-鿿 ]+/g, '_').trim().replace(/[. ]+$/, '')
+  if (!clean) return `upload_${newId(4)}`
+  return RESERVED.test(clean) ? `_${clean}` : clean
+}
+
+/** How large one upload may be; larger files are refused before they are read into memory. */
+export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024
+
+function tooLarge(c: { req: { header: (name: string) => string | undefined } }) {
+  const length = Number(c.req.header('content-length') ?? 0)
+  if (length > MAX_UPLOAD_BYTES) throw new HttpError(413, `file is larger than ${Math.round(MAX_UPLOAD_BYTES / 1024 ** 3)} GB`)
 }
 
 function uniqueIn(dir: string, name: string, overwrite: boolean) {
@@ -222,6 +234,23 @@ export function serveFile(path: string, extraHeaders: Record<string, string> = {
   return new Response(stream, { headers: { ...headers, 'Content-Length': String(st.size) } })
 }
 
+/** Removes temp material older than a day: media copied in for remote inputs and half-written task outputs accumulate otherwise. */
+export function cleanupTemp(tempRoot: string, olderThanMs = 24 * 3600 * 1000) {
+  const dir = join(tempRoot, OUT_SUB)
+  if (!existsSync(dir)) return 0
+  const now = Date.now()
+  let removed = 0
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    try {
+      if (now - statSync(path).mtimeMs <= olderThanMs) continue
+      rmSync(path, { recursive: true, force: true })
+      removed++
+    } catch { /* being written, or already gone */ }
+  }
+  return removed
+}
+
 /** ComfyUI-compatible file routes the canvas uses: view, upload, userdata. */
 export function fileRoutes(app: Hono, ctx: Ctx) {
   app.get('/api/view', (c) => {
@@ -234,6 +263,7 @@ export function fileRoutes(app: Hono, ctx: Ctx) {
   })
 
   const upload = async (c: any) => {
+    tooLarge(c)
     const body = await c.req.parseBody()
     const file = body.image ?? body.file
     if (!(file instanceof File)) throw badRequest('no file in the upload')
@@ -244,9 +274,21 @@ export function fileRoutes(app: Hono, ctx: Ctx) {
     const dir = inside(root, sub)
     if (!dir) throw badRequest('bad subfolder')
     mkdirSync(dir, { recursive: true })
-    const name = uniqueIn(dir, safeName(file.name || 'upload.png'), String(body.overwrite) === 'true')
-    writeFileSync(join(dir, name), Buffer.from(await file.arrayBuffer()))
-    return c.json({ name, subfolder: sub, type })
+    // two uploads of the same name at once must not compute the same free name: the file itself claims it
+    const wanted = safeName(file.name || 'upload.png')
+    const overwrite = String(body.overwrite) === 'true'
+    const data = Buffer.from(await file.arrayBuffer())
+    let name = overwrite ? wanted : uniqueIn(dir, wanted, false)
+    for (let i = 0; i < 20; i++) {
+      try {
+        writeFileSync(join(dir, name), data, overwrite ? undefined : { flag: 'wx' })
+        return c.json({ name, subfolder: sub, type })
+      } catch (e) {
+        if (overwrite || (e as NodeJS.ErrnoException).code !== 'EEXIST') throw e
+        name = uniqueIn(dir, wanted, false)
+      }
+    }
+    throw new HttpError(409, 'could not find a free file name')
   }
   app.post('/api/upload/image', upload)
   app.post('/api/upload/file', upload)
@@ -267,6 +309,7 @@ export function fileRoutes(app: Hono, ctx: Ctx) {
     return serveFile(path, {}, c.req.raw)
   })
   app.post('/api/userdata/:file{.+}', async (c) => {
+    tooLarge(c)
     const rel = decodeURIComponent(c.req.param('file'))
     const path = inside(userRoot(), rel)
     if (!path) throw badRequest('bad path')

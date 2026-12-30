@@ -38,7 +38,8 @@ export function galleryRel(src: string): string | null {
   let path: string
   try { path = new URL(src, 'http://local').pathname } catch { return null }
   if (!/^\/(img|thumbs|data)\//.test(path)) return null
-  const rel = decodeURIComponent(path.slice(1))
+  let rel: string
+  try { rel = decodeURIComponent(path.slice(1)) } catch { return null }
   return rel.split('/').includes('..') ? null : rel
 }
 

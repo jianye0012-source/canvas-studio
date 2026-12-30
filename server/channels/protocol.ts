@@ -196,15 +196,24 @@ export const trimBase = (url: string) => url.trim().replace(/\/+$/, '')
 /** Waits, polling `check` until it returns a value; gives up after `maxMs`. */
 export async function poll<T>(check: () => Promise<T | null>, run: RunCtl, { everyMs = 4000, maxMs = 30 * 60_000 } = {}): Promise<T> {
   const start = Date.now()
-  for (;;) {
-    if (run.signal.aborted) throw new ApiError('已取消')
-    const out = await check()
-    if (out !== null) return out
-    if (Date.now() - start > maxMs) throw new ApiError('等待生成结果超时')
-    await new Promise<void>((resolve) => {
-      const t = setTimeout(resolve, everyMs)
-      run.signal.addEventListener('abort', () => { clearTimeout(t); resolve() }, { once: true })
-    })
+  // one listener for the whole wait: adding one per tick left hundreds behind on a long video
+  let wake: (() => void) | null = null
+  const onAbort = () => { wake?.() }
+  run.signal.addEventListener('abort', onAbort)
+  try {
+    for (;;) {
+      if (run.signal.aborted) throw new ApiError('已取消')
+      const out = await check()
+      if (out !== null) return out
+      if (Date.now() - start > maxMs) throw new ApiError('等待生成结果超时')
+      await new Promise<void>((resolve) => {
+        wake = resolve
+        setTimeout(resolve, everyMs)
+      })
+      wake = null
+    }
+  } finally {
+    run.signal.removeEventListener('abort', onAbort)
   }
 }
 
