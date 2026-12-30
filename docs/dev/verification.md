@@ -50,8 +50,28 @@ node /tmp/e2e/drag-big.mjs
 - `server/media-guard.test.ts`：远端下载超时/超限、预取消的 ffmpeg、停止后的任务提交。
 - `server/maintenance.test.ts`：临时文件清理、畸形图库 URL、损坏密钥的容错。
 
+## Electron 桌面壳（2026-12 实测）
+
+本机没有 Xvfb，但 `DISPLAY=:0` 可用，于是直接跑真实 Electron（不是浏览器模拟）：
+
+```sh
+DISPLAY=:0 node_modules/electron/dist/electron . --no-sandbox --disable-gpu \
+  --remote-debugging-port=9222 --user-data-dir=/tmp/canvas-electron-close
+```
+
+用 `puppeteer-core` 连 CDP 操作页面。验证「关窗保存」的办法是：加满 320 个节点（整份工程 86 KB，
+超过 64 KiB keepalive 上限），**在最后 600 ms 防抖窗口内立刻关窗**，再看退出与数据：
+
+| 检查 | 结果 |
+| --- | --- |
+| 窗口关闭后进程退出 | 208 ms，退出码 0 |
+| 重新用同一数据目录起服务读工程 | 320 个节点、`rev 2`，数据完整 |
+| 结论 | 关窗握手（主进程等页面 `flush()` ≤3 s）确实把大工程写进去了 |
+
 ## 还没覆盖
 
-- Electron 主进程的退出流程（`before-quit` 等 server 关闭）只能靠读代码和手工退出验证。
-- Windows 上的文件占用、保留设备名、命令行长度（时间轴片段特别多时）没有实机验证。
+- Windows 上的文件占用、保留设备名、命令行长度（时间轴片段特别多时）没有实机验证（已记进 `todos.md`）。
 - 弱网/休眠导致的 WebSocket 半开连接：服务端已加 ping/pong（30s，两周期无响应即断开）与升级 Origin 校验，但仍建议在真机上试一次。
+- 透明人渠道的视频接口用本地 mock 网关验证了任务提交、轮询、错误透传；真实网关需要有效 API Key 才能跑（没有 Key 不冒充跑过）。
+- `noodle start --once` 能派出调度会话，但本机 `codex` 未登录（`codex login status` = Not logged in），
+  所以 orders 还是空的；登录后重跑即可。
