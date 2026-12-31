@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2.17.1
+
+- **CI 加跑 Windows**：`windows-latest` 和 ubuntu 都跑 typecheck、前端测试、服务端测试和构建。Windows 是发行平台，文件系统/进程规则和 Linux 不同，Linux 绿不能代表 Windows 绿。发行包里已经能在 Windows runner 上出 NSIS 安装包和 zip（v2.17.0 的 Release 已验证）。
+- **切图有上限**：`image.split` 最多 10×10、共 100 块，且图片必须能切出非空像素；以前行列可以随便填，一次请求能让 ffmpeg 串行跑很久。
+- **MCP 子进程不再继承应用凭据**：stdio 启动的 MCP 服务只拿到 PATH、HOME、Windows 系统目录、临时目录、语言这类基础变量；`OPENAI_API_KEY`、`AWS_SECRET_ACCESS_KEY`、`GITHUB_TOKEN`、`NODE_OPTIONS` 等不会泄漏给第三方服务，用户在渠道里给该服务单独配的 env 仍然生效并优先。
+- 说明：按部署约定（每人独立单机），没有引入访问 token / 多用户隔离；本地接口仍只接受本应用页面的 JSON 请求。
+
 ## 2.17.0
 
 ### 同步上游
