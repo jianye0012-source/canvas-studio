@@ -1,3 +1,6 @@
+import { rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
 import type { RunCtl } from '../channels/protocol'
 import { ffmpeg } from '../media'
 import { isVideo } from '../files'
@@ -147,13 +150,30 @@ export async function renderTimeline(spec: TimelineSpec, resolve: (src: string) 
     audioMap = ['-map', '[aout]']
   }
   const webm = spec.format === 'webm'
-  args.push('-filter_complex', filters.join(';'), '-map', '[vout]', ...audioMap, '-r', String(fps))
+  const graph = filters.join(';')
+  const script = filterScript(graph)
+  let scriptFile: string | null = null
+  if (script) {
+    scriptFile = join(dirname(out), `filters-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.txt`)
+    writeFileSync(scriptFile, script)
+    args.push('-filter_complex_script', scriptFile, '-map', '[vout]', ...audioMap, '-r', String(fps))
+  } else args.push('-filter_complex', graph, '-map', '[vout]', ...audioMap, '-r', String(fps))
   if (webm) args.push('-c:v', 'libvpx-vp9', '-crf', '32', '-b:v', '0', '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1', ...(audioMap.length ? ['-c:a', 'libopus'] : []))
   else args.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', ...(audioMap.length ? ['-c:a', 'aac', '-b:a', '192k'] : []))
   args.push('-t', String(r3(total)), out)
   run.progress(0.05, '渲染中')
-  await ffmpeg(args, { signal: run.signal })
+  try {
+    await ffmpeg(args, { signal: run.signal })
+  } finally {
+    if (scriptFile) rmSync(scriptFile, { force: true })
+  }
 }
+
+/** Windows limits one command line to 32767 characters; a busy timeline's filter graph passes that easily. */
+export const INLINE_FILTER_MAX = 30000
+
+/** The graph to write into a script file instead of the command line, or null when it is short enough. */
+export const filterScript = (graph: string) => (graph.length > INLINE_FILTER_MAX ? graph : null)
 
 function soundFilter(idx: number, start: number, duration: number, speed: number, volume: number, skip: number, n: number, fadeIn = 0, fadeOut = 0) {
   const parts = [`[${idx}:a]asetpts=PTS-STARTPTS`]

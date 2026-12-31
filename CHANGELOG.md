@@ -5,6 +5,8 @@
 - **CI 加跑 Windows**：`windows-latest` 和 ubuntu 都跑 typecheck、前端测试、服务端测试和构建。Windows 是发行平台，文件系统/进程规则和 Linux 不同，Linux 绿不能代表 Windows 绿。发行包里已经能在 Windows runner 上出 NSIS 安装包和 zip（v2.17.0 的 Release 已验证）。
 - **切图有上限**：`image.split` 最多 10×10、共 100 块，且图片必须能切出非空像素；以前行列可以随便填，一次请求能让 ffmpeg 串行跑很久。
 - **MCP 子进程不再继承应用凭据**：stdio 启动的 MCP 服务只拿到 PATH、HOME、Windows 系统目录、临时目录、语言这类基础变量；`OPENAI_API_KEY`、`AWS_SECRET_ACCESS_KEY`、`GITHUB_TOKEN`、`NODE_OPTIONS` 等不会泄漏给第三方服务，用户在渠道里给该服务单独配的 env 仍然生效并优先。
+- **长滤镜图改用脚本文件**：时间轴的 ffmpeg `-filter_complex` 超过 30000 字符时写入临时脚本文件再 `-filter_complex_script`，避开 Windows 单条命令行 32767 字符的上限；渲染完即删。
+- 上传文件名的 Windows 兼容处理（保留设备名加前缀、去掉结尾点和空格、去掉路径）补了单元测试，CON/NUL/COM1/LPT1、`shot.png. `、`../../etc/passwd` 都有覆盖。
 - 说明：按部署约定（每人独立单机），没有引入访问 token / 多用户隔离；本地接口仍只接受本应用页面的 JSON 请求。
 
 ## 2.17.0

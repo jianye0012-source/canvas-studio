@@ -70,7 +70,9 @@ DISPLAY=:0 node_modules/electron/dist/electron . --no-sandbox --disable-gpu \
 
 ## 还没覆盖
 
-- Windows 上的文件占用、保留设备名、命令行长度（时间轴片段特别多时）没有实机验证（已记进 `todos.md`）。
+- **Windows**：CI（`windows-latest`）已经跑 typecheck、前端测试、服务端测试和构建，全部通过；
+  释放包也由 Windows runner 出 NSIS/zip。仍没有做的是**交互式**验证（真的上传 CON 文件、删除被占用文件、
+  超长时间轴导出），这些需要在 Windows 桌面上手动点一遍；相关代码已有单元测试（文件名、滤镜脚本阈值）。
 - 弱网/休眠导致的 WebSocket 半开连接：服务端已加 ping/pong（30s，两周期无响应即断开）与升级 Origin 校验，但仍建议在真机上试一次。
 - 透明人渠道的视频接口用本地 mock 网关验证了任务提交、轮询、错误透传；真实网关需要有效 API Key 才能跑（没有 Key 不冒充跑过）。
 - `noodle start --once` 能派出调度会话，但本机 `codex` 未登录（`codex login status` = Not logged in），

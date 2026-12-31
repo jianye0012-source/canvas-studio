@@ -190,9 +190,10 @@ export function refOfPath(ctx: Ctx, path: string): FileRef {
 /** Windows refuses these device names as files, and a trailing dot or space is silently dropped there. */
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i
 
-function safeName(name: string) {
+/** A file name Windows and Linux both accept: no reserved device name, no trailing dot or space. */
+export function safeFileName(name: string, fallback: () => string = () => `upload_${newId(4)}`) {
   const clean = basename(name).replace(/[^\w.\-一-鿿 ]+/g, '_').trim().replace(/[. ]+$/, '')
-  if (!clean) return `upload_${newId(4)}`
+  if (!clean) return fallback()
   return RESERVED.test(clean) ? `_${clean}` : clean
 }
 
@@ -269,7 +270,7 @@ export function fileRoutes(app: Hono, ctx: Ctx) {
     if (!dir) throw badRequest('bad subfolder')
     mkdirSync(dir, { recursive: true })
     // two uploads of the same name at once must not compute the same free name: the file itself claims it
-    const wanted = safeName(file.name || 'upload.png')
+    const wanted = safeFileName(file.name || 'upload.png')
     const overwrite = String(body.overwrite) === 'true'
     const data = Buffer.from(await file.arrayBuffer())
     let name = overwrite ? wanted : uniqueIn(dir, wanted, false)
