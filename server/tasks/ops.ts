@@ -6,6 +6,7 @@ import type { GenOutput, RunCtl } from '../channels/protocol'
 import { ffmpeg, mediaInfo, imageSize } from '../media'
 import { atempo, renderTimeline, type TimelineSpec } from './timeline'
 import { panoramaGlb } from './pano3d'
+import { splitCells } from './split'
 
 /** Steps run on a model's output before it is handed back: fit to a size, paste into the source through a mask, key out a colour. */
 export interface Post {
@@ -172,10 +173,7 @@ export async function runMediaOp(ctx: Ctx, p: Record<string, any>, run: RunCtl):
     case 'image.split': {
       const path = await src()
       const [w, h] = await imageSize(path)
-      const rows = Math.max(1, Math.round(num(p.rows, 2)))
-      const cols = Math.max(1, Math.round(num(p.cols, 2)))
-      const cw = Math.floor(w / cols)
-      const ch = Math.floor(h / rows)
+      const { rows, cols, width: cw, height: ch } = splitCells(w, h, p.rows, p.cols)
       const outs = []
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         const o = out(ctx, '.png', 'cell')

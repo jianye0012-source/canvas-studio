@@ -7,6 +7,7 @@ import type { Hono } from 'hono'
 import type { Ctx } from '../context'
 import { newId, nowMs } from '../db'
 import { HttpError, errorText, jsonBody, parseJson } from '../http'
+import { mcpEnv } from './mcpEnv'
 import type { ToolResult } from './tools/types'
 
 /** An MCP server the user added, whose tools the built-in agent can use. */
@@ -154,7 +155,7 @@ export class ExternalMcp {
     if (cfg.transport === 'stdio') {
       return new StdioClientTransport({
         command: cfg.command!, args: cfg.args ?? [], cwd: cfg.cwd || undefined,
-        env: { ...process.env as Record<string, string>, ...(secret.env ?? {}) }, stderr: 'pipe',
+        env: mcpEnv(process.env, secret.env), stderr: 'pipe',
       })
     }
     if (cfg.transport === 'sse') return new SSEClientTransport(new URL(cfg.url!), { requestInit: { headers: secret.headers ?? {} } })
